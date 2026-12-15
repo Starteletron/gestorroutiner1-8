@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-15T22:42:45.642346+00:00",
+  "generated_at": "2026-12-15T22:48:32.182884+00:00",
   "files": [
     {
       "path": "tsconfig.node.json",
@@ -47,7 +47,7 @@
     },
     {
       "path": "roadmap.md",
-      "bytes": 11951
+      "bytes": 12116
     },
     {
       "path": "index.html",
@@ -59,7 +59,7 @@
     },
     {
       "path": "AGENTS.md",
-      "bytes": 3193
+      "bytes": 3396
     },
     {
       "path": "README.md",
@@ -3523,7 +3523,7 @@
     },
     {
       "path": "src/lib/payroll-activity.ts",
-      "bytes": 1034
+      "bytes": 1904
     },
     {
       "path": "src/lib/competencia.ts",
@@ -3551,7 +3551,7 @@
     },
     {
       "path": "src/lib/payroll-activity.vitest.ts",
-      "bytes": 1617
+      "bytes": 2688
     },
     {
       "path": "src/lib/import-template.ts",
@@ -4895,7 +4895,7 @@
     },
     {
       "path": "src/components/app/dp/PayrollEmployeeActivity.tsx",
-      "bytes": 10834
+      "bytes": 10968
     },
     {
       "path": "src/components/app/dp/FileAttachmentButton.tsx",
@@ -4903,7 +4903,7 @@
     },
     {
       "path": "src/components/app/dp/PayrollPaymentSheet.tsx",
-      "bytes": 12690
+      "bytes": 14601
     },
     {
       "path": "src/components/app/dp/EmployeeImportDialog.tsx",
@@ -20342,6 +20342,10 @@
     {
       "source": "src/components/app/dp/PayrollPaymentSheet.tsx",
       "target": "./PayrollEmployeeActivity"
+    },
+    {
+      "source": "src/components/app/dp/PayrollPaymentSheet.tsx",
+      "target": "@/lib/payroll-activity"
     },
     {
       "source": "src/components/app/dp/EmployeeImportDialog.tsx",

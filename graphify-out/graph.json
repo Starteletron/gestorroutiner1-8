@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-15T23:02:43.409327+00:00",
+  "generated_at": "2026-12-15T23:08:07.707295+00:00",
   "files": [
     {
       "path": "tsconfig.node.json",
@@ -47,7 +47,7 @@
     },
     {
       "path": "roadmap.md",
-      "bytes": 12765
+      "bytes": 12938
     },
     {
       "path": "index.html",
@@ -59,7 +59,7 @@
     },
     {
       "path": "AGENTS.md",
-      "bytes": 3895
+      "bytes": 4116
     },
     {
       "path": "README.md",
@@ -3655,7 +3655,7 @@
     },
     {
       "path": "src/lib/receivables.vitest.ts",
-      "bytes": 3637
+      "bytes": 4138
     },
     {
       "path": "src/lib/process-constants.ts",
@@ -3675,7 +3675,7 @@
     },
     {
       "path": "src/lib/receivables.ts",
-      "bytes": 4868
+      "bytes": 5449
     },
     {
       "path": "src/lib/desktop.ts",
@@ -5139,7 +5139,11 @@
     },
     {
       "path": "src/components/app/financeiro/ContasAReceberTab.tsx",
-      "bytes": 41538
+      "bytes": 24336
+    },
+    {
+      "path": "src/components/app/financeiro/ReceivableClientSheet.tsx",
+      "bytes": 17517
     },
     {
       "path": "src/components/app/fiscal/PendenciesDashboard.tsx",
@@ -9410,6 +9414,10 @@
     {
       "source": "src/lib/receivables.vitest.ts",
       "target": "vitest"
+    },
+    {
+      "source": "src/lib/receivables.vitest.ts",
+      "target": "./receivables"
     },
     {
       "source": "src/lib/receivables.vitest.ts",
@@ -23790,6 +23798,54 @@
     {
       "source": "src/components/app/financeiro/ContasAReceberTab.tsx",
       "target": "./ReceivablePaymentDialog"
+    },
+    {
+      "source": "src/components/app/financeiro/ContasAReceberTab.tsx",
+      "target": "./ReceivableClientSheet"
+    },
+    {
+      "source": "src/components/app/financeiro/ReceivableClientSheet.tsx",
+      "target": "react"
+    },
+    {
+      "source": "src/components/app/financeiro/ReceivableClientSheet.tsx",
+      "target": "date-fns"
+    },
+    {
+      "source": "src/components/app/financeiro/ReceivableClientSheet.tsx",
+      "target": "@/components/ui/sheet"
+    },
+    {
+      "source": "src/components/app/financeiro/ReceivableClientSheet.tsx",
+      "target": "@/components/ui/button"
+    },
+    {
+      "source": "src/components/app/financeiro/ReceivableClientSheet.tsx",
+      "target": "@/components/ui/badge"
+    },
+    {
+      "source": "src/components/app/financeiro/ReceivableClientSheet.tsx",
+      "target": "lucide-react"
+    },
+    {
+      "source": "src/components/app/financeiro/ReceivableClientSheet.tsx",
+      "target": "@/lib/utils"
+    },
+    {
+      "source": "src/components/app/financeiro/ReceivableClientSheet.tsx",
+      "target": "@/hooks/useSaleReceivables"
+    },
+    {
+      "source": "src/components/app/financeiro/ReceivableClientSheet.tsx",
+      "target": "@/hooks/useManualReceivables"
+    },
+    {
+      "source": "src/components/app/financeiro/ReceivableClientSheet.tsx",
+      "target": "@/lib/payment-methods"
+    },
+    {
+      "source": "src/components/app/financeiro/ReceivableClientSheet.tsx",
+      "target": "@/lib/receivables"
     },
     {
       "source": "src/components/app/fiscal/PendenciesDashboard.tsx",

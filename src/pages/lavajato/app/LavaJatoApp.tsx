@@ -1,8 +1,9 @@
 import LavaJatoStartDialog from "@/components/lavajato/LavaJatoStartDialog";
 import LavaJatoOrderOperations from "@/components/lavajato/LavaJatoOrderOperations";
-import { expectedPaymentCode, contractServicePrice, contractDiscount, ContractForOrder } from "@/lib/lavajato-rules";
+import { expectedPaymentCode, contractServicePrice, contractDiscount, contractServices, ContractForOrder } from "@/lib/lavajato-rules";
 import { toDbPaymentMethod } from "@/lib/payment-methods";
-import LavaJatoContractSelect from "@/components/lavajato/LavaJatoContractSelect";
+import LavaJatoContractCard from "@/components/lavajato/LavaJatoContractCard";
+import { useLavaJatoCustomerContracts } from "@/hooks/useLavaJatoContracts";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useNavigate, useLocation } from "react-router-dom";
 import {
@@ -303,6 +304,7 @@ function OperatorApp({ companyId, appNome, isDark, onToggleTheme }: { companyId:
   const [placa, setPlaca] = useState("");
   const [vehicle, setVehicle] = useState<any>(null);
   const [customer, setCustomer] = useState<any>(null);
+  const [contract, setContract] = useState<ContractForOrder | null>(null);
 
   const { data: vehicles = [], isError: vehiclesError } = useLavaJatoVehicles(companyId);
   const { data: customers = [] } = useLavaJatoCustomers(companyId);
@@ -387,8 +389,9 @@ function OperatorApp({ companyId, appNome, isDark, onToggleTheme }: { companyId:
               customers={customers}
               orders={orders}
               onBack={() => setStep("placa")}
-              onReady={(v: any) => {
+              onReady={(v: any, c: ContractForOrder | null = null) => {
                 setVehicle(v);
+                setContract(c);
                 setStep("servicos");
               }}
             />
@@ -399,8 +402,10 @@ function OperatorApp({ companyId, appNome, isDark, onToggleTheme }: { companyId:
               placa={placa}
               vehicle={vehicle}
               customer={customer}
+              contract={contract}
               onBack={() => setStep("identificacao")}
               onCreated={() => {
+                setContract(null);
                 setPlaca("");
                 setVehicle(null);
                 setCustomer(null);
@@ -679,6 +684,10 @@ function IdentificacaoScreen({ companyId, placa, vehicle, customer, customers, o
   const [editing, setEditing] = useState(!vehicle);
   const [confirmedCustomerId, setConfirmedCustomerId] = useState<string | null>(null);
   const linkedCustomer = customer || vehicle?.customer || null;
+  const { data: formas = [] } = useLavaJatoPaymentMethods(companyId);
+  // Contrato só vale com a forma A Prazo ativa: é nela que a cobrança guarda o vínculo.
+  const hasFiado = formas.some((f) => toDbPaymentMethod(f.value) === "fiado");
+  const { data: contracts = [], isLoading: contractsLoading } = useLavaJatoCustomerContracts(companyId, hasFiado ? vehicle?.customer_id || linkedCustomer?.id || null : null);
 
   useEffect(() => {
     setEditing(!vehicle);
@@ -845,6 +854,7 @@ function IdentificacaoScreen({ companyId, placa, vehicle, customer, customers, o
 
       {vehicle && !editing ? (
         <>
+          <div className={cn("grid gap-4", contracts.length > 0 && "lg:grid-cols-2")}>
           <Panel className="space-y-3">
             <div className="flex items-center gap-3">
               <div className="h-11 w-11 rounded-full bg-sky-500/20 border border-sky-400/25 flex items-center justify-center text-sky-700 dark:text-sky-200 font-bold">
@@ -870,9 +880,11 @@ function IdentificacaoScreen({ companyId, placa, vehicle, customer, customers, o
             )}
             {vehicle.observacoes && <p className="text-xs text-foreground/80">Observações: {vehicle.observacoes}</p>}
           </Panel>
-          <div className="grid grid-cols-2 gap-2">
+          {contracts.length > 0 && <LavaJatoContractCard contracts={contracts} onPick={(c) => onReady(vehicle, c)} />}
+          </div>
+          <div className={cn("grid gap-2", contracts.length === 0 && "grid-cols-2")}>
             <Button size="lg" variant="outline" className="h-14 border-border text-foreground hover:bg-muted" onClick={() => setEditing(true)}>Ajustar atendimento</Button>
-            <Button size="lg" className="h-14 text-base active:scale-[0.98] transition-transform" onClick={() => onReady(vehicle)}><Check className="h-5 w-5 mr-2" /> Continuar</Button>
+            {contracts.length === 0 && <Button size="lg" className="h-14 text-base active:scale-[0.98] transition-transform" disabled={contractsLoading} onClick={() => onReady(vehicle)}><Check className="h-5 w-5 mr-2" /> Continuar</Button>}
           </div>
         </>
       ) : vehicle && editing ? (
@@ -928,9 +940,10 @@ function IdentificacaoScreen({ companyId, placa, vehicle, customer, customers, o
             </p>
             <p className="text-xs text-muted-foreground">Se o veículo tiver placa, volte e pesquise pela placa para cadastrá-lo.</p>
           </Panel>
-          <Button size="lg" className="w-full h-14 text-base active:scale-[0.98] transition-transform" onClick={() => onReady(null)}>
+          {contracts.length > 0 ? <LavaJatoContractCard contracts={contracts} onPick={(c) => onReady(null, c)} /> : (
+          <Button size="lg" className="w-full h-14 text-base active:scale-[0.98] transition-transform" disabled={contractsLoading} onClick={() => onReady(null)}>
             <Check className="h-5 w-5 mr-2" /> Continuar para os serviços
-          </Button>
+          </Button>)}
         </>
       ) : (
         <Panel className="space-y-3">
@@ -1030,16 +1043,21 @@ function IdentificacaoScreen({ companyId, placa, vehicle, customer, customers, o
 
 /* ----------------------------- 3. Serviços ----------------------------- */
 
-function ServicosScreen({ companyId, placa, vehicle, customer, onBack, onCreated }: any) {
+function ServicosScreen({ companyId, placa, vehicle, customer, contract, onBack, onCreated }: any) {
   const { data: services = [] } = useLavaJatoServices(companyId);
   const { data: addons = [] } = useLavaJatoAddons(companyId);
   const { data: drivers = [] } = useLavaJatoDrivers(companyId);
   const createOrder = useCreateOrder(companyId);
 
   const { data: formas = [] } = useLavaJatoPaymentMethods(companyId);
-  const [expectedMethod, setExpectedMethod] = useState("");
-  const [contract, setContract] = useState<ContractForOrder | null>(null);
+  const [chosenMethod, setExpectedMethod] = useState("");
   const fiadoOption = formas.find((f) => toDbPaymentMethod(f.value) === "fiado");
+  // Lavagem por contrato é sempre A Prazo.
+  const expectedMethod = contract ? fiadoOption?.value || "" : chosenMethod;
+  const fromContract = useMemo(() => contractServices(contract, services), [contract, services]);
+  // Com contrato, só entram os serviços previstos nele (quando o contrato lista serviços).
+  const restrict = fromContract.length > 0;
+  const allowed = (s: any) => !restrict || fromContract.some((x: any) => x.id === s.id);
   const customerId = vehicle?.customer_id || customer?.id || null;
   const [serviceIds, setServiceIds] = useState<string[]>(() => vehicle?.default_service_id ? [vehicle.default_service_id] : []);
   const [addonIds, setAddonIds] = useState<string[]>([]);
@@ -1050,7 +1068,7 @@ function ServicosScreen({ companyId, placa, vehicle, customer, onBack, onCreated
   const [suggestionApplied, setSuggestionApplied] = useState(!!vehicle?.default_service_id);
   const [suggestedValue, setSuggestedValue] = useState(vehicle?.default_value != null ? String(vehicle.default_value) : "");
 
-  const defaultService = services.find((s: any) => s.id === vehicle?.default_service_id && s.ativo);
+  const defaultService = services.find((s: any) => s.id === vehicle?.default_service_id && s.ativo && allowed(s));
   const visibleServices = useMemo(() => {
     const query = serviceQuery.trim().toLocaleLowerCase("pt-BR");
     if (query.length < 2) return [];
@@ -1059,11 +1077,11 @@ function ServicosScreen({ companyId, placa, vehicle, customer, onBack, onCreated
       .slice(0, 8);
   }, [serviceIds, serviceQuery, services]);
 
-  const selServices = services.filter((s: any) => serviceIds.includes(s.id));
+  const selServices = services.filter((s: any) => serviceIds.includes(s.id) && allowed(s));
   const selAddons = addons.filter((a: any) => addonIds.includes(a.id));
   // O valor digitado para o serviço principal prevalece; depois o valor do contrato; por fim o preço normal.
   const priceOf = (s: any) =>
-    suggestionApplied && s.id === vehicle?.default_service_id && suggestedValue !== ""
+    suggestionApplied && s.id === defaultService?.id && suggestedValue !== ""
       ? Number(suggestedValue.replace(",", "."))
       : contractServicePrice(contract, s.service_catalog_id, Number(s.preco || 0));
   const subtotal =
@@ -1078,7 +1096,7 @@ function ServicosScreen({ companyId, placa, vehicle, customer, onBack, onCreated
     set(arr.includes(id) ? arr.filter((x) => x !== id) : [...arr, id]);
 
   const criar = () => {
-    if (!serviceIds.length) return toast.error("Selecione ao menos um serviço");
+    if (!selServices.length) return toast.error("Selecione ao menos um serviço");
     const expected = formas.find((f) => f.value === expectedMethod);
     if (!expected) return toast.error("Informe a forma de pagamento prevista.");
     createOrder.mutate(
@@ -1129,8 +1147,19 @@ function ServicosScreen({ companyId, placa, vehicle, customer, onBack, onCreated
             <p className="text-xl font-bold text-foreground truncate">{vehicle?.customer?.nome || customer?.nome || "Cliente"}</p>
           )}
         </div>
-        <Chip>{serviceIds.length + addonIds.length} selecionado(s)</Chip>
+        <Chip>{selServices.length + addonIds.length} selecionado(s)</Chip>
       </div>
+
+      {contract && (
+        <Panel className="flex items-center gap-3 border-primary/30 bg-primary/5 p-3">
+          <div className="min-w-0 flex-1">
+            <p className="text-[11px] font-medium uppercase text-primary">Contrato</p>
+            <p className="truncate font-semibold text-foreground">{contract.title}</p>
+            <p className="text-xs text-muted-foreground">{contract.contract_number} · A Prazo</p>
+          </div>
+          <Button variant="outline" size="sm" onClick={onBack}>Trocar</Button>
+        </Panel>
+      )}
 
       {defaultService && suggestionApplied && (
         <Panel className="flex items-center gap-3 border-primary/25 bg-primary/10 p-3">
@@ -1146,6 +1175,9 @@ function ServicosScreen({ companyId, placa, vehicle, customer, onBack, onCreated
         </Panel>
       )}
 
+      {restrict ? (
+        <SelectList title="Serviços do contrato" items={fromContract.filter((s: any) => s.id !== defaultService?.id)} selected={serviceIds} priceOf={priceOf} onToggle={(id: string) => toggle(serviceIds, setServiceIds, id)} />
+      ) : (<>
       <div className="space-y-2">
         <Label htmlFor="service-search" className="text-sm font-semibold text-foreground/80">Adicionar outro serviço</Label>
         <div className="relative">
@@ -1161,6 +1193,7 @@ function ServicosScreen({ companyId, placa, vehicle, customer, onBack, onCreated
       {selServices.filter((service: any) => service.id !== defaultService?.id).length > 0 && (
         <SelectList title="Serviços adicionais" items={selServices.filter((service: any) => service.id !== defaultService?.id)} selected={serviceIds} onToggle={(id: string) => toggle(serviceIds, setServiceIds, id)} />
       )}
+      </>)}
       {addons.length > 0 && (
         <SelectList title="Adicionais" items={addons} selected={addonIds} onToggle={(id: string) => toggle(addonIds, setAddonIds, id)} />
       )}
@@ -1177,11 +1210,10 @@ function ServicosScreen({ companyId, placa, vehicle, customer, onBack, onCreated
         </div>
       )}
 
-      {fiadoOption && <LavaJatoContractSelect id="contract-app" companyId={companyId} customerId={customerId} value={contract} onChange={(c) => { setContract(c); if (c) setExpectedMethod(fiadoOption.value); }} triggerClassName={appInput} labelClassName="text-foreground/80 text-xs" />}
       <div className="space-y-1.5">
         <Label htmlFor="expected-payment-app" className="text-foreground/80 text-xs">Forma de pagamento prevista *</Label>
-        <Select value={expectedMethod} onValueChange={(v) => { setExpectedMethod(v); if (toDbPaymentMethod(v) !== "fiado") setContract(null); }}><SelectTrigger id="expected-payment-app" className={appInput}><SelectValue placeholder="Selecione antes de abrir a lavagem" /></SelectTrigger><SelectContent>{formas.map((f) => <SelectItem key={f.value} value={f.value}>{f.label}</SelectItem>)}</SelectContent></Select>
-        <p className="text-xs text-muted-foreground">Selecione A Prazo se o cliente vai pagar depois. O lavador será informado ao iniciar.</p>
+        <Select value={expectedMethod} onValueChange={setExpectedMethod} disabled={!!contract}><SelectTrigger id="expected-payment-app" className={appInput}><SelectValue placeholder="Selecione antes de abrir a lavagem" /></SelectTrigger><SelectContent>{formas.map((f) => <SelectItem key={f.value} value={f.value}>{f.label}</SelectItem>)}</SelectContent></Select>
+        <p className="text-xs text-muted-foreground">{contract ? "Definida pelo contrato. Para mudar, volte e prossiga sem contrato." : "Selecione A Prazo se o cliente vai pagar depois. O lavador será informado ao iniciar."}</p>
       </div>
       <div className="space-y-1.5">
         <Label className="text-foreground/80 text-xs">Desconto (R$)</Label>
@@ -1210,7 +1242,7 @@ function ServicosScreen({ companyId, placa, vehicle, customer, onBack, onCreated
   );
 }
 
-function SelectList({ title, items, selected, onToggle }: any) {
+function SelectList({ title, items, selected, onToggle, priceOf }: any) {
   return (
     <div className="space-y-2">
       {title && <p className="text-sm font-semibold text-foreground/80">{title}</p>}
@@ -1234,7 +1266,7 @@ function SelectList({ title, items, selected, onToggle }: any) {
                 {on && <Check className="h-3.5 w-3.5 text-primary-foreground" />}
               </span>
               <span className="flex-1 font-medium text-foreground">{s.nome}</span>
-              <span className="text-sm text-foreground/80">{brl(Number(s.preco || 0))}</span>
+              <span className="text-sm text-foreground/80">{brl(priceOf ? priceOf(s) : Number(s.preco || 0))}</span>
             </button>
           );
         })}

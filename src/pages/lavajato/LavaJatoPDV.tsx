@@ -1,4 +1,4 @@
-import { expectedPaymentCode, contractServicePrice, contractDiscount, ContractForOrder } from "@/lib/lavajato-rules";
+import { expectedPaymentCode, contractServicePrice, contractDiscount, contractServices, ContractForOrder } from "@/lib/lavajato-rules";
 import { toDbPaymentMethod } from "@/lib/payment-methods";
 import LavaJatoContractSelect from "@/components/lavajato/LavaJatoContractSelect";
 import { useLavaJatoPaymentMethods } from "@/hooks/useLavaJatoApp";
@@ -67,7 +67,10 @@ export default function LavaJatoPDV({ companyId }: Props) {
     [orders, veiculo],
   );
 
-  const selectedServices = services.filter((s: any) => serviceIds.includes(s.id));
+  // Com contrato, só entram os serviços previstos nele (quando o contrato lista serviços).
+  const fromContract = contractServices(contract, services);
+  const offered = fromContract.length > 0 ? fromContract : services.filter((s: any) => s.ativo);
+  const selectedServices = offered.filter((s: any) => serviceIds.includes(s.id));
   const selectedAddons = addons.filter((a: any) => addonIds.includes(a.id));
   const subtotal =
     selectedServices.reduce((s: number, x: any) => s + priceOf(x), 0) +
@@ -118,7 +121,7 @@ export default function LavaJatoPDV({ companyId }: Props) {
 
   const abrirOrdem = async () => {
     if (!veiculo) return toast.error("Selecione ou cadastre o veículo");
-    if (!serviceIds.length) return toast.error("Selecione ao menos um serviço");
+    if (!selectedServices.length) return toast.error("Selecione ao menos um serviço");
     const expected = formas.find((f) => f.value === expectedMethod);
     if (!expected) return toast.error("Informe a forma de pagamento prevista.");
     const cliente = customers.find((c: any) => c.id === veiculo.customer_id);
@@ -251,12 +254,12 @@ export default function LavaJatoPDV({ companyId }: Props) {
         </Card>
 
         <Card>
-          <CardHeader className="pb-3"><CardTitle className="text-base">Serviços</CardTitle></CardHeader>
+          <CardHeader className="pb-3"><CardTitle className="text-base">{fromContract.length > 0 ? "Serviços do contrato" : "Serviços"}</CardTitle></CardHeader>
           <CardContent className="grid gap-2 sm:grid-cols-2">
-            {services.filter((s: any) => s.ativo).length === 0 && (
+            {offered.length === 0 && (
               <p className="text-sm text-muted-foreground">Nenhum serviço cadastrado. Cadastre em "Cadastros".</p>
             )}
-            {services.filter((s: any) => s.ativo).map((s: any) => (
+            {offered.map((s: any) => (
               <button
                 key={s.id}
                 onClick={() => toggle(serviceIds, setServiceIds, s.id)}
@@ -267,7 +270,7 @@ export default function LavaJatoPDV({ companyId }: Props) {
                   {serviceIds.includes(s.id) && <Check className="h-4 w-4 text-primary" />}
                 </div>
                 <div className="text-sm text-muted-foreground">
-                  {brl(Number(s.preco || 0))}{s.tempo_estimado_min ? ` • ${s.tempo_estimado_min} min` : ""}
+                  {brl(priceOf(s))}{s.tempo_estimado_min ? ` • ${s.tempo_estimado_min} min` : ""}
                 </div>
               </button>
             ))}

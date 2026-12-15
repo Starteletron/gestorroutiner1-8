@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
   paymentMethodsForOrder, addonsWithoutExecutor, pendingStages, runningStage, commissionByEmployee, expectedPaymentCode,
-  isContractAvailable, contractServicePrice, contractDiscount,
+  isContractAvailable, contractServicePrice, contractDiscount, contractServices,
 } from "@/lib/lavajato-rules";
 
 const formas = [
@@ -85,5 +85,14 @@ describe("contrato na abertura da lavagem", () => {
     expect(contractDiscount({ ...contrato, service_discount_type: "nenhum", service_discount_value: 0 }, 120)).toBe(0);
     expect(contractDiscount({ ...contrato, service_discount_type: "valor", service_discount_value: 150 }, 120)).toBe(120);
     expect(contractDiscount(null, 120)).toBe(0);
+  });
+  it("com contrato, só aparecem os serviços ativos previstos nele", () => {
+    const servicos = [
+      { id: "s1", ativo: true, service_catalog_id: "cat-1" },
+      { id: "s2", ativo: true, service_catalog_id: "cat-2" },
+      { id: "s3", ativo: false, service_catalog_id: "cat-1" },
+    ];
+    expect(contractServices(contrato, servicos).map((s) => s.id)).toEqual(["s1"]);
+    expect(contractServices(null, servicos)).toEqual([]);
   });
 });

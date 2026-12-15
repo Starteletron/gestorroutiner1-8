@@ -111,3 +111,4 @@
 - [x] Testar regras e telas com dados simulados no computador e celular; salvar no Git.
 - [ ] Conferir operação real autenticada (pagamentos, fotos e vigências) — sessão não disponível para testes deste projeto externo.
 - [x] Restaurar a escolha do contrato na abertura da lavagem (app e entrada administrativa), com A Prazo, valores e desconto do contrato.
+- [x] Lava-Jato app: escolher o contrato na etapa Cliente em card grande, com "Prosseguir sem contrato", e listar só os serviços do contrato.

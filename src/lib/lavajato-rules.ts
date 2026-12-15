@@ -120,3 +120,7 @@ export const contractDiscount = (c: ContractForOrder | null | undefined, subtota
   if (c?.service_discount_type === "valor") return Math.min(subtotal, value);
   return 0;
 };
+
+/** Serviços ativos que estão previstos no contrato; lista vazia quando o contrato não amarra serviços. */
+export const contractServices = <T extends { ativo?: boolean; service_catalog_id?: string | null }>(c: ContractForOrder | null | undefined, services: T[]) =>
+  c ? services.filter((s) => s.ativo !== false && !!s.service_catalog_id && !!c.items?.some((i) => i.service_catalog_id === s.service_catalog_id)) : [];

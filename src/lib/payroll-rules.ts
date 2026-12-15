@@ -39,8 +39,8 @@ export const lavaJatoPayByEmployee = (orders: PayrollOrder[]): Map<string, LavaJ
   return map;
 };
 
-/** Dias que pagam diária: os trabalhados em que o funcionário não ganhou comissão. */
-export const diariaDays = (porDia: Record<string, number> = {}) => Object.values(porDia).filter((c) => c <= 0).length;
+/** Dias que pagam diária no modo "atividade": todo dia com lavagem ou adicional do funcionário, com ou sem comissão. */
+export const diariaDays = (porDia: Record<string, number> = {}) => Object.keys(porDia).length;
 
 export const diariaTotal = (dias: unknown, valorDiaria: unknown) => round2(Math.max(0, num(dias)) * Math.max(0, num(valorDiaria)));
 

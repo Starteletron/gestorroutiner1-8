@@ -116,5 +116,6 @@
 ## RH: comissão e diária
 - [x] Cadastro do funcionário: comissão, diária e benefícios em R$.
 - [x] Salários: puxar comissões do Lava-Jato, coluna de diárias e total com diárias.
-- [ ] Confirmar com o usuário a regra da diária (em uso: só em dia trabalhado sem comissão).
+- [x] Regra da diária confirmada: todo dia com lavagem ou adicional (modo atividade) ou dias informados à mão.
+- [ ] Diária pelo ponto: depende do app de ponto que o usuário ainda vai pedir.
 - [ ] Mesmo bloco de comissão/diária no cadastro de funcionário da área do escritório (não solicitado ainda).

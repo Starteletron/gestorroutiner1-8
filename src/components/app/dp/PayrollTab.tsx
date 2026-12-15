@@ -128,9 +128,10 @@ export function PayrollTab({ companyId }: PayrollTabProps) {
       let total = 0;
       employees.forEach(emp => {
         const p = pay.get(emp.id);
-        if (!p && !emp.is_seller) return;
+        const autoDiaria = emp.tem_diaria && emp.diaria_presenca_modo !== 'manual';
+        if (!p && !emp.is_seller && !autoDiaria) return;
         handleInputChange(emp.id, 'comissao', p?.comissao ?? 0);
-        if (emp.tem_diaria && emp.diaria_presenca_modo !== 'manual') {
+        if (autoDiaria) {
           handleInputChange(emp.id, 'diaria_dias', diariaDays(p?.porDia));
         }
         count++;

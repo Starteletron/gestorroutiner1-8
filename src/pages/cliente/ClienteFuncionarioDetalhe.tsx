@@ -617,8 +617,9 @@ const ClienteFuncionarioDetalhe = () => {
             <Select value={form.diaria_presenca_modo} onValueChange={(v) => set("diaria_presenca_modo", v)} disabled={!form.tem_diaria}>
               <SelectTrigger id={`${uid}-emp-diaria-modo`} className={inputCn}><SelectValue /></SelectTrigger>
               <SelectContent>
-                <SelectItem value="atividade">Contados pelas lavagens do Lava-Jato</SelectItem>
-                <SelectItem value="manual">Informados na folha (Salários)</SelectItem>
+                <SelectItem value="atividade">Dias com lavagem ou adicional dele</SelectItem>
+                <SelectItem value="manual">Informados à mão na folha (Salários)</SelectItem>
+                <SelectItem value="ponto" disabled>Pelo ponto (em breve)</SelectItem>
               </SelectContent>
             </Select>
           </div>

@@ -27,15 +27,19 @@ describe("comissões do Lava-Jato na folha", () => {
 });
 
 describe("diária", () => {
-  it("paga a diária só nos dias trabalhados sem comissão", () => {
+  it("paga a diária em todo dia com lavagem ou adicional do funcionário, com ou sem comissão", () => {
     const pay = lavaJatoPayByEmployee([
       { fim_at: at("2026-12-05", "09"), washer_employee_id: "eduardo", washer_commission_amount: 0 },
       { fim_at: at("2026-12-05", "11"), washer_employee_id: "eduardo", washer_commission_amount: 0 },
       { fim_at: at("2026-12-05"), washer_employee_id: "talysson", washer_commission_amount: 56 },
+      { fim_at: at("2026-12-07"), washer_employee_id: "eric", washer_commission_amount: 40, lavajato_order_items: [
+        { id: "i1", tipo: "adicional", executor_employee_id: "talysson", executor_commission_amount: 0 },
+      ] },
     ]);
     expect(diariaDays(pay.get("eduardo")?.porDia)).toBe(1);
     expect(diariaTotal(1, 70)).toBe(70);
-    expect(diariaDays(pay.get("talysson")?.porDia)).toBe(0);
+    expect(diariaDays(pay.get("talysson")?.porDia)).toBe(2);
+    expect(diariaTotal(2, 60)).toBe(120);
     expect(diariaDays(undefined)).toBe(0);
   });
 });

@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-15T16:51:25.078795+00:00",
+  "generated_at": "2026-12-15T22:08:51.344345+00:00",
   "files": [
     {
       "path": "tsconfig.node.json",
@@ -31,7 +31,7 @@
     },
     {
       "path": "package.json",
-      "bytes": 4023
+      "bytes": 4299
     },
     {
       "path": "desktop.html",
@@ -42,8 +42,12 @@
       "bytes": 245
     },
     {
+      "path": "vitest.config.ts",
+      "bytes": 447
+    },
+    {
       "path": "roadmap.md",
-      "bytes": 10057
+      "bytes": 11023
     },
     {
       "path": "index.html",
@@ -55,7 +59,7 @@
     },
     {
       "path": "AGENTS.md",
-      "bytes": 1167
+      "bytes": 2332
     },
     {
       "path": "README.md",
@@ -63,7 +67,7 @@
     },
     {
       "path": "tsconfig.app.json",
-      "bytes": 635
+      "bytes": 681
     },
     {
       "path": "eslint.config.js",
@@ -584,6 +588,10 @@
     {
       "path": "supabase/migrations/20260117121143_9c1a84a1-ae81-46f3-a609-f4bd6bb185e2.sql",
       "bytes": 145
+    },
+    {
+      "path": "supabase/migrations/20261215212850_5ee060de-4f0c-41a4-98a3-5b6b0f6e0716.sql",
+      "bytes": 644
     },
     {
       "path": "supabase/migrations/20260415234416_2ffe30b1-9729-4e38-995c-7bf2c7e3cceb.sql",
@@ -3238,6 +3246,10 @@
       "bytes": 1595
     },
     {
+      "path": "src/test/setup.ts",
+      "bytes": 308
+    },
+    {
       "path": "src/pages/CadastroFuncionario.tsx",
       "bytes": 48333
     },
@@ -3370,6 +3382,10 @@
       "bytes": 2346
     },
     {
+      "path": "src/hooks/useLavaJatoOperations.ts",
+      "bytes": 5006
+    },
+    {
       "path": "src/hooks/useModuleWriteAccess.ts",
       "bytes": 1017
     },
@@ -3387,7 +3403,7 @@
     },
     {
       "path": "src/hooks/useLavaJato.ts",
-      "bytes": 39479
+      "bytes": 41398
     },
     {
       "path": "src/hooks/useNcmBase.ts",
@@ -3427,11 +3443,15 @@
     },
     {
       "path": "src/hooks/useLavaJatoApp.ts",
-      "bytes": 4536
+      "bytes": 4568
     },
     {
       "path": "src/hooks/useTabOrder.ts",
       "bytes": 3271
+    },
+    {
+      "path": "src/hooks/useLavaJatoContracts.ts",
+      "bytes": 1935
     },
     {
       "path": "src/hooks/useNotificationSound.ts",
@@ -3583,7 +3603,7 @@
     },
     {
       "path": "src/lib/storage-urls.ts",
-      "bytes": 4749
+      "bytes": 4770
     },
     {
       "path": "src/lib/dominio-text-parser.ts",
@@ -3675,7 +3695,7 @@
     },
     {
       "path": "src/lib/lavajato-rules.ts",
-      "bytes": 3489
+      "bytes": 5773
     },
     {
       "path": "src/lib/client-modules.ts",
@@ -4522,6 +4542,10 @@
       "bytes": 3348
     },
     {
+      "path": "src/components/lavajato/LavaJatoInspectionDialog.tsx",
+      "bytes": 5507
+    },
+    {
       "path": "src/components/lavajato/LavaJatoWhatsAppNotificationsCard.tsx",
       "bytes": 4697
     },
@@ -4531,7 +4555,11 @@
     },
     {
       "path": "src/components/lavajato/LavaJatoPaymentForm.tsx",
-      "bytes": 17816
+      "bytes": 18573
+    },
+    {
+      "path": "src/components/lavajato/LavaJatoStagesCard.tsx",
+      "bytes": 2027
     },
     {
       "path": "src/components/lavajato/LavaJatoAppLinkCard.tsx",
@@ -4542,8 +4570,24 @@
       "bytes": 6908
     },
     {
+      "path": "src/components/lavajato/LavaJatoOrderOperations.tsx",
+      "bytes": 6808
+    },
+    {
       "path": "src/components/lavajato/LavaJatoPaymentMethodsCard.tsx",
       "bytes": 6867
+    },
+    {
+      "path": "src/components/lavajato/LavaJatoContractCard.tsx",
+      "bytes": 2479
+    },
+    {
+      "path": "src/components/lavajato/LavaJatoContractSelect.tsx",
+      "bytes": 2382
+    },
+    {
+      "path": "src/components/lavajato/LavaJatoStartDialog.tsx",
+      "bytes": 3828
     },
     {
       "path": "src/components/whatsapp/WhatsAppConnectionCard.tsx",
@@ -5695,7 +5739,7 @@
     },
     {
       "path": "src/lib/__tests__/lavajato-rules.test.ts",
-      "bytes": 2717
+      "bytes": 4958
     },
     {
       "path": "src/lib/bank-parsers/bradesco-pf.ts",
@@ -5935,19 +5979,23 @@
     },
     {
       "path": "src/pages/lavajato/LavaJatoConfig.tsx",
-      "bytes": 15331
+      "bytes": 15676
     },
     {
       "path": "src/pages/lavajato/LavaJatoPDV.tsx",
-      "bytes": 17997
+      "bytes": 20775
     },
     {
       "path": "src/pages/lavajato/LavaJatoFila.tsx",
-      "bytes": 13349
+      "bytes": 13769
+    },
+    {
+      "path": "src/pages/lavajato/LavaJatoComissoes.tsx",
+      "bytes": 10191
     },
     {
       "path": "src/pages/lavajato/LavaJatoHistorico.tsx",
-      "bytes": 14540
+      "bytes": 14718
     },
     {
       "path": "src/pages/lavajato/LavaJatoCadastros.tsx",
@@ -6087,7 +6135,7 @@
     },
     {
       "path": "src/pages/lavajato/app/LavaJatoApp.tsx",
-      "bytes": 74464
+      "bytes": 81141
     },
     {
       "path": "src/pages/cliente/pdv/PDVAnalytics.tsx",
@@ -6208,6 +6256,10 @@
     {
       "path": "src/assets/tutoriais/impostos-passo-2.png.asset.json",
       "bytes": 466
+    },
+    {
+      "path": ".lovable/north-star/north-star.md",
+      "bytes": 297
     },
     {
       "path": ".lovable/plan/correção-do-modo-escuro-lava-jato-e-cadastro-de-clientes-2026-09-03.md",
@@ -7118,6 +7170,18 @@
     {
       "source": "drizzle.config.ts",
       "target": "drizzle-kit"
+    },
+    {
+      "source": "vitest.config.ts",
+      "target": "vitest/config"
+    },
+    {
+      "source": "vitest.config.ts",
+      "target": "@vitejs/plugin-react-swc"
+    },
+    {
+      "source": "vitest.config.ts",
+      "target": "node:path"
     },
     {
       "source": "eslint.config.js",
@@ -8640,6 +8704,22 @@
       "target": "@/contexts/AuthContext"
     },
     {
+      "source": "src/hooks/useLavaJatoOperations.ts",
+      "target": "@tanstack/react-query"
+    },
+    {
+      "source": "src/hooks/useLavaJatoOperations.ts",
+      "target": "@/integrations/supabase/client"
+    },
+    {
+      "source": "src/hooks/useLavaJatoOperations.ts",
+      "target": "sonner"
+    },
+    {
+      "source": "src/hooks/useLavaJatoOperations.ts",
+      "target": "@/hooks/useLavaJato"
+    },
+    {
       "source": "src/hooks/useModuleWriteAccess.ts",
       "target": "@/contexts/ClientContext"
     },
@@ -8830,6 +8910,18 @@
     {
       "source": "src/hooks/useTabOrder.ts",
       "target": "@/integrations/supabase/client"
+    },
+    {
+      "source": "src/hooks/useLavaJatoContracts.ts",
+      "target": "@tanstack/react-query"
+    },
+    {
+      "source": "src/hooks/useLavaJatoContracts.ts",
+      "target": "@/integrations/supabase/client"
+    },
+    {
+      "source": "src/hooks/useLavaJatoContracts.ts",
+      "target": "@/lib/lavajato-rules"
     },
     {
       "source": "src/hooks/useNotificationSound.ts",
@@ -16148,6 +16240,50 @@
       "target": "@/hooks/useServiceInvoices"
     },
     {
+      "source": "src/components/lavajato/LavaJatoInspectionDialog.tsx",
+      "target": "react"
+    },
+    {
+      "source": "src/components/lavajato/LavaJatoInspectionDialog.tsx",
+      "target": "@tanstack/react-query"
+    },
+    {
+      "source": "src/components/lavajato/LavaJatoInspectionDialog.tsx",
+      "target": "@/hooks/useLavaJato"
+    },
+    {
+      "source": "src/components/lavajato/LavaJatoInspectionDialog.tsx",
+      "target": "@/hooks/useLavaJatoOperations"
+    },
+    {
+      "source": "src/components/lavajato/LavaJatoInspectionDialog.tsx",
+      "target": "@/lib/storage-urls"
+    },
+    {
+      "source": "src/components/lavajato/LavaJatoInspectionDialog.tsx",
+      "target": "@/components/ui/dialog"
+    },
+    {
+      "source": "src/components/lavajato/LavaJatoInspectionDialog.tsx",
+      "target": "@/components/ui/button"
+    },
+    {
+      "source": "src/components/lavajato/LavaJatoInspectionDialog.tsx",
+      "target": "@/components/ui/input"
+    },
+    {
+      "source": "src/components/lavajato/LavaJatoInspectionDialog.tsx",
+      "target": "@/components/ui/label"
+    },
+    {
+      "source": "src/components/lavajato/LavaJatoInspectionDialog.tsx",
+      "target": "@/components/ui/checkbox"
+    },
+    {
+      "source": "src/components/lavajato/LavaJatoInspectionDialog.tsx",
+      "target": "lucide-react"
+    },
+    {
       "source": "src/components/lavajato/LavaJatoWhatsAppNotificationsCard.tsx",
       "target": "react"
     },
@@ -16284,6 +16420,38 @@
       "target": "zod"
     },
     {
+      "source": "src/components/lavajato/LavaJatoPaymentForm.tsx",
+      "target": "@/lib/lavajato-rules"
+    },
+    {
+      "source": "src/components/lavajato/LavaJatoStagesCard.tsx",
+      "target": "@tanstack/react-query"
+    },
+    {
+      "source": "src/components/lavajato/LavaJatoStagesCard.tsx",
+      "target": "@/hooks/useLavaJatoApp"
+    },
+    {
+      "source": "src/components/lavajato/LavaJatoStagesCard.tsx",
+      "target": "@/integrations/supabase/client"
+    },
+    {
+      "source": "src/components/lavajato/LavaJatoStagesCard.tsx",
+      "target": "@/components/ui/card"
+    },
+    {
+      "source": "src/components/lavajato/LavaJatoStagesCard.tsx",
+      "target": "@/components/ui/switch"
+    },
+    {
+      "source": "src/components/lavajato/LavaJatoStagesCard.tsx",
+      "target": "@/components/ui/label"
+    },
+    {
+      "source": "src/components/lavajato/LavaJatoStagesCard.tsx",
+      "target": "sonner"
+    },
+    {
       "source": "src/components/lavajato/LavaJatoAppLinkCard.tsx",
       "target": "react"
     },
@@ -16356,6 +16524,54 @@
       "target": "@/hooks/useLavaJato"
     },
     {
+      "source": "src/components/lavajato/LavaJatoOrderOperations.tsx",
+      "target": "react"
+    },
+    {
+      "source": "src/components/lavajato/LavaJatoOrderOperations.tsx",
+      "target": "@/hooks/useLavaJatoApp"
+    },
+    {
+      "source": "src/components/lavajato/LavaJatoOrderOperations.tsx",
+      "target": "@/hooks/useLavaJatoOperations"
+    },
+    {
+      "source": "src/components/lavajato/LavaJatoOrderOperations.tsx",
+      "target": "@/hooks/useLavaJatoContracts"
+    },
+    {
+      "source": "src/components/lavajato/LavaJatoOrderOperations.tsx",
+      "target": "@/hooks/useLavaJato"
+    },
+    {
+      "source": "src/components/lavajato/LavaJatoOrderOperations.tsx",
+      "target": "@/lib/lavajato-rules"
+    },
+    {
+      "source": "src/components/lavajato/LavaJatoOrderOperations.tsx",
+      "target": "@/components/ui/button"
+    },
+    {
+      "source": "src/components/lavajato/LavaJatoOrderOperations.tsx",
+      "target": "@/components/ui/select"
+    },
+    {
+      "source": "src/components/lavajato/LavaJatoOrderOperations.tsx",
+      "target": "@/components/ui/badge"
+    },
+    {
+      "source": "src/components/lavajato/LavaJatoOrderOperations.tsx",
+      "target": "@/components/ui/label"
+    },
+    {
+      "source": "src/components/lavajato/LavaJatoOrderOperations.tsx",
+      "target": "lucide-react"
+    },
+    {
+      "source": "src/components/lavajato/LavaJatoOrderOperations.tsx",
+      "target": "./LavaJatoInspectionDialog"
+    },
+    {
       "source": "src/components/lavajato/LavaJatoPaymentMethodsCard.tsx",
       "target": "react"
     },
@@ -16410,6 +16626,74 @@
     {
       "source": "src/components/lavajato/LavaJatoPaymentMethodsCard.tsx",
       "target": "sonner"
+    },
+    {
+      "source": "src/components/lavajato/LavaJatoContractCard.tsx",
+      "target": "lucide-react"
+    },
+    {
+      "source": "src/components/lavajato/LavaJatoContractCard.tsx",
+      "target": "@/components/ui/button"
+    },
+    {
+      "source": "src/components/lavajato/LavaJatoContractCard.tsx",
+      "target": "@/lib/lavajato-rules"
+    },
+    {
+      "source": "src/components/lavajato/LavaJatoContractSelect.tsx",
+      "target": "react"
+    },
+    {
+      "source": "src/components/lavajato/LavaJatoContractSelect.tsx",
+      "target": "@/components/ui/label"
+    },
+    {
+      "source": "src/components/lavajato/LavaJatoContractSelect.tsx",
+      "target": "@/components/ui/select"
+    },
+    {
+      "source": "src/components/lavajato/LavaJatoContractSelect.tsx",
+      "target": "@/hooks/useLavaJatoContracts"
+    },
+    {
+      "source": "src/components/lavajato/LavaJatoContractSelect.tsx",
+      "target": "@/lib/lavajato-rules"
+    },
+    {
+      "source": "src/components/lavajato/LavaJatoStartDialog.tsx",
+      "target": "react"
+    },
+    {
+      "source": "src/components/lavajato/LavaJatoStartDialog.tsx",
+      "target": "@/components/ui/dialog"
+    },
+    {
+      "source": "src/components/lavajato/LavaJatoStartDialog.tsx",
+      "target": "@/components/ui/button"
+    },
+    {
+      "source": "src/components/lavajato/LavaJatoStartDialog.tsx",
+      "target": "@/components/ui/label"
+    },
+    {
+      "source": "src/components/lavajato/LavaJatoStartDialog.tsx",
+      "target": "@/components/ui/select"
+    },
+    {
+      "source": "src/components/lavajato/LavaJatoStartDialog.tsx",
+      "target": "lucide-react"
+    },
+    {
+      "source": "src/components/lavajato/LavaJatoStartDialog.tsx",
+      "target": "@/hooks/useLavaJato"
+    },
+    {
+      "source": "src/components/lavajato/LavaJatoStartDialog.tsx",
+      "target": "@/hooks/useLavaJatoOperations"
+    },
+    {
+      "source": "src/components/lavajato/LavaJatoStartDialog.tsx",
+      "target": "@/lib/lavajato-rules"
     },
     {
       "source": "src/components/whatsapp/WhatsAppConnectionCard.tsx",
@@ -32541,6 +32825,14 @@
     },
     {
       "source": "src/pages/lavajato/LavaJatoConfig.tsx",
+      "target": "./LavaJatoComissoes"
+    },
+    {
+      "source": "src/pages/lavajato/LavaJatoConfig.tsx",
+      "target": "@/components/lavajato/LavaJatoStagesCard"
+    },
+    {
+      "source": "src/pages/lavajato/LavaJatoConfig.tsx",
       "target": "react"
     },
     {
@@ -32605,6 +32897,22 @@
     },
     {
       "source": "src/pages/lavajato/LavaJatoPDV.tsx",
+      "target": "@/lib/lavajato-rules"
+    },
+    {
+      "source": "src/pages/lavajato/LavaJatoPDV.tsx",
+      "target": "@/lib/payment-methods"
+    },
+    {
+      "source": "src/pages/lavajato/LavaJatoPDV.tsx",
+      "target": "@/components/lavajato/LavaJatoContractSelect"
+    },
+    {
+      "source": "src/pages/lavajato/LavaJatoPDV.tsx",
+      "target": "@/hooks/useLavaJatoApp"
+    },
+    {
+      "source": "src/pages/lavajato/LavaJatoPDV.tsx",
       "target": "react"
     },
     {
@@ -32661,6 +32969,14 @@
     },
     {
       "source": "src/pages/lavajato/LavaJatoFila.tsx",
+      "target": "@/components/lavajato/LavaJatoStartDialog"
+    },
+    {
+      "source": "src/pages/lavajato/LavaJatoFila.tsx",
+      "target": "@/components/lavajato/LavaJatoOrderOperations"
+    },
+    {
+      "source": "src/pages/lavajato/LavaJatoFila.tsx",
       "target": "react"
     },
     {
@@ -32714,6 +33030,82 @@
     {
       "source": "src/pages/lavajato/LavaJatoFila.tsx",
       "target": "@/hooks/useLavaJato"
+    },
+    {
+      "source": "src/pages/lavajato/LavaJatoComissoes.tsx",
+      "target": "react"
+    },
+    {
+      "source": "src/pages/lavajato/LavaJatoComissoes.tsx",
+      "target": "@tanstack/react-query"
+    },
+    {
+      "source": "src/pages/lavajato/LavaJatoComissoes.tsx",
+      "target": "react-router-dom"
+    },
+    {
+      "source": "src/pages/lavajato/LavaJatoComissoes.tsx",
+      "target": "@/integrations/supabase/client"
+    },
+    {
+      "source": "src/pages/lavajato/LavaJatoComissoes.tsx",
+      "target": "@/hooks/useLavaJato"
+    },
+    {
+      "source": "src/pages/lavajato/LavaJatoComissoes.tsx",
+      "target": "@/hooks/useLavaJatoOperations"
+    },
+    {
+      "source": "src/pages/lavajato/LavaJatoComissoes.tsx",
+      "target": "@/lib/lavajato-rules"
+    },
+    {
+      "source": "src/pages/lavajato/LavaJatoComissoes.tsx",
+      "target": "@/components/ui/card"
+    },
+    {
+      "source": "src/pages/lavajato/LavaJatoComissoes.tsx",
+      "target": "@/components/ui/input"
+    },
+    {
+      "source": "src/pages/lavajato/LavaJatoComissoes.tsx",
+      "target": "@/components/ui/label"
+    },
+    {
+      "source": "src/pages/lavajato/LavaJatoComissoes.tsx",
+      "target": "@/components/ui/button"
+    },
+    {
+      "source": "src/pages/lavajato/LavaJatoComissoes.tsx",
+      "target": "@/components/ui/select"
+    },
+    {
+      "source": "src/pages/lavajato/LavaJatoComissoes.tsx",
+      "target": "@/components/ui/dialog"
+    },
+    {
+      "source": "src/pages/lavajato/LavaJatoComissoes.tsx",
+      "target": "@/components/ui/table"
+    },
+    {
+      "source": "src/pages/lavajato/LavaJatoComissoes.tsx",
+      "target": "sonner"
+    },
+    {
+      "source": "src/pages/lavajato/LavaJatoComissoes.tsx",
+      "target": "zod"
+    },
+    {
+      "source": "src/pages/lavajato/LavaJatoComissoes.tsx",
+      "target": "lucide-react"
+    },
+    {
+      "source": "src/pages/lavajato/LavaJatoComissoes.tsx",
+      "target": "@/contexts/AuthContext"
+    },
+    {
+      "source": "src/pages/lavajato/LavaJatoHistorico.tsx",
+      "target": "@/components/lavajato/LavaJatoOrderOperations"
     },
     {
       "source": "src/pages/lavajato/LavaJatoHistorico.tsx",
@@ -35326,6 +35718,30 @@
     {
       "source": "src/pages/app/viabilidade/ConfiguracaoViabilidade.tsx",
       "target": "@/components/ui/reorderable-tabs-list"
+    },
+    {
+      "source": "src/pages/lavajato/app/LavaJatoApp.tsx",
+      "target": "@/components/lavajato/LavaJatoStartDialog"
+    },
+    {
+      "source": "src/pages/lavajato/app/LavaJatoApp.tsx",
+      "target": "@/components/lavajato/LavaJatoOrderOperations"
+    },
+    {
+      "source": "src/pages/lavajato/app/LavaJatoApp.tsx",
+      "target": "@/lib/lavajato-rules"
+    },
+    {
+      "source": "src/pages/lavajato/app/LavaJatoApp.tsx",
+      "target": "@/lib/payment-methods"
+    },
+    {
+      "source": "src/pages/lavajato/app/LavaJatoApp.tsx",
+      "target": "@/components/lavajato/LavaJatoContractCard"
+    },
+    {
+      "source": "src/pages/lavajato/app/LavaJatoApp.tsx",
+      "target": "@/hooks/useLavaJatoContracts"
     },
     {
       "source": "src/pages/lavajato/app/LavaJatoApp.tsx",

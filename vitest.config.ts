@@ -8,7 +8,7 @@ export default defineConfig({
   test: {
     environment: "jsdom",
     globals: true,
-    include: ["src/**/*.vitest.{ts,tsx}", "src/lib/__tests__/lavajato-rules.test.ts"],
+    include: ["src/**/*.vitest.{ts,tsx}", "src/lib/__tests__/lavajato-rules.test.ts", "src/lib/__tests__/payroll-rules.test.ts"],
     setupFiles: ["src/test/setup.ts"],
     maxWorkers: 2,
   },

@@ -17,7 +17,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Search, Plus, Save, Loader2, Calculator, Info, FileUp, FileDown } from "lucide-react";
+import { Search, Plus, Save, Loader2, Calculator, Info, FileUp, FileDown, Droplets } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
   Tooltip,
@@ -26,6 +26,8 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { EmployeeExportDialog } from "./EmployeeExportDialog";
+import { fetchLavaJatoMonthOrders, useCompanyHasLavaJato } from "@/hooks/useLavaJatoPayroll";
+import { diariaDays, diariaTotal, kpiValue, lavaJatoPayByEmployee, payrollTotal } from "@/lib/payroll-rules";
 
 
 interface PayrollTabProps {
@@ -41,6 +43,8 @@ export function PayrollTab({ companyId }: PayrollTabProps) {
   const [isSaving, setIsSaving] = useState(false);
   const [exportDialogOpen, setExportDialogOpen] = useState(false);
   const [editedEntries, setEditedEntries] = useState<Record<string, any>>({});
+  const [isPulling, setIsPulling] = useState(false);
+  const { data: hasLavaJato = false } = useCompanyHasLavaJato(companyId);
 
 
   // Fetch employees to initialize payroll if needed
@@ -49,7 +53,7 @@ export function PayrollTab({ companyId }: PayrollTabProps) {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("employees")
-        .select("id, nome, cargo, departamento, salario_base, cpf, codigo_folha")
+        .select("id, nome, cargo, departamento, salario_base, cpf, codigo_folha, is_seller, tem_diaria, valor_diaria, diaria_presenca_modo, transport_allowance, food_allowance")
         .eq("company_id", companyId)
         .eq("status", "ativo")
         .order("nome");
@@ -79,44 +83,66 @@ export function PayrollTab({ companyId }: PayrollTabProps) {
     }).format(value);
   };
 
+  // Linha ainda não salva: parte do cadastro do funcionário (salário e benefícios).
+  const defaultEntry = (employeeId: string) => {
+    const emp = employees.find(e => e.id === employeeId);
+    const entry = {
+      employee_id: employeeId,
+      company_id: companyId,
+      ano_mes: selectedMonth,
+      salario_fixo: Number(emp?.salario_base) || 0,
+      kpi_porcentagem_alvo: 30,
+      kpi_alcancado: 0,
+      kpi_valor: 0,
+      comissao: 0,
+      desconto: 0,
+      vale_transporte: Number(emp?.transport_allowance) || 0,
+      vale_alimentacao: Number(emp?.food_allowance) || 0,
+      diaria_dias: 0,
+      diaria_total: 0,
+      total: 0
+    };
+    return { ...entry, total: payrollTotal(entry) };
+  };
+
   const handleInputChange = (employeeId: string, field: string, value: any) => {
     setEditedEntries(prev => {
-      const entry = prev[employeeId] || payrollEntries.find(e => e.employee_id === employeeId) || {
-        employee_id: employeeId,
-        company_id: companyId,
-        ano_mes: selectedMonth,
-        salario_fixo: employees.find(e => e.id === employeeId)?.salario_base || 0,
-        kpi_porcentagem_alvo: 30,
-        kpi_alcancado: 0,
-        kpi_valor: 0,
-        comissao: 0,
-        desconto: 0,
-        vale_transporte: 350,
-        vale_alimentacao: 400,
-        total: 0
-      };
-
+      const entry = prev[employeeId] || payrollEntries.find(e => e.employee_id === employeeId) || defaultEntry(employeeId);
       const updatedEntry = { ...entry, [field]: value };
-      
-      // Auto-calculate KPI and Total
-      if (field === 'kpi_porcentagem_alvo' || field === 'kpi_alcancado' || field === 'salario_fixo' || field === 'comissao' || field === 'desconto' || field === 'vale_transporte' || field === 'vale_alimentacao') {
-        const salary = Number(updatedEntry.salario_fixo);
-        const target = Number(updatedEntry.kpi_porcentagem_alvo) / 100;
-        const achievement = Number(updatedEntry.kpi_alcancado) / 100;
-        
-        updatedEntry.kpi_valor = salary * target * achievement;
-        
-        updatedEntry.total = 
-          salary + 
-          updatedEntry.kpi_valor + 
-          Number(updatedEntry.comissao) - 
-          Number(updatedEntry.desconto) + 
-          Number(updatedEntry.vale_transporte) + 
-          Number(updatedEntry.vale_alimentacao);
+      if (field === 'diaria_dias') {
+        updatedEntry.diaria_dias = Math.max(0, Math.floor(Number(value) || 0));
+        updatedEntry.diaria_total = diariaTotal(updatedEntry.diaria_dias, employees.find(e => e.id === employeeId)?.valor_diaria);
       }
-
+      updatedEntry.kpi_valor = kpiValue(updatedEntry);
+      updatedEntry.total = payrollTotal(updatedEntry);
       return { ...prev, [employeeId]: updatedEntry };
     });
+  };
+
+  // Traz para o mês as comissões das lavagens concluídas e os dias de diária de quem trabalha no Lava-Jato.
+  const handlePullLavaJato = async () => {
+    setIsPulling(true);
+    try {
+      const pay = lavaJatoPayByEmployee(await fetchLavaJatoMonthOrders(companyId, selectedMonth));
+      let count = 0;
+      let total = 0;
+      employees.forEach(emp => {
+        const p = pay.get(emp.id);
+        if (!p && !emp.is_seller) return;
+        handleInputChange(emp.id, 'comissao', p?.comissao ?? 0);
+        if (emp.tem_diaria && emp.diaria_presenca_modo !== 'manual') {
+          handleInputChange(emp.id, 'diaria_dias', diariaDays(p?.porDia));
+        }
+        count++;
+        total += p?.comissao ?? 0;
+      });
+      if (count === 0) toast.info("Nenhum funcionário com comissão do Lava-Jato neste mês.");
+      else toast.success(`Comissões do Lava-Jato trazidas para ${count} funcionário(s): ${formatCurrency(total)}. Confira e clique em Salvar.`);
+    } catch (error: any) {
+      toast.error("Não foi possível buscar as comissões do Lava-Jato: " + (error?.message || "tente novamente"));
+    } finally {
+      setIsPulling(false);
+    }
   };
 
   const handleApplyKPIFormula = () => {
@@ -269,7 +295,7 @@ export function PayrollTab({ companyId }: PayrollTabProps) {
             <Input 
               type="month" 
               value={selectedMonth} 
-              onChange={(e) => setSelectedMonth(e.target.value)}
+              onChange={(e) => { if (!e.target.value) return; setSelectedMonth(e.target.value); setEditedEntries({}); }}
               className={cn("w-48", isDark && "bg-white/5 border-white/10 text-white")}
             />
           </div>
@@ -286,7 +312,7 @@ export function PayrollTab({ companyId }: PayrollTabProps) {
             </div>
           </div>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap justify-end gap-2">
           <input 
             type="file" 
             ref={fileInputRef} 
@@ -307,6 +333,12 @@ export function PayrollTab({ companyId }: PayrollTabProps) {
             Exportar Dados
           </Button>
 
+          {hasLavaJato && (
+            <Button variant="outline" onClick={handlePullLavaJato} disabled={isPulling} className="gap-2" title="Preenche a comissão e as diárias com as lavagens concluídas no mês">
+              {isPulling ? <Loader2 className="h-4 w-4 animate-spin" /> : <Droplets className="h-4 w-4" />}
+              Puxar comissões do Lava-Jato
+            </Button>
+          )}
           <Button variant="outline" onClick={handleApplyKPIFormula} className="gap-2">
             <Calculator className="h-4 w-4" />
             Fórmulas
@@ -328,6 +360,7 @@ export function PayrollTab({ companyId }: PayrollTabProps) {
                 <TableHead className={cn("min-w-[100px]", isDark && "text-white/70")}>SALÁRIO FIXO</TableHead>
                 <TableHead colSpan={3} className={cn("text-center border-x", isDark ? "border-white/10 text-white/70" : "")}>KPI - {selectedMonth}</TableHead>
                 <TableHead className={cn("min-w-[100px]", isDark && "text-white/70")}>COMISSÃO</TableHead>
+                <TableHead colSpan={2} className={cn("text-center border-x", isDark ? "border-white/10 text-white/70" : "")}>DIÁRIAS</TableHead>
                 <TableHead className={cn("min-w-[100px]", isDark && "text-white/70")}>DESCONTO</TableHead>
                 <TableHead colSpan={2} className={cn("text-center border-x", isDark ? "border-white/10 text-white/70" : "")}>BENEFÍCIOS GERAIS</TableHead>
                 <TableHead className={cn("min-w-[120px] font-bold text-primary", isDark && "text-blue-400")}>TOTAL</TableHead>
@@ -340,6 +373,8 @@ export function PayrollTab({ companyId }: PayrollTabProps) {
                 <TableHead className="text-center">ALCANÇADO %</TableHead>
                 <TableHead className={cn("text-center border-r", isDark && "border-white/10")}>VALOR (R$)</TableHead>
                 <TableHead></TableHead>
+                <TableHead className="text-center">DIAS</TableHead>
+                <TableHead className={cn("text-center border-r", isDark && "border-white/10")}>VALOR (R$)</TableHead>
                 <TableHead></TableHead>
                 <TableHead className="text-center">VALE TRANS.</TableHead>
                 <TableHead className={cn("text-center border-r", isDark && "border-white/10")}>ALIMENTAÇÃO</TableHead>
@@ -350,17 +385,7 @@ export function PayrollTab({ companyId }: PayrollTabProps) {
               {filteredEmployees.map((emp) => {
                 const dbEntry = payrollEntries.find(e => e.employee_id === emp.id);
                 const editedEntry = editedEntries[emp.id];
-                const entry = editedEntry || dbEntry || {
-                  salario_fixo: emp.salario_base || 0,
-                  kpi_porcentagem_alvo: 30,
-                  kpi_alcancado: 0,
-                  kpi_valor: 0,
-                  comissao: 0,
-                  desconto: 0,
-                  vale_transporte: 350,
-                  vale_alimentacao: 400,
-                  total: (emp.salario_base || 0) + 350 + 400
-                };
+                const entry = editedEntry || dbEntry || defaultEntry(emp.id);
 
                 return (
                   <TableRow key={emp.id} className={cn(isDark ? "hover:bg-white/5 border-white/10" : "hover:bg-muted/20")}>
@@ -417,7 +442,23 @@ export function PayrollTab({ companyId }: PayrollTabProps) {
                         onChange={(e) => handleInputChange(emp.id, 'comissao', e.target.value)}
                         className={cn("h-8 w-24 text-sm", isDark && "bg-white/5 border-white/10 text-white")}
                         placeholder="0,00"
+                        aria-label={`Comissão de ${emp.nome}`}
                       />
+                    </TableCell>
+                    <TableCell>
+                      <Input
+                        type="number"
+                        min="0"
+                        step="1"
+                        value={entry.diaria_dias ?? 0}
+                        onChange={(e) => handleInputChange(emp.id, 'diaria_dias', e.target.value)}
+                        className={cn("h-8 w-16 text-sm text-center", isDark && "bg-white/5 border-white/10 text-white")}
+                        aria-label={`Dias de diária de ${emp.nome}`}
+                        title={emp.tem_diaria ? `Diária de ${formatCurrency(Number(emp.valor_diaria) || 0)}` : "Funcionário sem diária no cadastro"}
+                      />
+                    </TableCell>
+                    <TableCell className={cn("border-r bg-muted/5", isDark && "border-white/10 bg-white/[0.01]")}>
+                      <span className={cn("text-sm font-semibold", isDark ? "text-white/80" : "")}>{formatCurrency(entry.diaria_total ?? 0)}</span>
                     </TableCell>
                     <TableCell>
                       <div className="flex items-center gap-1">
@@ -470,7 +511,7 @@ export function PayrollTab({ companyId }: PayrollTabProps) {
                     </TableCell>
                     
                     <TableCell className={cn(isDark ? "bg-blue-500/10" : "bg-primary/5")}>
-                      <span className={cn("text-sm font-bold", isDark ? "text-blue-400" : "text-primary")}>{formatCurrency(entry.total)}</span>
+                      <span data-testid={`payroll-total-${emp.id}`} className={cn("text-sm font-bold", isDark ? "text-blue-400" : "text-primary")}>{formatCurrency(entry.total)}</span>
                     </TableCell>
                   </TableRow>
                 );

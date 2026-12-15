@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useId } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -27,6 +27,7 @@ import {
   Calendar,
   Car,
   Trash2,
+  Percent,
 } from "lucide-react";
 
 const EMPTY_FORM = {
@@ -87,6 +88,13 @@ const EMPTY_FORM = {
   banco_pix: "",
   dependentes: "",
   vale_transporte: false,
+  is_seller: false,
+  commission_percent: "",
+  tem_diaria: false,
+  valor_diaria: "",
+  diaria_presenca_modo: "atividade",
+  transport_allowance: "",
+  food_allowance: "",
   observacoes: "",
   status: "ativo",
 };
@@ -100,6 +108,8 @@ const ClienteFuncionarioDetalhe = () => {
   const { isDark, theme } = useClientThemeClasses();
   const queryClient = useQueryClient();
   const isNew = id === "novo";
+  // O layout mantém uma cópia da página para celular e outra para computador: os ids precisam ser únicos por cópia.
+  const uid = useId();
 
   const [form, setForm] = useState<FormData>({ ...EMPTY_FORM });
   const [saving, setSaving] = useState(false);
@@ -117,6 +127,22 @@ const ClienteFuncionarioDetalhe = () => {
     },
     enabled: !isNew && !!id,
   });
+
+  // Com vigências cadastradas, o percentual vem delas (Lava-Jato > Comissões) e não do cadastro.
+  const { data: commissionRates = [] } = useQuery({
+    queryKey: ["employee-commission-rates", id],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("employee_commission_rates")
+        .select("id, vigente_desde, percent, washing_percent, addon_percent")
+        .eq("employee_id", id!)
+        .order("vigente_desde", { ascending: false });
+      if (error) throw error;
+      return data || [];
+    },
+    enabled: !isNew && !!id,
+  });
+  const currentRate = commissionRates[0];
 
   useEffect(() => {
     if (employee) {
@@ -178,6 +204,13 @@ const ClienteFuncionarioDetalhe = () => {
         banco_pix: employee.banco_pix || "",
         dependentes: employee.dependentes?.toString() || "",
         vale_transporte: employee.vale_transporte ?? false,
+        is_seller: employee.is_seller ?? false,
+        commission_percent: employee.commission_percent?.toString() ?? "",
+        tem_diaria: employee.tem_diaria ?? false,
+        valor_diaria: employee.valor_diaria ? employee.valor_diaria.toString() : "",
+        diaria_presenca_modo: employee.diaria_presenca_modo || "atividade",
+        transport_allowance: employee.transport_allowance ? employee.transport_allowance.toString() : "",
+        food_allowance: employee.food_allowance ? employee.food_allowance.toString() : "",
         observacoes: employee.observacoes || "",
         status: employee.status || "ativo",
       });
@@ -195,6 +228,21 @@ const ClienteFuncionarioDetalhe = () => {
     }
     if (!form.data_admissao && isNew) {
       toast.error("Data de admissão é obrigatória.");
+      return;
+    }
+
+    const commission = Number(form.commission_percent) || 0;
+    if (commission < 0 || commission > 100) {
+      toast.error("Informe uma comissão entre 0 e 100%.");
+      return;
+    }
+    const money = [form.valor_diaria, form.transport_allowance, form.food_allowance].map((v) => Number(v) || 0);
+    if (money.some((v) => v < 0)) {
+      toast.error("Diária e benefícios não podem ser negativos.");
+      return;
+    }
+    if (form.tem_diaria && money[0] <= 0) {
+      toast.error("Informe o valor da diária.");
       return;
     }
 
@@ -258,6 +306,14 @@ const ClienteFuncionarioDetalhe = () => {
       banco_pix: form.banco_pix || null,
       dependentes: form.dependentes ? Number(form.dependentes) : null,
       vale_transporte: form.vale_transporte,
+      is_seller: form.is_seller,
+      // Com vigência, o percentual é mantido pelo histórico de comissões.
+      ...(currentRate ? {} : { commission_percent: commission }),
+      tem_diaria: form.tem_diaria,
+      valor_diaria: money[0],
+      diaria_presenca_modo: form.diaria_presenca_modo,
+      transport_allowance: money[1],
+      food_allowance: money[2],
       observacoes: form.observacoes || null,
       status: form.status,
     };
@@ -275,6 +331,8 @@ const ClienteFuncionarioDetalhe = () => {
       }
       queryClient.invalidateQueries({ queryKey: ["client-employees"] });
       queryClient.invalidateQueries({ queryKey: ["employee-detail", id] });
+      queryClient.invalidateQueries({ queryKey: ["employees-payroll"] });
+      queryClient.invalidateQueries({ queryKey: ["lavajato-washers"] });
     } catch (error: any) {
       toast.error(error.message || "Erro ao salvar.");
     } finally {
@@ -515,6 +573,63 @@ const ClienteFuncionarioDetalhe = () => {
           <div className="flex items-center gap-3 pt-5">
             <Switch checked={form.vale_transporte} onCheckedChange={(v) => set("vale_transporte", v)} />
             <Label className={labelCn}>Vale Transporte</Label>
+          </div>
+        </div>
+      </Section>
+
+      {/* Comissão, diária e benefícios */}
+      <Section icon={Percent} title="Comissão, Diária e Benefícios" isDark={isDark}>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="flex items-center gap-3 md:pt-5">
+            <Switch id={`${uid}-emp-is-seller`} checked={form.is_seller} onCheckedChange={(v) => set("is_seller", v)} />
+            <Label htmlFor={`${uid}-emp-is-seller`} className={labelCn}>Recebe comissão (lavador / vendedor)</Label>
+          </div>
+          <div>
+            <Label htmlFor={`${uid}-emp-commission`} className={labelCn}>Comissão (%)</Label>
+            <Input
+              id={`${uid}-emp-commission`}
+              type="number"
+              min="0"
+              max="100"
+              step="0.01"
+              value={currentRate ? String(currentRate.percent) : form.commission_percent}
+              onChange={(e) => set("commission_percent", e.target.value)}
+              disabled={!!currentRate}
+              className={inputCn}
+            />
+          </div>
+          <p className={cn("text-xs md:pt-6", theme.textSecondary)}>
+            {currentRate
+              ? `Percentual definido pela vigência desde ${currentRate.vigente_desde.slice(5, 7)}/${currentRate.vigente_desde.slice(0, 4)} (lavagens ${currentRate.washing_percent ?? currentRate.percent}% · adicionais ${currentRate.addon_percent ?? currentRate.percent}%). Para mudar, use Lava-Jato > Comissões.`
+              : "Vale para as próximas lavagens. Quem recebe comissão aparece na lista de lavadores do Lava-Jato."}
+          </p>
+
+          <div className="flex items-center gap-3 md:pt-5">
+            <Switch id={`${uid}-emp-tem-diaria`} checked={form.tem_diaria} onCheckedChange={(v) => set("tem_diaria", v)} />
+            <Label htmlFor={`${uid}-emp-tem-diaria`} className={labelCn}>Recebe diária</Label>
+          </div>
+          <div>
+            <Label htmlFor={`${uid}-emp-valor-diaria`} className={labelCn}>Valor da diária (R$)</Label>
+            <Input id={`${uid}-emp-valor-diaria`} type="number" min="0" step="0.01" value={form.valor_diaria} onChange={(e) => set("valor_diaria", e.target.value)} disabled={!form.tem_diaria} className={inputCn} />
+          </div>
+          <div>
+            <Label htmlFor={`${uid}-emp-diaria-modo`} className={labelCn}>Dias de diária</Label>
+            <Select value={form.diaria_presenca_modo} onValueChange={(v) => set("diaria_presenca_modo", v)} disabled={!form.tem_diaria}>
+              <SelectTrigger id={`${uid}-emp-diaria-modo`} className={inputCn}><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="atividade">Contados pelas lavagens do Lava-Jato</SelectItem>
+                <SelectItem value="manual">Informados na folha (Salários)</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div>
+            <Label htmlFor={`${uid}-emp-vt`} className={labelCn}>Vale-transporte (R$ por mês)</Label>
+            <Input id={`${uid}-emp-vt`} type="number" min="0" step="0.01" value={form.transport_allowance} onChange={(e) => set("transport_allowance", e.target.value)} className={inputCn} />
+          </div>
+          <div>
+            <Label htmlFor={`${uid}-emp-va`} className={labelCn}>Vale-alimentação (R$ por mês)</Label>
+            <Input id={`${uid}-emp-va`} type="number" min="0" step="0.01" value={form.food_allowance} onChange={(e) => set("food_allowance", e.target.value)} className={inputCn} />
           </div>
         </div>
       </Section>

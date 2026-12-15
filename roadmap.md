@@ -112,3 +112,9 @@
 - [ ] Conferir operação real autenticada (pagamentos, fotos e vigências) — sessão não disponível para testes deste projeto externo.
 - [x] Restaurar a escolha do contrato na abertura da lavagem (app e entrada administrativa), com A Prazo, valores e desconto do contrato.
 - [x] Lava-Jato app: escolher o contrato na etapa Cliente em card grande, com "Prosseguir sem contrato", e listar só os serviços do contrato.
+
+## RH: comissão e diária
+- [x] Cadastro do funcionário: comissão, diária e benefícios em R$.
+- [x] Salários: puxar comissões do Lava-Jato, coluna de diárias e total com diárias.
+- [ ] Confirmar com o usuário a regra da diária (em uso: só em dia trabalhado sem comissão).
+- [ ] Mesmo bloco de comissão/diária no cadastro de funcionário da área do escritório (não solicitado ainda).

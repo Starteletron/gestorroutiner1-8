@@ -15,6 +15,7 @@ import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 import { salaryPaymentSummary, salaryPaymentError } from '@/lib/payroll-payments';
 import { resolveStorageUrl } from '@/lib/storage-urls';
+import { PayrollEmployeeActivity } from './PayrollEmployeeActivity';
 
 const currency = (value: number) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value);
 const dayLabel = (value: string | null) => value ? value.split('-').reverse().join('/') : 'Data não informada';
@@ -125,6 +126,7 @@ export function PayrollPaymentSheet({ companyId, employee, month, dirty, onClose
           {!payments.length && <p className={theme.textSecondary}>Nenhum pagamento registrado neste período.</p>}
           {payments.map(p => <div key={p.id} className={cn('border rounded-lg p-3', theme.border)}><div className="flex justify-between gap-2 text-sm"><span>{dayLabel(p.data_pagamento)}</span><strong>{currency(p.valor)}</strong></div><p className={cn('text-xs mt-1', theme.textSecondary)}>Competência {entries.find(e => e.id === p.payroll_entry_id)?.ano_mes} · {p.forma_pagamento || 'Forma não informada'}</p>{p.observacao && <p className="text-sm mt-2">{p.observacao}</p>}{p.comprovante_url && <Button variant="link" size="sm" onClick={() => viewReceipt(p.comprovante_url)}>Ver comprovante</Button>}</div>)}
         </>}
+        {valid && <PayrollEmployeeActivity key={`${employee.id}-${start}-${end}`} companyId={companyId} employeeId={employee.id} start={start} end={end} />}
       </div>
     </SheetContent>
   </Sheet>;

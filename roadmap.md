@@ -121,5 +121,6 @@
 - [ ] Mesmo bloco de comissão/diária no cadastro de funcionário da área do escritório (não solicitado ainda).
 
 ## RH: pagamentos por funcionário
+- [x] Listar serviços executados e detalhes completos das lavagens na aba lateral; período, responsáveis, vistoria e pagamentos validados com dados simulados no computador e celular.
 - [x] Restaurar aba lateral em Salários, período, histórico, saldo e baixa usando o controle financeiro existente.
 - [x] Validar filtros e pagamentos parciais na prévia e nos testes (dados simulados).

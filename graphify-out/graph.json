@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-15T23:08:07.707295+00:00",
+  "generated_at": "2026-12-15T23:11:32.285475+00:00",
   "files": [
     {
       "path": "tsconfig.node.json",
@@ -47,7 +47,7 @@
     },
     {
       "path": "roadmap.md",
-      "bytes": 12938
+      "bytes": 13099
     },
     {
       "path": "index.html",
@@ -59,7 +59,7 @@
     },
     {
       "path": "AGENTS.md",
-      "bytes": 4116
+      "bytes": 4157
     },
     {
       "path": "README.md",
@@ -3655,7 +3655,7 @@
     },
     {
       "path": "src/lib/receivables.vitest.ts",
-      "bytes": 4138
+      "bytes": 4293
     },
     {
       "path": "src/lib/process-constants.ts",
@@ -3675,7 +3675,7 @@
     },
     {
       "path": "src/lib/receivables.ts",
-      "bytes": 5449
+      "bytes": 5162
     },
     {
       "path": "src/lib/desktop.ts",
@@ -5139,11 +5139,11 @@
     },
     {
       "path": "src/components/app/financeiro/ContasAReceberTab.tsx",
-      "bytes": 24336
+      "bytes": 25274
     },
     {
       "path": "src/components/app/financeiro/ReceivableClientSheet.tsx",
-      "bytes": 17517
+      "bytes": 15291
     },
     {
       "path": "src/components/app/fiscal/PendenciesDashboard.tsx",

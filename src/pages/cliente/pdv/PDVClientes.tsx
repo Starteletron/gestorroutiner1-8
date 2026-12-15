@@ -267,22 +267,6 @@ const PDVClientes = () => {
     enabled: !!selectedCompany?.id,
   });
 
-  // Fetch registered services for plano_servico
-  const { data: registeredServices = [] } = useQuery({
-    queryKey: ["registered-services-customers", selectedCompany?.id],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("services")
-        .select("id, nome, valor_venda")
-        .eq("company_id", selectedCompany!.id)
-        .eq("ativo", true)
-        .order("nome");
-      if (error) return [];
-      return data || [];
-    },
-    enabled: !!selectedCompany?.id,
-  });
-
   // Fetch product categories
   const { data: productCategories = [] } = useQuery({
     queryKey: ["product-categories-for-customers", selectedCompany?.id],

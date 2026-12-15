@@ -125,7 +125,7 @@ export function InstallmentPaymentsTable({
       const { data, error } = await supabase
         .from("installment_payments")
         .select(
-          "id, installment_id, numero_parcela, valor, data_vencimento, data_pagamento, status, comprovante_url, observacao, financial_transaction_id, guia_url, file_url"
+          "id, installment_id, numero_parcela, valor, data_vencimento, data_pagamento, status, comprovante_url, observacao, financial_transaction_id"
         )
         .eq("installment_id", installment.id)
         .order("numero_parcela");

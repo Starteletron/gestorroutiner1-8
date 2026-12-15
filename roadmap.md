@@ -110,3 +110,4 @@
 - [x] Validar pagamentos divididos e impedir A Prazo em lavagens abertas à vista.
 - [x] Testar regras e telas com dados simulados no computador e celular; salvar no Git.
 - [ ] Conferir operação real autenticada (pagamentos, fotos e vigências) — sessão não disponível para testes deste projeto externo.
+- [x] Restaurar a escolha do contrato na abertura da lavagem (app e entrada administrativa), com A Prazo, valores e desconto do contrato.

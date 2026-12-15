@@ -851,6 +851,7 @@ export const useCreateOrder = (companyId?: string) => {
       cliente_nome: string | null;
       placa: string;
       driver_id: string | null;
+      contract_id?: string | null;
       forma_pagamento_prevista: string;
       forma_pagamento_prevista_label: string;
       revenue_generating?: boolean;
@@ -866,6 +867,8 @@ export const useCreateOrder = (companyId?: string) => {
       if (!companyId) throw new Error("Empresa não selecionada");
       const { items, ...order } = payload;
       if (!order.forma_pagamento_prevista?.trim()) throw new Error("Informe a forma de pagamento prevista.");
+      if (order.contract_id && !order.customer_id) throw new Error("Selecione um cliente para usar o contrato.");
+      if (order.contract_id && order.forma_pagamento_prevista !== "fiado") throw new Error("Lavagens por contrato são abertas como A Prazo.");
       const { data: userData } = await supabase.auth.getUser();
       const { data: created, error } = await db
         .from("lavajato_orders")

@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
   paymentMethodsForOrder, addonsWithoutExecutor, pendingStages, runningStage, commissionByEmployee, expectedPaymentCode,
+  isContractAvailable, contractServicePrice, contractDiscount,
 } from "@/lib/lavajato-rules";
 
 const formas = [
@@ -55,5 +56,34 @@ describe("comissão por funcionário", () => {
       { employeeId: "e1", nome: "Isaac", lavagens: 2, comissaoLavagens: 20, comissaoAdicionais: 0, total: 20 },
       { employeeId: "e2", nome: "Éric", lavagens: 0, comissaoLavagens: 0, comissaoAdicionais: 4, total: 4 },
     ]);
+  });
+});
+
+describe("contrato na abertura da lavagem", () => {
+  const contrato = {
+    id: "c1", status: "ativo", contract_type: "venda", start_date: "2026-11-05", end_date: "2027-02-11",
+    service_discount_type: "percentual", service_discount_value: 5,
+    items: [{ service_catalog_id: "cat-1", unit_price: "67.00" }],
+  };
+  it("só vale contrato ativo, de venda ou convênio, dentro da vigência", () => {
+    expect(isContractAvailable(contrato, "2026-12-15")).toBe(true);
+    expect(isContractAvailable(contrato, "2026-11-04")).toBe(false);
+    expect(isContractAvailable(contrato, "2027-02-12")).toBe(false);
+    expect(isContractAvailable({ ...contrato, status: "encerrado" }, "2026-12-15")).toBe(false);
+    expect(isContractAvailable({ ...contrato, contract_type: "compra" }, "2026-12-15")).toBe(false);
+  });
+  it("serviço previsto no contrato usa o valor do contrato; os demais mantêm o preço normal", () => {
+    expect(contractServicePrice(contrato, "cat-1", 120)).toBe(67);
+    expect(contractServicePrice(contrato, "cat-2", 120)).toBe(120);
+    expect(contractServicePrice(null, "cat-1", 120)).toBe(120);
+  });
+  it("desconto de 5% do contrato: R$ 100 vira R$ 95 e R$ 80 vira R$ 76", () => {
+    expect(contractDiscount(contrato, 100)).toBe(5);
+    expect(contractDiscount(contrato, 80)).toBe(4);
+  });
+  it("contrato sem desconto não altera o total e desconto em valor não passa do subtotal", () => {
+    expect(contractDiscount({ ...contrato, service_discount_type: "nenhum", service_discount_value: 0 }, 120)).toBe(0);
+    expect(contractDiscount({ ...contrato, service_discount_type: "valor", service_discount_value: 150 }, 120)).toBe(120);
+    expect(contractDiscount(null, 120)).toBe(0);
   });
 });

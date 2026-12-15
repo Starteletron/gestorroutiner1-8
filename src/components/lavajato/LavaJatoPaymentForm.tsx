@@ -45,7 +45,7 @@ export default function LavaJatoPaymentForm({ order, formas: allFormas, onConfir
   const splitMethods = formas.filter((item) => toDbPaymentMethod(item.value) !== "fiado");
   const [forma, setForma] = useState<string>(formas.find((f) => f.value === order.forma_pagamento_prevista)?.value || formas[0]?.value || "dinheiro");
   const [vencimento, setVencimento] = useState("");
-  const [contractId, setContractId] = useState("sem_contrato");
+  const [contractId, setContractId] = useState(order.contract_id || "sem_contrato");
   const [temEntrada, setTemEntrada] = useState(false);
   const [entrada, setEntrada] = useState("");
   const [entradaForma, setEntradaForma] = useState<string>(
@@ -69,7 +69,7 @@ export default function LavaJatoPaymentForm({ order, formas: allFormas, onConfir
   const saldo = Number((total - (isFiado && temEntrada ? entradaNum : 0)).toFixed(2));
   const splitTotal = splits.reduce((sum, item) => sum + (Number(item.amount.replace(",", ".")) || 0), 0);
   const splitRemaining = Number((total - splitTotal).toFixed(2));
-  const { data: contracts = [] } = useQuery({
+  const { data: contracts = [], isSuccess: contractsLoaded } = useQuery({
     queryKey: ["lavajato-customer-contracts", order.company_id, order.customer_id],
     enabled: isFiado && !!order.customer_id,
     queryFn: async () => {
@@ -87,11 +87,12 @@ export default function LavaJatoPaymentForm({ order, formas: allFormas, onConfir
   useEffect(() => {
     if (contractId === "sem_contrato") return;
     const contract = contracts.find((item: any) => item.id === contractId);
-    if (!contract) return;
+    // Contrato escolhido na entrada que deixou de valer (encerrado/vencido) não segue para a cobrança.
+    if (!contract) { if (contractsLoaded) setContractId("sem_contrato"); return; }
     const due = new Date();
     due.setDate(due.getDate() + Number(contract.payment_term_days || 0));
     setVencimento(due.toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" }));
-  }, [contractId, contracts]);
+  }, [contractId, contracts, contractsLoaded]);
 
   const confirmar = async () => {
     let parsedSplits: LavaJatoPaymentSplitInput[] | null = null;

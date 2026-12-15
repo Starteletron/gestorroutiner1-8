@@ -1,6 +1,8 @@
 import LavaJatoStartDialog from "@/components/lavajato/LavaJatoStartDialog";
 import LavaJatoOrderOperations from "@/components/lavajato/LavaJatoOrderOperations";
-import { expectedPaymentCode } from "@/lib/lavajato-rules";
+import { expectedPaymentCode, contractServicePrice, contractDiscount, ContractForOrder } from "@/lib/lavajato-rules";
+import { toDbPaymentMethod } from "@/lib/payment-methods";
+import LavaJatoContractSelect from "@/components/lavajato/LavaJatoContractSelect";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useNavigate, useLocation } from "react-router-dom";
 import {
@@ -1036,6 +1038,9 @@ function ServicosScreen({ companyId, placa, vehicle, customer, onBack, onCreated
 
   const { data: formas = [] } = useLavaJatoPaymentMethods(companyId);
   const [expectedMethod, setExpectedMethod] = useState("");
+  const [contract, setContract] = useState<ContractForOrder | null>(null);
+  const fiadoOption = formas.find((f) => toDbPaymentMethod(f.value) === "fiado");
+  const customerId = vehicle?.customer_id || customer?.id || null;
   const [serviceIds, setServiceIds] = useState<string[]>(() => vehicle?.default_service_id ? [vehicle.default_service_id] : []);
   const [addonIds, setAddonIds] = useState<string[]>([]);
   const [driverId, setDriverId] = useState("");
@@ -1056,11 +1061,18 @@ function ServicosScreen({ companyId, placa, vehicle, customer, onBack, onCreated
 
   const selServices = services.filter((s: any) => serviceIds.includes(s.id));
   const selAddons = addons.filter((a: any) => addonIds.includes(a.id));
+  // O valor digitado para o serviço principal prevalece; depois o valor do contrato; por fim o preço normal.
+  const priceOf = (s: any) =>
+    suggestionApplied && s.id === vehicle?.default_service_id && suggestedValue !== ""
+      ? Number(suggestedValue.replace(",", "."))
+      : contractServicePrice(contract, s.service_catalog_id, Number(s.preco || 0));
   const subtotal =
-    selServices.reduce((s: number, x: any) => s + Number(suggestionApplied && x.id === vehicle?.default_service_id && suggestedValue !== "" ? suggestedValue.replace(",", ".") : x.preco || 0), 0) +
+    selServices.reduce((s: number, x: any) => s + priceOf(x), 0) +
     selAddons.reduce((s: number, x: any) => s + Number(x.preco || 0), 0);
   const descNum = Number(String(desconto).replace(",", ".")) || 0;
-  const total = Math.max(0, subtotal - descNum);
+  const contractDisc = contractDiscount(contract, subtotal);
+  const descTotal = Math.round((descNum + contractDisc) * 100) / 100;
+  const total = Math.max(0, subtotal - descTotal);
 
   const toggle = (arr: string[], set: (v: string[]) => void, id: string) =>
     set(arr.includes(id) ? arr.filter((x) => x !== id) : [...arr, id]);
@@ -1072,7 +1084,8 @@ function ServicosScreen({ companyId, placa, vehicle, customer, onBack, onCreated
     createOrder.mutate(
       {
         vehicle_id: vehicle?.id || null,
-        customer_id: vehicle?.customer_id || customer?.id || null,
+        customer_id: customerId,
+        contract_id: contract?.id || null,
         cliente_nome: vehicle?.customer?.nome || customer?.nome || vehicle?.cliente_nome || vehicle?.responsavel || null,
         placa: placa ? formatPlaca(placa) : null,
         driver_id: driverId || null,
@@ -1083,13 +1096,13 @@ function ServicosScreen({ companyId, placa, vehicle, customer, onBack, onCreated
         combustivel: null,
         observacoes: obs || null,
         desconto_tipo: "valor",
-        desconto_valor: descNum,
+        desconto_valor: descTotal,
         subtotal,
         total,
         items: [
           ...selServices.map((s: any) => ({
             tipo: "servico", service_id: s.id, nome: s.nome, quantidade: 1,
-            preco_unitario: Number(suggestionApplied && s.id === vehicle?.default_service_id && suggestedValue !== "" ? suggestedValue.replace(",", ".") : s.preco || 0), total: Number(suggestionApplied && s.id === vehicle?.default_service_id && suggestedValue !== "" ? suggestedValue.replace(",", ".") : s.preco || 0),
+            preco_unitario: priceOf(s), total: priceOf(s),
           })),
           ...selAddons.map((a: any) => ({
             tipo: "adicional", addon_id: a.id, nome: a.nome, quantidade: 1,
@@ -1164,14 +1177,16 @@ function ServicosScreen({ companyId, placa, vehicle, customer, onBack, onCreated
         </div>
       )}
 
+      {fiadoOption && <LavaJatoContractSelect id="contract-app" companyId={companyId} customerId={customerId} value={contract} onChange={(c) => { setContract(c); if (c) setExpectedMethod(fiadoOption.value); }} triggerClassName={appInput} labelClassName="text-foreground/80 text-xs" />}
       <div className="space-y-1.5">
         <Label htmlFor="expected-payment-app" className="text-foreground/80 text-xs">Forma de pagamento prevista *</Label>
-        <Select value={expectedMethod} onValueChange={setExpectedMethod}><SelectTrigger id="expected-payment-app" className={appInput}><SelectValue placeholder="Selecione antes de abrir a lavagem" /></SelectTrigger><SelectContent>{formas.map((f) => <SelectItem key={f.value} value={f.value}>{f.label}</SelectItem>)}</SelectContent></Select>
+        <Select value={expectedMethod} onValueChange={(v) => { setExpectedMethod(v); if (toDbPaymentMethod(v) !== "fiado") setContract(null); }}><SelectTrigger id="expected-payment-app" className={appInput}><SelectValue placeholder="Selecione antes de abrir a lavagem" /></SelectTrigger><SelectContent>{formas.map((f) => <SelectItem key={f.value} value={f.value}>{f.label}</SelectItem>)}</SelectContent></Select>
         <p className="text-xs text-muted-foreground">Selecione A Prazo se o cliente vai pagar depois. O lavador será informado ao iniciar.</p>
       </div>
       <div className="space-y-1.5">
         <Label className="text-foreground/80 text-xs">Desconto (R$)</Label>
         <Input value={desconto} onChange={(e) => setDesconto(e.target.value)} inputMode="decimal" className={appInput} />
+        {contractDisc > 0 && <p className="text-xs text-muted-foreground">Desconto do contrato já aplicado: {brl(contractDisc)}</p>}
       </div>
 
       <div className="space-y-1.5">

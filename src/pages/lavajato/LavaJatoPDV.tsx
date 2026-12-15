@@ -1,4 +1,6 @@
-import { expectedPaymentCode } from "@/lib/lavajato-rules";
+import { expectedPaymentCode, contractServicePrice, contractDiscount, ContractForOrder } from "@/lib/lavajato-rules";
+import { toDbPaymentMethod } from "@/lib/payment-methods";
+import LavaJatoContractSelect from "@/components/lavajato/LavaJatoContractSelect";
 import { useLavaJatoPaymentMethods } from "@/hooks/useLavaJatoApp";
 import { useMemo, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -48,6 +50,9 @@ export default function LavaJatoPDV({ companyId }: Props) {
   const [combustivel, setCombustivel] = useState("");
   const { data: formas = [] } = useLavaJatoPaymentMethods(companyId);
   const [expectedMethod, setExpectedMethod] = useState("");
+  const [contract, setContract] = useState<ContractForOrder | null>(null);
+  const fiadoOption = formas.find((f) => toDbPaymentMethod(f.value) === "fiado");
+  const priceOf = (s: any) => contractServicePrice(contract, s.service_catalog_id, Number(s.preco || 0));
   const [obs, setObs] = useState("");
 
   const placaNorm = normalizePlaca(busca || placa);
@@ -65,10 +70,11 @@ export default function LavaJatoPDV({ companyId }: Props) {
   const selectedServices = services.filter((s: any) => serviceIds.includes(s.id));
   const selectedAddons = addons.filter((a: any) => addonIds.includes(a.id));
   const subtotal =
-    selectedServices.reduce((s: number, x: any) => s + Number(x.preco || 0), 0) +
+    selectedServices.reduce((s: number, x: any) => s + priceOf(x), 0) +
     selectedAddons.reduce((s: number, x: any) => s + Number(x.preco || 0), 0);
   const descNum = Number(String(descontoValor).replace(",", ".")) || 0;
-  const desconto = descontoTipo === "percentual" ? (subtotal * descNum) / 100 : descNum;
+  const contractDisc = contractDiscount(contract, subtotal);
+  const desconto = Math.round(((descontoTipo === "percentual" ? (subtotal * descNum) / 100 : descNum) + contractDisc) * 100) / 100;
   const total = Math.max(0, subtotal - desconto);
 
   const cadastrarVeiculo = async () => {
@@ -122,20 +128,22 @@ export default function LavaJatoPDV({ companyId }: Props) {
       cliente_nome: cliente?.nome || veiculo.responsavel || null,
       placa: veiculo.placa,
       driver_id: driverId || null,
+      contract_id: contract?.id || null,
       forma_pagamento_prevista: expectedPaymentCode(expected.value),
       forma_pagamento_prevista_label: expected.label,
       revenue_generating: expected.gera_receita !== false,
       quilometragem: km ? Number(km) : null,
       combustivel: combustivel || null,
       observacoes: obs || null,
-      desconto_tipo: descontoTipo,
-      desconto_valor: descNum,
+      // Com contrato, o desconto combinado entra somado em valor — é assim que o banco o recalcula na troca de serviço.
+      desconto_tipo: contract ? "valor" : descontoTipo,
+      desconto_valor: contract ? desconto : descNum,
       subtotal,
       total,
       items: [
         ...selectedServices.map((s: any) => ({
           tipo: "servico", service_id: s.id, product_id: s.product_id || null,
-          nome: s.nome, quantidade: 1, preco_unitario: Number(s.preco || 0), total: Number(s.preco || 0),
+          nome: s.nome, quantidade: 1, preco_unitario: priceOf(s), total: priceOf(s),
         })),
         ...selectedAddons.map((a: any) => ({
           tipo: "adicional", addon_id: a.id, product_id: a.product_id || null,
@@ -143,7 +151,7 @@ export default function LavaJatoPDV({ companyId }: Props) {
         })),
       ],
     });
-    setExpectedMethod("");
+    setExpectedMethod(""); setContract(null);
     setServiceIds([]); setAddonIds([]); setDescontoValor(""); setKm(""); setCombustivel(""); setObs("");
     setSelectedVehicle(null); setBusca(""); setPlaca("");
   };
@@ -329,17 +337,24 @@ export default function LavaJatoPDV({ companyId }: Props) {
             </div>
             <div><Label>Observações</Label><Textarea value={obs} onChange={(e) => setObs(e.target.value)} rows={2} /></div>
 
-            <div className="space-y-1.5"><Label htmlFor="expected-payment-pdv">Forma de pagamento prevista *</Label><Select value={expectedMethod} onValueChange={setExpectedMethod}><SelectTrigger id="expected-payment-pdv"><SelectValue placeholder="Selecione antes de abrir a lavagem" /></SelectTrigger><SelectContent>{formas.map((f) => <SelectItem key={f.value} value={f.value}>{f.label}</SelectItem>)}</SelectContent></Select><p className="text-xs text-muted-foreground">O lavador será informado ao iniciar a lavagem.</p></div>
+            {fiadoOption && <LavaJatoContractSelect id="contract-pdv" companyId={companyId} customerId={veiculo?.customer_id} value={contract} onChange={(c) => { setContract(c); if (c) setExpectedMethod(fiadoOption.value); }} />}
+            <div className="space-y-1.5"><Label htmlFor="expected-payment-pdv">Forma de pagamento prevista *</Label><Select value={expectedMethod} onValueChange={(v) => { setExpectedMethod(v); if (toDbPaymentMethod(v) !== "fiado") setContract(null); }}><SelectTrigger id="expected-payment-pdv"><SelectValue placeholder="Selecione antes de abrir a lavagem" /></SelectTrigger><SelectContent>{formas.map((f) => <SelectItem key={f.value} value={f.value}>{f.label}</SelectItem>)}</SelectContent></Select><p className="text-xs text-muted-foreground">O lavador será informado ao iniciar a lavagem.</p></div>
             <Separator />
             <div className="space-y-1 text-sm">
-              {[...selectedServices, ...selectedAddons].map((i: any) => (
+              {selectedServices.map((i: any) => (
+                <div key={i.id} className="flex justify-between">
+                  <span className="truncate mr-2">{i.nome}</span>
+                  <span>{brl(priceOf(i))}</span>
+                </div>
+              ))}
+              {selectedAddons.map((i: any) => (
                 <div key={i.id} className="flex justify-between">
                   <span className="truncate mr-2">{i.nome}</span>
                   <span>{brl(Number(i.preco || 0))}</span>
                 </div>
               ))}
               <div className="flex justify-between text-muted-foreground"><span>Subtotal</span><span>{brl(subtotal)}</span></div>
-              {desconto > 0 && <div className="flex justify-between text-muted-foreground"><span>Desconto</span><span>-{brl(desconto)}</span></div>}
+              {desconto > 0 && <div className="flex justify-between text-muted-foreground"><span>{contractDisc > 0 ? "Desconto (inclui contrato)" : "Desconto"}</span><span>-{brl(desconto)}</span></div>}
               <div className="flex justify-between text-lg font-semibold"><span>Total</span><span>{brl(total)}</span></div>
             </div>
 

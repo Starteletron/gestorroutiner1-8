@@ -9,3 +9,4 @@ Persist every split Lava-Jato payment as an immutable snapshot on its order and 
 - Lava-Jato commission reports aggregate stored order/item amounts, not current employee rates; rate changes go through save_employee_commission_types because it enforces authorization and recalculates history.
 - Lava-Jato inspection photos use the private lavajato-photos bucket with company-prefixed paths; persist bucket-prefixed references and sign only when displaying to keep attachments private and durable.
 - Page through Lava-Jato order reads with stable ordering so the API row cap cannot silently truncate history and commission reports.
+- Lava-Jato contract pricing and discount at order opening come from contractServicePrice/contractDiscount in src/lib/lavajato-rules.ts, mirroring change_lavajato_order_service, so the opening total and a later service change agree; contract orders are always opened as fiado because payment only keeps the contract link on fiado.

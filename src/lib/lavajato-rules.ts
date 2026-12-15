@@ -85,3 +85,38 @@ export const commissionByEmployee = (orders: CommissionOrder[]): CommissionRow[]
     }))
     .sort((a, b) => b.total - a.total || a.nome.localeCompare(b.nome));
 };
+
+/* ------------------------------ Contratos ------------------------------ */
+
+export interface ContractForOrder {
+  id: string;
+  contract_number?: string | null;
+  title?: string | null;
+  status?: string | null;
+  contract_type?: string | null;
+  start_date?: string | null;
+  end_date?: string | null;
+  payment_term_days?: number | null;
+  payment_condition?: string | null;
+  service_discount_type?: string | null;
+  service_discount_value?: number | string | null;
+  items?: Array<{ service_catalog_id?: string | null; unit_price: number | string }>;
+}
+
+/** Contrato utilizável numa lavagem: ativo, de venda/convênio e dentro da vigência (datas em AAAA-MM-DD). */
+export const isContractAvailable = (c: ContractForOrder | null | undefined, today: string) =>
+  !!c && c.status === "ativo" && c.contract_type !== "compra" && !!c.start_date && c.start_date <= today && (!c.end_date || c.end_date >= today);
+
+/** Preço do serviço na lavagem: o valor combinado no contrato quando o serviço está previsto nele; senão o preço normal. */
+export const contractServicePrice = (c: ContractForOrder | null | undefined, serviceCatalogId: string | null | undefined, regular: number) => {
+  const item = serviceCatalogId ? c?.items?.find((i) => i.service_catalog_id === serviceCatalogId) : null;
+  return item ? Math.max(Number(item.unit_price) || 0, 0) : regular;
+};
+
+/** Desconto do contrato sobre o subtotal — mesma conta que o banco faz ao trocar o serviço de uma lavagem com contrato. */
+export const contractDiscount = (c: ContractForOrder | null | undefined, subtotal: number) => {
+  const value = Math.max(Number(c?.service_discount_value) || 0, 0);
+  if (c?.service_discount_type === "percentual") return round2((subtotal * Math.min(100, value)) / 100);
+  if (c?.service_discount_type === "valor") return Math.min(subtotal, value);
+  return 0;
+};

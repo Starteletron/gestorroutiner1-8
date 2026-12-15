@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useLavaJatoSettings } from "@/hooks/useLavaJatoApp";
 import { useLavaJatoOperations, useLavaJatoWashers } from "@/hooks/useLavaJatoOperations";
+import { useLavaJatoContractNames } from "@/hooks/useLavaJatoContracts";
 import { LavaJatoOrder, useLavaJatoServices } from "@/hooks/useLavaJato";
 import { runningStage, pendingStages, STAGE_LABEL } from "@/lib/lavajato-rules";
 import { Button } from "@/components/ui/button";
@@ -18,6 +19,7 @@ export default function LavaJatoOrderOperations({ order, readonly = false }: { o
   const { data: washers = [], isError: washersError } = useLavaJatoWashers(order.company_id);
   const { data: services = [] } = useLavaJatoServices(order.company_id);
   const ops = useLavaJatoOperations(order.company_id);
+  const { data: contractNames = {} } = useLavaJatoContractNames(order.company_id, !!order.contract_id);
   const [executors, setExecutors] = useState<Record<string, string>>({});
   const [inspection, setInspection] = useState(false);
   const items = order.lavajato_order_items || [];
@@ -28,6 +30,7 @@ export default function LavaJatoOrderOperations({ order, readonly = false }: { o
     <div className="rounded-lg bg-muted/50 p-3 text-xs space-y-1">
       <p><span className="text-muted-foreground">Lavador: </span><strong>{order.washer_name || "Ainda não iniciado"}</strong></p>
       <p><span className="text-muted-foreground">Previsto na entrada: </span>{order.forma_pagamento_prevista_label || order.forma_pagamento_prevista || "Não informado (registro antigo)"}</p>
+      {order.contract_id && <p><span className="text-muted-foreground">Contrato: </span><strong>{contractNames[order.contract_id] || "Contrato vinculado"}</strong></p>}
       {order.washer_name && <p><span className="text-muted-foreground">Comissão da lavagem: </span>{order.washer_commission_percent ?? 0}% · {brl(Number(order.washer_commission_amount))}</p>}
     </div>
     {washersError && !readonly && <p className="text-xs text-destructive">Não foi possível carregar os lavadores.</p>}

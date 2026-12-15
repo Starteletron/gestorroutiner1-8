@@ -1,5 +1,5 @@
 # Code graph report
 
-- Generated: 2026-10-16T19:25:50.674581+00:00
+- Generated: 2026-12-15T13:03:14.618391+00:00
 - Files mapped: 1766
 - Dependency links: 7463

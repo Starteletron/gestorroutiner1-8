@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-15T22:48:32.182884+00:00",
+  "generated_at": "2026-12-15T23:02:43.409327+00:00",
   "files": [
     {
       "path": "tsconfig.node.json",
@@ -47,7 +47,7 @@
     },
     {
       "path": "roadmap.md",
-      "bytes": 12116
+      "bytes": 12765
     },
     {
       "path": "index.html",
@@ -59,7 +59,7 @@
     },
     {
       "path": "AGENTS.md",
-      "bytes": 3396
+      "bytes": 3895
     },
     {
       "path": "README.md",
@@ -3462,6 +3462,10 @@
       "bytes": 911
     },
     {
+      "path": "src/hooks/useManualReceivables.ts",
+      "bytes": 12460
+    },
+    {
       "path": "src/hooks/useClientThemeClasses.ts",
       "bytes": 2731
     },
@@ -3650,6 +3654,10 @@
       "bytes": 169
     },
     {
+      "path": "src/lib/receivables.vitest.ts",
+      "bytes": 3637
+    },
+    {
       "path": "src/lib/process-constants.ts",
       "bytes": 4812
     },
@@ -3664,6 +3672,10 @@
     {
       "path": "src/lib/viabilidade-engine.ts",
       "bytes": 3527
+    },
+    {
+      "path": "src/lib/receivables.ts",
+      "bytes": 4868
     },
     {
       "path": "src/lib/desktop.ts",
@@ -4959,7 +4971,7 @@
     },
     {
       "path": "src/components/app/financeiro/ReceivablePaymentDialog.tsx",
-      "bytes": 5122
+      "bytes": 7329
     },
     {
       "path": "src/components/app/financeiro/ComprasTab.tsx",
@@ -5127,7 +5139,7 @@
     },
     {
       "path": "src/components/app/financeiro/ContasAReceberTab.tsx",
-      "bytes": 26148
+      "bytes": 41538
     },
     {
       "path": "src/components/app/fiscal/PendenciesDashboard.tsx",
@@ -8976,6 +8988,22 @@
       "target": "@/contexts/ClientContext"
     },
     {
+      "source": "src/hooks/useManualReceivables.ts",
+      "target": "@tanstack/react-query"
+    },
+    {
+      "source": "src/hooks/useManualReceivables.ts",
+      "target": "@/integrations/supabase/client"
+    },
+    {
+      "source": "src/hooks/useManualReceivables.ts",
+      "target": "sonner"
+    },
+    {
+      "source": "src/hooks/useManualReceivables.ts",
+      "target": "@/lib/receivables"
+    },
+    {
       "source": "src/hooks/useClientThemeClasses.ts",
       "target": "@/contexts/ClientThemeContext"
     },
@@ -9378,6 +9406,14 @@
     {
       "source": "src/lib/utils.ts",
       "target": "tailwind-merge"
+    },
+    {
+      "source": "src/lib/receivables.vitest.ts",
+      "target": "vitest"
+    },
+    {
+      "source": "src/lib/receivables.vitest.ts",
+      "target": "./receivables"
     },
     {
       "source": "src/lib/payroll-rules.ts",
@@ -21169,6 +21205,14 @@
     },
     {
       "source": "src/components/app/financeiro/ReceivablePaymentDialog.tsx",
+      "target": "@/hooks/useManualReceivables"
+    },
+    {
+      "source": "src/components/app/financeiro/ReceivablePaymentDialog.tsx",
+      "target": "@/lib/receivables"
+    },
+    {
+      "source": "src/components/app/financeiro/ReceivablePaymentDialog.tsx",
       "target": "@/lib/utils"
     },
     {
@@ -23681,6 +23725,10 @@
     },
     {
       "source": "src/components/app/financeiro/ContasAReceberTab.tsx",
+      "target": "react-router-dom"
+    },
+    {
+      "source": "src/components/app/financeiro/ContasAReceberTab.tsx",
       "target": "@tanstack/react-query"
     },
     {
@@ -23709,6 +23757,10 @@
     },
     {
       "source": "src/components/app/financeiro/ContasAReceberTab.tsx",
+      "target": "@/components/ui/alert-dialog"
+    },
+    {
+      "source": "src/components/app/financeiro/ContasAReceberTab.tsx",
       "target": "lucide-react"
     },
     {
@@ -23725,7 +23777,15 @@
     },
     {
       "source": "src/components/app/financeiro/ContasAReceberTab.tsx",
+      "target": "@/hooks/useManualReceivables"
+    },
+    {
+      "source": "src/components/app/financeiro/ContasAReceberTab.tsx",
       "target": "@/lib/payment-methods"
+    },
+    {
+      "source": "src/components/app/financeiro/ContasAReceberTab.tsx",
+      "target": "@/lib/receivables"
     },
     {
       "source": "src/components/app/financeiro/ContasAReceberTab.tsx",

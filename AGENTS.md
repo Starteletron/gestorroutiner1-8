@@ -12,3 +12,5 @@ Persist every split Lava-Jato payment as an immutable snapshot on its order and 
 - Lava-Jato contract pricing and discount at order opening come from contractServicePrice/contractDiscount in src/lib/lavajato-rules.ts, mirroring change_lavajato_order_service, so the opening total and a later service change agree; contract orders are always opened as fiado because payment only keeps the contract link on fiado.
 - Payroll math (total, KPI, Lava-Jato commission per employee, diária days) lives in src/lib/payroll-rules.ts and is fed by stored order/item commission amounts, so the Salários tab and the Lava-Jato commission report cannot diverge.
 - Pages under /cliente are mounted twice by ClientLayout (desktop and mobile copies); build label/input ids with useId so a label never targets the hidden copy.
+
+- Salary payment details live in PayrollPaymentSheet; register payments through record_payroll_payment with a retry-stable operation ID, and derive paid/balance from linked financial transactions to preserve existing payment history.

@@ -119,3 +119,7 @@
 - [x] Regra da diária confirmada: todo dia com lavagem ou adicional (modo atividade) ou dias informados à mão.
 - [ ] Diária pelo ponto: depende do app de ponto que o usuário ainda vai pedir.
 - [ ] Mesmo bloco de comissão/diária no cadastro de funcionário da área do escritório (não solicitado ainda).
+
+## RH: pagamentos por funcionário
+- [x] Restaurar aba lateral em Salários, período, histórico, saldo e baixa usando o controle financeiro existente.
+- [x] Validar filtros e pagamentos parciais na prévia e nos testes (dados simulados).

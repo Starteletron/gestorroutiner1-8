@@ -26,6 +26,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { EmployeeExportDialog } from "./EmployeeExportDialog";
+import { PayrollPaymentSheet } from "./PayrollPaymentSheet";
 import { fetchLavaJatoMonthOrders, useCompanyHasLavaJato } from "@/hooks/useLavaJatoPayroll";
 import { diariaDays, diariaTotal, kpiValue, lavaJatoPayByEmployee, payrollTotal } from "@/lib/payroll-rules";
 
@@ -44,6 +45,7 @@ export function PayrollTab({ companyId }: PayrollTabProps) {
   const [exportDialogOpen, setExportDialogOpen] = useState(false);
   const [editedEntries, setEditedEntries] = useState<Record<string, any>>({});
   const [isPulling, setIsPulling] = useState(false);
+  const [paymentEmployee, setPaymentEmployee] = useState<{ id: string; nome: string } | null>(null);
   const { data: hasLavaJato = false } = useCompanyHasLavaJato(companyId);
 
 
@@ -275,6 +277,7 @@ export function PayrollTab({ companyId }: PayrollTabProps) {
       toast.success("Folha de salários salva com sucesso!");
       setEditedEntries({});
       queryClient.invalidateQueries({ queryKey: ["payroll-entries"] });
+      queryClient.invalidateQueries({ queryKey: ["payroll-payment-detail"] });
     } catch (error: any) {
       toast.error("Erro ao salvar folha: " + error.message);
     } finally {
@@ -398,7 +401,7 @@ export function PayrollTab({ companyId }: PayrollTabProps) {
                     <TableCell>
                       <div className="flex flex-col">
                         <span className={cn("text-[10px] font-bold uppercase tracking-tighter", isDark ? "text-blue-400" : "text-primary")}>{emp.departamento || "Geral"}</span>
-                        <span className={cn("font-medium text-sm whitespace-nowrap", isDark && "text-white")}>{emp.nome}</span>
+                        <button type="button" className={cn("font-medium text-sm whitespace-nowrap text-left underline decoration-dotted underline-offset-4 hover:text-primary", isDark && "text-white")} title="Ver pagamentos e saldo do funcionário" onClick={() => setPaymentEmployee({ id: emp.id, nome: emp.nome })}>{emp.nome}</button>
                       </div>
                     </TableCell>
                     <TableCell>
@@ -521,6 +524,8 @@ export function PayrollTab({ companyId }: PayrollTabProps) {
           </Table>
         </CardContent>
       </Card>
+
+      {paymentEmployee && <PayrollPaymentSheet key={`${companyId}-${paymentEmployee.id}`} companyId={companyId} employee={paymentEmployee} month={selectedMonth} dirty={!!editedEntries[paymentEmployee.id]} onClose={() => setPaymentEmployee(null)} />}
 
       <EmployeeExportDialog
         open={exportDialogOpen}

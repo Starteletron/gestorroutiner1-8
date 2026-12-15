@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-15T22:08:51.344345+00:00",
+  "generated_at": "2026-12-15T22:21:56.990736+00:00",
   "files": [
     {
       "path": "tsconfig.node.json",
@@ -43,11 +43,11 @@
     },
     {
       "path": "vitest.config.ts",
-      "bytes": 447
+      "bytes": 490
     },
     {
       "path": "roadmap.md",
-      "bytes": 11023
+      "bytes": 11425
     },
     {
       "path": "index.html",
@@ -59,7 +59,7 @@
     },
     {
       "path": "AGENTS.md",
-      "bytes": 2332
+      "bytes": 2729
     },
     {
       "path": "README.md",
@@ -3494,6 +3494,10 @@
       "bytes": 3045
     },
     {
+      "path": "src/hooks/useLavaJatoPayroll.ts",
+      "bytes": 1873
+    },
+    {
       "path": "src/hooks/useCompanyFiscalOverview.ts",
       "bytes": 20854
     },
@@ -3640,6 +3644,10 @@
     {
       "path": "src/lib/cnpj-card-parser.ts",
       "bytes": 14031
+    },
+    {
+      "path": "src/lib/payroll-rules.ts",
+      "bytes": 2692
     },
     {
       "path": "src/lib/viabilidade-engine.ts",
@@ -4899,7 +4907,7 @@
     },
     {
       "path": "src/components/app/dp/PayrollTab.tsx",
-      "bytes": 21759
+      "bytes": 24820
     },
     {
       "path": "src/components/app/dp/PayrollCalcDialog.tsx",
@@ -5738,6 +5746,10 @@
       "bytes": 12748
     },
     {
+      "path": "src/lib/__tests__/payroll-rules.test.ts",
+      "bytes": 2755
+    },
+    {
       "path": "src/lib/__tests__/lavajato-rules.test.ts",
       "bytes": 4958
     },
@@ -5911,7 +5923,7 @@
     },
     {
       "path": "src/pages/cliente/ClienteFuncionarioDetalhe.tsx",
-      "bytes": 31249
+      "bytes": 37370
     },
     {
       "path": "src/pages/cliente/ClienteDeclaracoes.tsx",
@@ -9056,6 +9068,18 @@
       "target": "@/lib/fiscal/serviceScenario"
     },
     {
+      "source": "src/hooks/useLavaJatoPayroll.ts",
+      "target": "@tanstack/react-query"
+    },
+    {
+      "source": "src/hooks/useLavaJatoPayroll.ts",
+      "target": "@/integrations/supabase/client"
+    },
+    {
+      "source": "src/hooks/useLavaJatoPayroll.ts",
+      "target": "@/lib/payroll-rules"
+    },
+    {
       "source": "src/hooks/useCompanyFiscalOverview.ts",
       "target": "react"
     },
@@ -9314,6 +9338,10 @@
     {
       "source": "src/lib/utils.ts",
       "target": "tailwind-merge"
+    },
+    {
+      "source": "src/lib/payroll-rules.ts",
+      "target": "@/lib/lavajato-rules"
     },
     {
       "source": "src/lib/tomador-import-template.ts",
@@ -20652,6 +20680,14 @@
       "target": "./EmployeeExportDialog"
     },
     {
+      "source": "src/components/app/dp/PayrollTab.tsx",
+      "target": "@/hooks/useLavaJatoPayroll"
+    },
+    {
+      "source": "src/components/app/dp/PayrollTab.tsx",
+      "target": "@/lib/payroll-rules"
+    },
+    {
       "source": "src/components/app/dp/PayrollCalcDialog.tsx",
       "target": "react"
     },
@@ -30574,6 +30610,14 @@
     {
       "source": "src/components/admin/financeiro/PlanejamentoContabilTab.tsx",
       "target": "date-fns/locale"
+    },
+    {
+      "source": "src/lib/__tests__/payroll-rules.test.ts",
+      "target": "vitest"
+    },
+    {
+      "source": "src/lib/__tests__/payroll-rules.test.ts",
+      "target": "@/lib/payroll-rules"
     },
     {
       "source": "src/lib/__tests__/lavajato-rules.test.ts",

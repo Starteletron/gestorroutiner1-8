@@ -1176,7 +1176,7 @@ function ServicosScreen({ companyId, placa, vehicle, customer, contract, onBack,
       )}
 
       {restrict ? (
-        <SelectList title="Serviços do contrato" items={fromContract.filter((s: any) => s.id !== defaultService?.id)} selected={serviceIds} priceOf={priceOf} onToggle={(id: string) => toggle(serviceIds, setServiceIds, id)} />
+        <SearchPick id="contract-service-search" title="Serviços do contrato" placeholder="Pesquisar serviço do contrato" showAllUpTo={5} items={fromContract.filter((s: any) => s.id !== defaultService?.id)} selected={serviceIds} priceOf={priceOf} onToggle={(id: string) => toggle(serviceIds, setServiceIds, id)} />
       ) : (<>
       <div className="space-y-2">
         <Label htmlFor="service-search" className="text-sm font-semibold text-foreground/80">Adicionar outro serviço</Label>
@@ -1195,7 +1195,7 @@ function ServicosScreen({ companyId, placa, vehicle, customer, contract, onBack,
       )}
       </>)}
       {addons.length > 0 && (
-        <SelectList title="Adicionais" items={addons} selected={addonIds} onToggle={(id: string) => toggle(addonIds, setAddonIds, id)} />
+        <SearchPick id="addon-search" title="Adicionais" placeholder="Pesquisar adicional" items={addons} selected={addonIds} onToggle={(id: string) => toggle(addonIds, setAddonIds, id)} />
       )}
 
       {drivers.length > 0 && (
@@ -1242,6 +1242,30 @@ function ServicosScreen({ companyId, placa, vehicle, customer, contract, onBack,
   );
 }
 
+const plain = (v: string) => (v || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("pt-BR");
+
+/** Lista compacta: pesquisa para achar o item e mostra só os já escolhidos. */
+function SearchPick({ id, title, placeholder, items, selected, onToggle, priceOf, showAllUpTo = 0 }: any) {
+  const [query, setQuery] = useState("");
+  if (items.length <= showAllUpTo) return <SelectList title={title} items={items} selected={selected} onToggle={onToggle} priceOf={priceOf} />;
+  const q = plain(query.trim());
+  const chosen = items.filter((i: any) => selected.includes(i.id));
+  const results = q.length < 2 ? [] : items.filter((i: any) => !selected.includes(i.id) && plain(i.nome).includes(q)).slice(0, 8);
+  return (
+    <div className="space-y-2">
+      <Label htmlFor={id} className="text-sm font-semibold text-foreground/80">{title}</Label>
+      <div className="relative">
+        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+        <Input id={id} value={query} onChange={(event) => setQuery(event.target.value)} placeholder={placeholder} className={cn(appInput, "h-12 pl-9")} />
+      </div>
+      {query.trim().length === 1 && <p className="text-xs text-muted-foreground">Digite pelo menos duas letras.</p>}
+      {results.length > 0 && <SelectList items={results} selected={selected} priceOf={priceOf} onToggle={(itemId: string) => { onToggle(itemId); setQuery(""); }} />}
+      {q.length >= 2 && results.length === 0 && <p className="text-center text-xs text-muted-foreground">Nenhum item encontrado.</p>}
+      {chosen.length > 0 && <SelectList items={chosen} selected={selected} priceOf={priceOf} onToggle={onToggle} />}
+    </div>
+  );
+}
+
 function SelectList({ title, items, selected, onToggle, priceOf }: any) {
   return (
     <div className="space-y-2">
@@ -1255,7 +1279,7 @@ function SelectList({ title, items, selected, onToggle, priceOf }: any) {
               key={s.id}
               onClick={() => onToggle(s.id)}
               className={cn(
-                "flex items-center gap-3 rounded-2xl border px-4 py-3 text-left transition active:scale-[0.99]",
+                "flex min-h-11 items-center gap-3 rounded-xl border px-3 py-2 text-left text-sm transition active:scale-[0.99]",
                 on ? "border-primary bg-primary/10 ring-1 ring-primary/20" : "border-border bg-card",
               )}
             >

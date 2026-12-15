@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-15T13:03:14.618391+00:00",
+  "generated_at": "2026-12-15T13:16:45.745497+00:00",
   "files": [
     {
       "path": "tsconfig.node.json",
@@ -5503,7 +5503,7 @@
     },
     {
       "path": "src/components/cliente/installments/InstallmentPaymentsTable.tsx",
-      "bytes": 32378
+      "bytes": 32358
     },
     {
       "path": "src/components/cliente/financeiro/ClienteExtratoTab.tsx",
@@ -5775,15 +5775,15 @@
     },
     {
       "path": "src/integrations/supabase/previewAuthStorage.ts",
-      "bytes": 4565
+      "bytes": 7509
     },
     {
       "path": "src/integrations/supabase/client.ts",
-      "bytes": 852
+      "bytes": 677
     },
     {
       "path": "src/integrations/supabase/types.ts",
-      "bytes": 571900
+      "bytes": 638592
     },
     {
       "path": "src/hooks/data/useCatalog.ts",
@@ -6139,7 +6139,7 @@
     },
     {
       "path": "src/pages/cliente/pdv/PDVClientes.tsx",
-      "bytes": 66558
+      "bytes": 66044
     },
     {
       "path": "src/pages/cliente/pdv/PDVProdutos.tsx",
@@ -30366,6 +30366,18 @@
     {
       "source": "src/integrations/supabase/client.ts",
       "target": "@supabase/supabase-js"
+    },
+    {
+      "source": "src/integrations/supabase/client.ts",
+      "target": "./types"
+    },
+    {
+      "source": "src/integrations/supabase/client.ts",
+      "target": "./previewAuthStorage"
+    },
+    {
+      "source": "src/integrations/supabase/client.ts",
+      "target": "@/integrations/supabase/client"
     },
     {
       "source": "src/hooks/data/useCatalog.ts",

@@ -104,3 +104,15 @@ export const PARTIAL_SUFFIX = " (recebimento parcial)";
 /** Chave que liga um recebimento parcial ao título que continua em aberto. */
 export const partialKey = (row: { company_id: string; reference_type: string | null; descricao: string; data_vencimento: string | null }) =>
   [row.company_id, row.reference_type || "", row.descricao.endsWith(PARTIAL_SUFFIX) ? row.descricao.slice(0, -PARTIAL_SUFFIX.length) : row.descricao, row.data_vencimento || ""].join("|");
+
+export const NO_CONTRACT = "sem-contrato";
+
+/** Agrupa os títulos de um cliente por contrato; os sem contrato ficam juntos, no fim. */
+export const groupByContract = <T extends Pick<ReceivableRow, "contractId">>(rows: T[]): { key: string; rows: T[] }[] => {
+  const map = new Map<string, T[]>();
+  rows.forEach((row) => {
+    const key = row.contractId || NO_CONTRACT;
+    map.set(key, [...(map.get(key) || []), row]);
+  });
+  return [...map.entries()].map(([key, list]) => ({ key, rows: list })).sort((a, b) => Number(a.key === NO_CONTRACT) - Number(b.key === NO_CONTRACT));
+};

@@ -61,3 +61,13 @@ describe('contas a receber', () => {
     expect(partialKey({ ...open, data_vencimento: '2026-09-17' })).not.toBe(partialKey(open));
   });
 });
+
+describe("groupByContract", () => {
+  it("junta as lavagens por contrato e deixa os títulos sem contrato por último", async () => {
+    const { groupByContract, NO_CONTRACT } = await import("./receivables");
+    const groups = groupByContract([
+      { id: "a", contractId: null }, { id: "b", contractId: "c1" }, { id: "c", contractId: "c1" }, { id: "d", contractId: "c2" },
+    ]);
+    expect(groups.map((g) => [g.key, g.rows.length])).toEqual([["c1", 2], ["c2", 1], [NO_CONTRACT, 1]]);
+  });
+});

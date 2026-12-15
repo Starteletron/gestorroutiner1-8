@@ -129,5 +129,6 @@
 ## Financeiro: Contas a Receber
 - [x] Unir vendas a prazo e títulos de contrato/planilha na mesma lista, com resumo (total, vencido, a vencer, recebido), filtros por situação, datas, contrato e pesquisa.
 - [x] Baixa total ou parcial dos títulos de contrato e lista de Recebidos com estorno; validado com dados simulados no computador e celular.
+- [x] Clique no cliente abre aba lateral com os movimentos; cliente de contrato mostra só o contrato e, dentro dele, as lavagens para baixa (validado com dados simulados).
 - [ ] Conferir com a conta real (sessão autenticada não disponível nos testes).
 - [ ] Ainda não reconstruído: criar título à mão, importar títulos por planilha, receber com adiantamento do cliente e anexar comprovante em título de contrato — aguardando o usuário confirmar o que usava.

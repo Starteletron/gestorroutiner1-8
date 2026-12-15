@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-15T22:25:21.552704+00:00",
+  "generated_at": "2026-12-15T22:39:34.847732+00:00",
   "files": [
     {
       "path": "tsconfig.node.json",
@@ -47,7 +47,7 @@
     },
     {
       "path": "roadmap.md",
-      "bytes": 11524
+      "bytes": 11765
     },
     {
       "path": "index.html",
@@ -59,7 +59,7 @@
     },
     {
       "path": "AGENTS.md",
-      "bytes": 2729
+      "bytes": 2964
     },
     {
       "path": "README.md",
@@ -3626,6 +3626,10 @@
       "bytes": 16967
     },
     {
+      "path": "src/lib/payroll-payments.ts",
+      "bytes": 1009
+    },
+    {
       "path": "src/lib/employee-expense-to-financeiro.ts",
       "bytes": 3297
     },
@@ -3700,6 +3704,10 @@
     {
       "path": "src/lib/internal-modules.ts",
       "bytes": 4488
+    },
+    {
+      "path": "src/lib/payroll-payments.vitest.ts",
+      "bytes": 1511
     },
     {
       "path": "src/lib/lavajato-rules.ts",
@@ -4882,6 +4890,10 @@
       "bytes": 9449
     },
     {
+      "path": "src/components/app/dp/PayrollPaymentSheet.tsx",
+      "bytes": 12464
+    },
+    {
       "path": "src/components/app/dp/EmployeeImportDialog.tsx",
       "bytes": 53704
     },
@@ -4907,7 +4919,7 @@
     },
     {
       "path": "src/components/app/dp/PayrollTab.tsx",
-      "bytes": 24874
+      "bytes": 25574
     },
     {
       "path": "src/components/app/dp/PayrollCalcDialog.tsx",
@@ -9378,6 +9390,14 @@
     {
       "source": "src/lib/internal-modules.ts",
       "target": "@/contexts/TenantContext"
+    },
+    {
+      "source": "src/lib/payroll-payments.vitest.ts",
+      "target": "vitest"
+    },
+    {
+      "source": "src/lib/payroll-payments.vitest.ts",
+      "target": "./payroll-payments"
     },
     {
       "source": "src/lib/lavajato-rules.ts",
@@ -20168,6 +20188,74 @@
       "target": "@/components/ui/MediaViewer"
     },
     {
+      "source": "src/components/app/dp/PayrollPaymentSheet.tsx",
+      "target": "react"
+    },
+    {
+      "source": "src/components/app/dp/PayrollPaymentSheet.tsx",
+      "target": "react-router-dom"
+    },
+    {
+      "source": "src/components/app/dp/PayrollPaymentSheet.tsx",
+      "target": "@tanstack/react-query"
+    },
+    {
+      "source": "src/components/app/dp/PayrollPaymentSheet.tsx",
+      "target": "@/integrations/supabase/types"
+    },
+    {
+      "source": "src/components/app/dp/PayrollPaymentSheet.tsx",
+      "target": "@/integrations/supabase/client"
+    },
+    {
+      "source": "src/components/app/dp/PayrollPaymentSheet.tsx",
+      "target": "@/contexts/ClientContext"
+    },
+    {
+      "source": "src/components/app/dp/PayrollPaymentSheet.tsx",
+      "target": "@/hooks/useClientThemeClasses"
+    },
+    {
+      "source": "src/components/app/dp/PayrollPaymentSheet.tsx",
+      "target": "@/components/ui/sheet"
+    },
+    {
+      "source": "src/components/app/dp/PayrollPaymentSheet.tsx",
+      "target": "@/components/ui/button"
+    },
+    {
+      "source": "src/components/app/dp/PayrollPaymentSheet.tsx",
+      "target": "@/components/ui/input"
+    },
+    {
+      "source": "src/components/app/dp/PayrollPaymentSheet.tsx",
+      "target": "@/components/ui/label"
+    },
+    {
+      "source": "src/components/app/dp/PayrollPaymentSheet.tsx",
+      "target": "@/components/ui/badge"
+    },
+    {
+      "source": "src/components/app/dp/PayrollPaymentSheet.tsx",
+      "target": "lucide-react"
+    },
+    {
+      "source": "src/components/app/dp/PayrollPaymentSheet.tsx",
+      "target": "sonner"
+    },
+    {
+      "source": "src/components/app/dp/PayrollPaymentSheet.tsx",
+      "target": "@/lib/utils"
+    },
+    {
+      "source": "src/components/app/dp/PayrollPaymentSheet.tsx",
+      "target": "@/lib/payroll-payments"
+    },
+    {
+      "source": "src/components/app/dp/PayrollPaymentSheet.tsx",
+      "target": "@/lib/storage-urls"
+    },
+    {
       "source": "src/components/app/dp/EmployeeImportDialog.tsx",
       "target": "react"
     },
@@ -20678,6 +20766,10 @@
     {
       "source": "src/components/app/dp/PayrollTab.tsx",
       "target": "./EmployeeExportDialog"
+    },
+    {
+      "source": "src/components/app/dp/PayrollTab.tsx",
+      "target": "./PayrollPaymentSheet"
     },
     {
       "source": "src/components/app/dp/PayrollTab.tsx",

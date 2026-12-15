@@ -1,0 +1,2 @@
+COMMENT ON TRIGGER validate_financial_transaction_company_trigger ON public.company_financial_transactions IS 'Impede vínculo financeiro entre empresas diferentes.';
+COMMENT ON TRIGGER validate_sale_receivable_payment_company_trigger ON public.sale_receivable_payments IS 'Impede recebimento vinculado a venda de outra empresa.';

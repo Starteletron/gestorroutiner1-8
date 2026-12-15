@@ -1,0 +1,2 @@
+ALTER TABLE public.products ADD COLUMN IF NOT EXISTS tipo_base_icms TEXT NOT NULL DEFAULT 'integral';
+COMMENT ON COLUMN public.products.tipo_base_icms IS 'integral | reduzida | isenta | nao_tributada | st';

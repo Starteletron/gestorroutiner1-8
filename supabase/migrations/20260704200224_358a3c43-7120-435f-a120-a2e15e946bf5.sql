@@ -1,0 +1,1 @@
+ALTER TABLE public.food_stores ADD COLUMN IF NOT EXISTS whatsapp text;

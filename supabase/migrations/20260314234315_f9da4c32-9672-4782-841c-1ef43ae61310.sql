@@ -1,0 +1,1 @@
+ALTER TABLE public.company_store_config ADD COLUMN IF NOT EXISTS email_pedidos TEXT;

@@ -1,0 +1,1 @@
+ALTER FUNCTION public.delete_lavajato_sale(uuid, uuid) SECURITY INVOKER;

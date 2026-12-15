@@ -1,0 +1,1 @@
+ALTER TABLE public.store_orders ADD COLUMN IF NOT EXISTS retirada_ordem_criada boolean NOT NULL DEFAULT false;

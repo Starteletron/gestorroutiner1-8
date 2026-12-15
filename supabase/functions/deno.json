@@ -1,0 +1,7 @@
+{
+  "importMap": "./import_map.json",
+  "compilerOptions": {
+    "lib": ["es2022", "dom"],
+    "strict": true
+  }
+}

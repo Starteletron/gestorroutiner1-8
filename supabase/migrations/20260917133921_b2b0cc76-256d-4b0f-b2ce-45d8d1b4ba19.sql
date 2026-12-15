@@ -1,0 +1,1 @@
+ALTER FUNCTION public.can_manage_company_financial_settings(uuid, uuid) SECURITY INVOKER;

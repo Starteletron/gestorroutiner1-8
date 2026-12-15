@@ -1,0 +1,479 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Gestor Routine - Clean Light Blue Design System */
+
+@layer base {
+  :root {
+    /* Core - Institutional Blue Theme */
+    --background: 214 32% 93%;
+    --foreground: 222 47% 13%;
+
+    --card: 210 40% 98%;
+    --card-foreground: 222 47% 13%;
+
+    --popover: 210 40% 98%;
+    --popover-foreground: 222 47% 13%;
+
+    /* Primary - Deep Professional Blue */
+    --primary: 217 71% 28%;
+    --primary-foreground: 0 0% 100%;
+
+    /* Secondary - Soft Blue Gray */
+    --secondary: 214 28% 88%;
+    --secondary-foreground: 222 47% 18%;
+
+    /* Muted */
+    --muted: 214 25% 88%;
+    --muted-foreground: 215 20% 38%;
+
+    /* Accent - Executive Cyan */
+    --accent: 199 70% 44%;
+    --accent-foreground: 0 0% 100%;
+
+    /* Status Colors */
+    --success: 160 64% 36%;
+    --success-foreground: 0 0% 100%;
+
+    --warning: 38 88% 46%;
+    --warning-foreground: 222 47% 13%;
+
+    --destructive: 0 68% 52%;
+    --destructive-foreground: 0 0% 100%;
+
+    --info: 205 85% 50%;
+    --info-foreground: 0 0% 100%;
+
+    /* Border & Input */
+    --border: 214 24% 82%;
+    --input: 214 28% 90%;
+    --ring: 217 71% 28%;
+
+    --radius: 0.625rem;
+
+    /* Sidebar */
+    --sidebar-background: 222 47% 13%;
+    --sidebar-foreground: 214 32% 91%;
+    --sidebar-primary: 199 70% 52%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 217 41% 22%;
+    --sidebar-accent-foreground: 199 70% 88%;
+    --sidebar-border: 217 36% 24%;
+    --sidebar-ring: 199 70% 52%;
+
+    /* App Header */
+    --app-header: 222 47% 13%;
+    --app-header-foreground: 214 32% 91%;
+
+    --scrollbar-thumb: 215 22% 62%;
+    --scrollbar-thumb-hover: 217 71% 28%;
+    --scrollbar-track: 214 24% 84%;
+  }
+
+  .dark {
+    /* Dark Tech - aligned with Demandas (#050505 base, white/10 borders) */
+    --background: 0 0% 2%;
+    --foreground: 0 0% 98%;
+
+    --card: 0 0% 4%;
+    --card-foreground: 0 0% 98%;
+
+    --popover: 0 0% 4%;
+    --popover-foreground: 0 0% 98%;
+
+    --primary: 213 60% 35%;
+    --primary-foreground: 0 0% 100%;
+
+    --secondary: 0 0% 8%;
+    --secondary-foreground: 0 0% 95%;
+
+    --muted: 0 0% 10%;
+    --muted-foreground: 0 0% 60%;
+
+    --accent: 0 0% 10%;
+    --accent-foreground: 210 40% 90%;
+
+    --destructive: 0 65% 55%;
+    --destructive-foreground: 0 0% 100%;
+
+    --border: 0 0% 14%;
+    --input: 0 0% 8%;
+    --ring: 213 60% 45%;
+
+    --sidebar-background: 0 0% 3%;
+    --sidebar-foreground: 0 0% 90%;
+    --sidebar-primary: 213 60% 40%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 0 0% 8%;
+    --sidebar-accent-foreground: 210 40% 85%;
+    --sidebar-border: 0 0% 12%;
+    --sidebar-ring: 213 60% 45%;
+
+    --app-header: 0 0% 3%;
+    --app-header-foreground: 0 0% 98%;
+
+    --scrollbar-thumb: 0 0% 20%;
+    --scrollbar-thumb-hover: 213 60% 45%;
+    --scrollbar-track: 0 0% 6%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-family: 'Inter', system-ui, sans-serif;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    font-family: 'Inter', system-ui, sans-serif;
+    font-weight: 600;
+  }
+}
+
+@layer components {
+  .client-home-theme {
+    --background: 211 57% 96%;
+    --foreground: 216 64% 22%;
+    --card: 210 50% 99%;
+    --card-foreground: 216 64% 22%;
+    --primary: 214 72% 32%;
+    --primary-foreground: 0 0% 100%;
+    --muted: 211 42% 91%;
+    --muted-foreground: 214 30% 52%;
+    --accent: 210 48% 92%;
+    --accent-foreground: 214 72% 32%;
+    --border: 210 48% 86%;
+    --success: 166 70% 43%;
+    --warning: 35 95% 49%;
+    --destructive: 352 94% 64%;
+  }
+
+  :root:not(.dark) .lavajato-app-theme {
+    --background: 210 25% 95%;
+    --foreground: 218 30% 18%;
+    --card: 210 30% 99%;
+    --card-foreground: 218 30% 18%;
+    --popover: 210 30% 99%;
+    --popover-foreground: 218 30% 18%;
+    --primary: 211 89% 42%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 210 22% 90%;
+    --secondary-foreground: 218 25% 24%;
+    --muted: 210 20% 91%;
+    --muted-foreground: 216 14% 40%;
+    --accent: 199 55% 89%;
+    --accent-foreground: 199 82% 30%;
+    --border: 211 18% 82%;
+    --input: 210 22% 93%;
+    --ring: 199 88% 44%;
+    --lava-header: 213 58% 21%;
+    --lava-header-foreground: 0 0% 100%;
+    --lava-brand: 211 88% 53%;
+  }
+
+  .dark .lavajato-app-theme {
+    --lava-header: 213 58% 16%;
+    --lava-header-foreground: 0 0% 100%;
+    --lava-brand: 211 88% 53%;
+  }
+
+  .lavajato-header {
+    background: hsl(var(--lava-header));
+    color: hsl(var(--lava-header-foreground));
+  }
+
+  .lavajato-brand-mark {
+    background: hsl(var(--lava-brand));
+    color: hsl(var(--lava-header-foreground));
+    box-shadow: 0 8px 24px hsl(var(--lava-header) / 0.28);
+  }
+
+  .mobile-native-page {
+    --mobile-glass: 215 13% 93%;
+    font-family: 'Manrope', system-ui, sans-serif;
+  }
+
+  .mobile-native-page h1,
+  .mobile-native-page h2,
+  .mobile-native-page h3,
+  .mobile-native-dialog h2 {
+    font-family: 'Sora', system-ui, sans-serif;
+    letter-spacing: 0;
+  }
+
+  .dark .mobile-native-page {
+    --mobile-glass: 0 0% 6%;
+  }
+
+  .mobile-native-list {
+    @apply overflow-hidden rounded-md border border-border bg-card/60 backdrop-blur-xl;
+  }
+
+  .mobile-native-row {
+    @apply flex min-h-16 items-center gap-3 border-b border-border/70 px-3 py-2.5 transition-colors last:border-b-0 active:bg-accent/70;
+  }
+
+  .mobile-customer-row {
+    @apply flex min-h-[4.5rem] items-center gap-3 rounded-xl border border-border/70 bg-card/55 px-3 py-2.5 shadow-sm backdrop-blur-xl transition-colors active:bg-accent/70;
+  }
+
+  @media (max-width: 639px) {
+    .mobile-native-surface {
+      @apply rounded-none border-0 bg-transparent shadow-none;
+    }
+
+    .mobile-native-dialog {
+      @apply inset-0 h-[100dvh] max-h-none w-screen max-w-none translate-x-0 translate-y-0 rounded-none border-0 px-4 pb-24 pt-3;
+    }
+
+    .mobile-native-dialog-header {
+      @apply sticky top-0 z-10 -mx-4 border-b border-border bg-card/90 px-4 pb-3 pt-1 backdrop-blur-xl;
+    }
+
+    .mobile-native-dialog-footer {
+      @apply sticky bottom-0 z-10 -mx-4 border-t border-border bg-card/90 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur-xl;
+    }
+  }
+
+  /* Clean Glass Effect */
+  .glass {
+    @apply bg-card/80 backdrop-blur-md border border-border;
+  }
+
+  .glass-strong {
+    @apply bg-card/90 backdrop-blur-lg border border-border;
+  }
+
+  /* Gradient Text */
+  .text-gradient {
+    @apply bg-clip-text text-transparent;
+    background-image: linear-gradient(135deg, hsl(205 85% 50%) 0%, hsl(200 90% 55%) 100%);
+  }
+
+  .text-gradient-hero {
+    @apply bg-clip-text text-transparent;
+    background-image: linear-gradient(135deg, hsl(205 85% 45%) 0%, hsl(200 90% 50%) 100%);
+  }
+
+  /* Hero Gradient - Warm */
+  .hero-gradient {
+    background: linear-gradient(180deg, hsl(215 25% 88%) 0%, hsl(215 20% 90%) 100%);
+  }
+
+  /* Clean Card */
+  .tech-card {
+    @apply bg-card border border-border rounded-xl shadow-sm transition-all duration-300;
+    @apply hover:shadow-md hover:border-primary/20;
+  }
+
+  /* Buttons */
+  .btn-primary {
+    @apply bg-primary text-primary-foreground font-medium shadow-sm;
+    @apply hover:bg-primary/90 hover:shadow-md transition-all duration-200;
+  }
+
+  .btn-outline-glow {
+    @apply border-primary/30 text-primary bg-transparent;
+    @apply hover:bg-primary/5 hover:border-primary/50 transition-all duration-200;
+  }
+
+  /* Status Badges */
+  .status-pending {
+    @apply bg-warning/10 text-warning border border-warning/20;
+  }
+
+  .status-completed {
+    @apply bg-success/10 text-success border border-success/20;
+  }
+
+  .status-error {
+    @apply bg-destructive/10 text-destructive border border-destructive/20;
+  }
+
+  .status-info {
+    @apply bg-info/10 text-info border border-info/20;
+  }
+
+  /* Financial Cards */
+  .finance-card-income {
+    @apply bg-success/5 border-success/20;
+  }
+
+  .finance-card-expense {
+    @apply bg-destructive/5 border-destructive/20;
+  }
+
+  .finance-card-balance {
+    @apply bg-primary/5 border-primary/20;
+  }
+
+  /* Mobile Navigation */
+  .mobile-nav-item {
+    @apply flex flex-col items-center justify-center gap-1 py-2 px-3 text-muted-foreground transition-colors;
+  }
+
+  .mobile-nav-item.active {
+    @apply text-primary;
+  }
+
+  /* WhatsApp Button */
+  .whatsapp-button {
+    @apply fixed bottom-6 right-6 z-50 rounded-full p-4 shadow-lg transition-transform hover:scale-110;
+    background: #25D366;
+    color: white;
+  }
+
+  /* Card Hover */
+  .card-hover {
+    @apply transition-all duration-300;
+    @apply hover:-translate-y-1 hover:shadow-lg;
+  }
+
+  /* Subtle Grid */
+  .cyber-grid {
+    background-image: 
+      linear-gradient(to right, hsl(205 85% 50% / 0.02) 1px, transparent 1px),
+      linear-gradient(to bottom, hsl(205 85% 50% / 0.02) 1px, transparent 1px);
+    background-size: 50px 50px;
+  }
+
+  /* Neon removed - clean style */
+  .neon-glow {
+    @apply shadow-sm;
+  }
+
+  .neon-text {
+    /* No glow in clean theme */
+  }
+}
+
+@layer utilities {
+  /* Animations */
+  .animate-float {
+    animation: float 6s ease-in-out infinite;
+  }
+
+  .animate-pulse-soft {
+    animation: pulse-soft 3s ease-in-out infinite;
+  }
+
+  .animate-slide-up {
+    animation: slide-up 0.5s ease-out;
+  }
+
+  .animate-fade-in {
+    animation: fade-in 0.3s ease-out;
+  }
+
+  @keyframes float {
+    0%, 100% { transform: translateY(0px); }
+    50% { transform: translateY(-10px); }
+  }
+
+  @keyframes pulse-soft {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.8; }
+  }
+
+  @keyframes slide-up {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes fade-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  /* Safe Area */
+  .safe-bottom {
+    padding-bottom: env(safe-area-inset-bottom, 16px);
+  }
+
+  .scrollbar-visible {
+    scrollbar-width: thin;
+    scrollbar-color: hsl(var(--scrollbar-thumb)) hsl(var(--scrollbar-track) / 0.45);
+    scrollbar-gutter: stable both-edges;
+  }
+
+  .scrollbar-visible::-webkit-scrollbar {
+    width: 12px;
+    height: 12px;
+  }
+
+  .scrollbar-visible::-webkit-scrollbar-track {
+    background: hsl(var(--scrollbar-track) / 0.45);
+    border-radius: 9999px;
+  }
+
+  .scrollbar-visible::-webkit-scrollbar-thumb {
+    background: hsl(var(--scrollbar-thumb));
+    border-radius: 9999px;
+    border: 2px solid hsl(var(--scrollbar-track) / 0.2);
+  }
+
+  .scrollbar-visible::-webkit-scrollbar-thumb:hover {
+    background: hsl(var(--scrollbar-thumb-hover));
+  }
+
+  .font-display {
+    font-family: 'Syne', sans-serif;
+  }
+
+  .font-body {
+    font-family: 'Plus Jakarta Sans', sans-serif;
+  }
+}
+
+/* Avisos (toasts): botão "OK" legível e mensagens longas totalmente visíveis */
+[data-sonner-toaster] {
+  width: min(560px, calc(100vw - 2rem)) !important;
+}
+
+[data-sonner-toast] {
+  width: 100% !important;
+  align-items: flex-start;
+}
+
+[data-sonner-toast] [data-content] {
+  max-height: 50vh;
+  overflow-y: auto;
+}
+
+[data-sonner-toast] [data-title],
+[data-sonner-toast] [data-description] {
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+[data-sonner-toast] [data-close-button] {
+  position: static !important;
+  order: 2;
+  margin-left: auto;
+  align-self: center;
+  width: auto !important;
+  height: auto !important;
+  border-radius: 0.5rem !important;
+  padding: 0.3rem 0.85rem !important;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  background: hsl(var(--primary)) !important;
+  color: hsl(var(--primary-foreground)) !important;
+  border-color: hsl(var(--primary)) !important;
+  transform: none !important;
+  opacity: 1 !important;
+}
+
+[data-sonner-toast] [data-close-button] svg {
+  display: none;
+}
+
+[data-sonner-toast] [data-close-button]::after {
+  content: "OK";
+}

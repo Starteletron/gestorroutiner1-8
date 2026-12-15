@@ -1,0 +1,1 @@
+REVOKE ALL ON FUNCTION public.log_standalone_serial_movement() FROM PUBLIC, anon, authenticated;

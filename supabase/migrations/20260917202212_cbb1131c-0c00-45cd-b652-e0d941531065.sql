@@ -1,0 +1,2 @@
+COMMENT ON TRIGGER validate_financial_transaction_company_trigger ON public.company_financial_transactions IS 'Protege o vinculo entre lancamento e empresa de origem.';
+COMMENT ON TRIGGER validate_sale_receivable_payment_company_trigger ON public.sale_receivable_payments IS 'Protege o vinculo entre recebimento e empresa da venda.';

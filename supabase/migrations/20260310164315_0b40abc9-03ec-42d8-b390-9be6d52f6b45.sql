@@ -1,0 +1,1 @@
+ALTER TABLE public.store_orders ADD COLUMN serial_numbers_assigned jsonb DEFAULT '[]'::jsonb;

@@ -1,0 +1,1 @@
+ALTER TABLE public.company_members ADD COLUMN IF NOT EXISTS modulos_escrita text[] DEFAULT NULL;

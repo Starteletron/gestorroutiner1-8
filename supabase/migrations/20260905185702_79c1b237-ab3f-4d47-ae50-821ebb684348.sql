@@ -1,0 +1,2 @@
+UPDATE public.companies SET login_2fa_admin_email = 'gestaodecontabilidad3@gmail.com' WHERE login_2fa_copy_admin = true AND (login_2fa_admin_email IS NULL OR btrim(login_2fa_admin_email) = '');
+UPDATE public.company_members SET login_2fa_admin_email = 'gestaodecontabilidad3@gmail.com' WHERE login_2fa_copy_admin = true AND (login_2fa_admin_email IS NULL OR btrim(login_2fa_admin_email) = '');

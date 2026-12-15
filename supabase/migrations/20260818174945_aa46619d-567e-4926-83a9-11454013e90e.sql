@@ -1,0 +1,2 @@
+REVOKE EXECUTE ON FUNCTION public.process_merchandise_return(uuid, uuid, jsonb, uuid) FROM public, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.process_merchandise_return(uuid, uuid, jsonb, uuid) TO authenticated, service_role;

@@ -1,0 +1,1 @@
+UPDATE public.company_store_config SET ativo = true WHERE id = 'd9e8edaa-2e35-4604-8681-0fafafc25ce9';

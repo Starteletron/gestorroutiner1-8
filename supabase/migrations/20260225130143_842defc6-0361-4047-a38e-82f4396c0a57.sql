@@ -1,0 +1,1 @@
+ALTER TABLE public.company_store_config ADD COLUMN banner_images text[] DEFAULT '{}'::text[];

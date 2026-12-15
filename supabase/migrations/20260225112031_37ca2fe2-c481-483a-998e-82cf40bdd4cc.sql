@@ -1,0 +1,1 @@
+ALTER TABLE public.access_requests ADD COLUMN IF NOT EXISTS dias_teste integer DEFAULT NULL;

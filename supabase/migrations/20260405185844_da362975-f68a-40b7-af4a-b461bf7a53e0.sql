@@ -1,0 +1,1 @@
+ALTER TABLE public.company_categorization_rules ADD COLUMN sem_vinculo boolean NOT NULL DEFAULT false;

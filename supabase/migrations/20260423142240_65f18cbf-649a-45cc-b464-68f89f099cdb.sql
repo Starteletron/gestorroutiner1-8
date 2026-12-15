@@ -1,0 +1,1 @@
+ALTER FUNCTION public.store_customer_login(uuid, text, text) SET search_path = public;

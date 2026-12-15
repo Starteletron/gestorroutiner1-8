@@ -1,0 +1,2 @@
+ALTER TABLE public.company_categorization_rules DROP CONSTRAINT IF EXISTS company_categorization_rules_tipo_check;
+ALTER TABLE public.company_categorization_rules ADD CONSTRAINT company_categorization_rules_tipo_check CHECK (tipo IN ('receita', 'despesa', 'qualquer'));

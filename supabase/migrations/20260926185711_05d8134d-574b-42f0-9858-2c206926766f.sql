@@ -1,0 +1,1 @@
+ALTER TABLE public.sales ADD COLUMN revenue_generating boolean NOT NULL DEFAULT true; COMMENT ON COLUMN public.sales.revenue_generating IS 'False when a service was fulfilled using loyalty points, cashback or another non-revenue payment method; retain service value for operational history without counting it as cash revenue.';

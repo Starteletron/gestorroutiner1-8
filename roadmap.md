@@ -1,0 +1,103 @@
+# Roadmap
+
+- [x] Controle de SN: exibir em coluna própria a nota fiscal que expediu cada número de série
+- [x] Controle de SN: manter Avaria e Para uso interno e adicionar a situação Indisponível, fora do estoque disponível
+- [x] Competência correta das guias (impostos e parcelamentos): campo `competencia_ref`, sugestão pelo vencimento, exibição no cliente
+- [ ] Corrigir o botão de fechar do visualizador de documentos (aguardando detalhe do usuário: em qual tela/diálogo)
+- [x] Corrigir autorização ao sincronizar somente as configurações de NFS-e com a Spedy
+- [x] NFS-e: enviar `environmentType` no bloco serviceInvoice (corrige rejeição "Ambiente 0" em São Luís) e não avisar chave própria divergente quando o CNPJ confere
+
+- [x] NFS-e: corrigir nDPS=0 (positiveInt, incremento do RPS, explainRejection) — deploy emit-spedy-service-invoice (2026-09-04)
+- [x] NFS-e: cTribMun inválido — explainRejection + pré-validação 6 dígitos (annfs) + avisos nas telas (2026-09-04)
+- [x] NFS-e: separar cTribNac (6 dígitos) de cTribMun (3 dígitos), reler o catálogo no servidor e remover normalização inventada (2026-09-04)
+- [ ] Cenário fiscal de serviço (ISS, PIS/COFINS, retenções, IBS/CBS) + vínculo no catálogo de serviços + destaque na emissão da NFS-e (2026-09-04)
+- [ ] Cenário fiscal (produtos): selecionar múltiplos estados e aplicar a mesma regra geral a todos de uma vez (2026-09-04)
+- [x] NFS-e: avisar suporte IBS/CBS do município/provedor e diagnosticar presença no XML (2026-09-04)
+- [x] NF-e: corrigir rejeição SPD003/178 em pedidos com itens de matriz e filial
+- [x] Expedição: listar SNs do Controle de SN nos componentes de kits por modelo equivalente (DB800, C8000 e T25P)
+- [x] Expedição: restaurar componentes dos itens importados de matriz/filial
+- [x] Expedição: corrigir consulta de SNs que usava campo inexistente no estoque serializado
+- [x] Kits: respeitar “Baixar estoque” na montagem, desmontagem, expedição e devolução
+- [x] Expedição: corrigir baixa duplicada de estoque (baixa por saldo + ajuste automático) e reparar histórico
+- [x] Ferramenta de redução de base ICMS: origem 0–8, importação configurável, dois modos de redução, comparação e memória de cálculo
+- [x] Unificar status dos parcelamentos entre Fiscal e Cliente e reparar parcelas divergentes
+- [x] Fazer parcelas explicitamente reabertas prevalecerem sobre o contador e eliminar guias duplicadas
+- [x] Exibir todos os impostos no Fiscal, incluindo FGTS/INSS/TVI, comprovantes e baixa sincronizada com o Cliente
+- [x] Corrigir filtro dos TVIs e compartilhar o vencimento real entre Fiscal e Cliente
+- [x] Melhorar formulário de impostos e adicionar pesquisa com filtros na área Fiscal
+- [x] Permitir selecionar múltiplos status por checkbox no filtro fiscal
+- [x] Permitir edição completa de registros manuais, impostos, parcelamentos e parcelas
+- [x] Importar serviços por planilha com modelo, validação, criação e atualização por empresa
+- [x] Cadastro completo de cliente e veículo pelo app do Lava-Jato, com preferências sugeridas
+- [x] Lava-Jato: permitir cadastrar cliente sem informar CEP
+- [x] Lava-Jato: permitir que operadores autorizados cadastrem clientes sem violar as regras de acesso
+- [x] Lava-Jato: adicionar acesso à Área do cliente na navegação inferior do aplicativo
+- [x] Lava-Jato administrativo: reorganizar indicadores, navegação, fila e configurações para uso nativo no celular
+- [x] Lava-Jato: permitir excluir clientes da lista preservando o histórico de lavagens
+- [x] Primeira etapa mobile nativa: listas e formulários compactos em Serviços e Clientes
+- [x] Serviços no celular: remover o contêiner único e exibir cada serviço em um cartão separado
+- [x] Lava-Jato: preencher o valor padrão ao selecionar o serviço no cadastro do cliente
+- [x] Clientes no celular: lista livre premium, busca e ações compactas, cartões individuais e cadastro flutuante
+- [x] Serviços no celular: aplicar o mesmo padrão premium de Clientes, com filtro compacto e cadastro flutuante
+- [x] Serviços no celular: remover o contêiner estrutural que limitava os cartões da lista
+- [x] Modo claro: suavizar fundo, cartões, campos e bordas com cinza frio menos brilhante
+- [x] Lava-Jato: permitir alternar entre modo claro e escuro com preferência salva no aparelho
+- [x] Lava-Jato: refinar o modo claro com fundo azul-gelo, cartões claros e contraste reforçado
+- [x] Lava-Jato: simplificar edição de cliente para preferências e organizar seleção móvel de serviços com pesquisa
+- [x] Lava-Jato: aplicar serviço padrão automaticamente e mostrar outros serviços somente por pesquisa
+
+- [x] Contratos comerciais: compras, vendas e convênios com itens, anexos e contas a receber após execução
+- [x] Contratos com vários clientes e seleção automática no fiado do Lava-Jato e PDV, com vencimento e receita pendente
+- [x] Contas a Receber: detalhar contrato, execução, cliente, empresa, itens e recebimentos para análise
+- [x] Lava-Jato: gerar contas a receber somente após finalizar o serviço e removê-las ao cancelar a ordem
+- [x] NF-e rejeitada: impedir número previsto de aparecer como nota emitida em Cotações, Armazém e Logística
+- [x] Pedidos financeiros: liberar anexo manual sem validações da Spedy, mantendo a escolha obrigatória da empresa emitente
+- [x] Gestão de Armazém: mostrar e separar somente os itens efetivamente faturados na nota fiscal
+- [x] Pedidos financeiros: exibir “Emitida” e selo laranja “Parcial” quando somente parte dos produtos estiver faturada
+- [x] Pedidos financeiros: listar todas as empresas dos itens da cotação e permitir uma nota por emitente
+- [x] Permitir configurar verificação em duas etapas por acesso empresarial, mantendo proteção padrão
+- [x] Permitir editar a verificação em duas etapas nos acessos empresariais existentes
+- [x] Corrigir login sem código para respeitar vínculos antigos por usuário ou e-mail
+- [x] Garantir login direto para todo acesso externo com verificação em duas etapas desmarcada
+- [x] Expedição de kits: baixar, cancelar e retornar somente a unidade do kit, sem movimentar componentes
+- [x] Expedição de NF: permitir anexar, visualizar e baixar vários termos de autorização
+- [x] Expedição de NF: adicionar botão para atualizar os dados exibidos
+- [x] Serviços: permitir marcar como adicional e sincronizar com Cadastros > Adicionais
+- [x] Dashboard contábil: ignorar obrigações e impostos de módulos desabilitados por empresa
+- [x] Analisador de extrato: enviar lançamentos pagos para a Produção e atualizar reimportações sem duplicar
+- [x] Regras do analisador de extrato: permitir editar a prioridade na criação e edição
+- [x] Analisador de extrato: exibir progresso durante o salvamento dos lançamentos no Financeiro
+- [x] Financeiro: adaptar a faixa de seleção ao modo escuro e paginar lançamentos em blocos de 25
+- [x] Financeiro: impedir lançamentos importados do extrato de aparecerem em Contas a Pagar
+
+- [x] Impostos: permitir vincular um lançamento financeiro existente ao informar o pagamento
+- [x] Financeiro: permitir preencher e exibir horário opcional em coluna própria nos lançamentos
+- [x] Analisador de extrato: capturar o horário disponível, mostrá-lo ao lado da data na prévia e enviá-lo ao lançamento financeiro
+- [x] Financeiro: ordenar a listagem e o saldo acumulado por data e hora do lançamento
+- [x] Financeiro: permitir marcar e desmarcar lançamentos como revisados nas ações
+- [x] Lava-Jato: impedir tela em branco durante atualizações e oferecer atualização segura do aplicativo
+- [x] Financeiro: permitir incluir na listagem os lançamentos feitos na tela inicial do aplicativo
+- [x] Despesas do aplicativo: lançamento financeiro automático ou manual, sem duplicidade
+- [x] Despesas do aplicativo: sincronizar edições com o lançamento financeiro já vinculado
+- [x] Financeiro: atualizar a despesa de origem e o lançamento vinculado ao editar pela Produção
+
+- [x] Analisador de extrato: permitir vincular pela lista de Movimentações, com troca e remoção do vínculo
+- [x] Financeiro interno: unificar o modo escuro com o botão lateral, remover o alternador do topo e corrigir o contraste
+- [x] Cotações: incluir forma de entrega e INCOTERM/local no cadastro, detalhes, PDF e planilha
+- [x] Despesas do aplicativo: exigir forma de pagamento e levá-la ao lançamento financeiro
+- [x] Financeiro: impedir lançamentos vinculados de serem gravados em empresa diferente da origem
+- [x] Expedição de NF: separar e permitir atualizar a data da expedição e a data de emissão da nota
+- [x] Contabilidade: remover notificações de lançamentos financeiros de clientes, preservando solicitações e avisos fiscais
+- [x] Lava-Jato: permitir excluir vendas do histórico com confirmação e remoção segura dos vínculos financeiros
+- [x] Lava-Jato: melhorar contraste, expandir cartões da fila e gerenciar adicionais na própria lavagem
+- [x] Lava-Jato: classificar formas de pagamento que geram receita e manter serviços de fidelidade no histórico sem entrada no caixa
+- [x] Financeiro: separar saldo inicial bancário com nome do banco, dinheiro inicial e saldo final de caixa em espécie
+- [x] Fiscal: manter guias anexadas após salvar, atualizar a visualização imediatamente e evitar falso sucesso no upload
+- [x] Fiscal: vincular guia de parcela atrasada ao mês exibido sem confundir com a competência fiscal
+
+- [x] Lava-Jato: reestruturar a área administrativa com navegação lateral, indicadores, operação e financeiro conforme a referência
+- [x] Lava-Jato: permitir pagamento dividido entre duas ou mais formas com baixa financeira separada
+
+## WhatsApp (UAZAPI) MVP
+- [x] Tabelas, RLS, Edge Functions whatsapp-api / whatsapp-webhook, cartões em Configurações (escritório) e Lava-Jato (empresa)
+- [ ] Testes funcionais TENANT/COMPANY e 403 reais — aguardando UAZAPI_BASE_URL e UAZAPI_ADMIN_TOKEN

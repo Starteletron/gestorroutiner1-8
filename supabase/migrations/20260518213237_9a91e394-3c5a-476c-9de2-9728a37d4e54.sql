@@ -1,0 +1,1 @@
+ALTER TABLE public.products ADD COLUMN fixed_discount_percentage NUMERIC DEFAULT 0;

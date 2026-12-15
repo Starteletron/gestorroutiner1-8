@@ -1,0 +1,3 @@
+CREATE UNIQUE INDEX installment_documents_installment_competencia_ref_uidx
+ON public.installment_documents (installment_id, competencia_ref)
+WHERE competencia_ref IS NOT NULL;

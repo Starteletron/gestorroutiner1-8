@@ -1,0 +1,1 @@
+ALTER TABLE public.pdv_deliveries ADD COLUMN IF NOT EXISTS entrega_produto_nome TEXT;

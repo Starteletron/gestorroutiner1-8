@@ -1,0 +1,1 @@
+ALTER TABLE public.lavajato_orders ADD COLUMN revenue_generating boolean NOT NULL DEFAULT true; COMMENT ON COLUMN public.lavajato_orders.revenue_generating IS 'Snapshot of whether the selected payment method generates revenue, retained when payment settings change.';

@@ -1,0 +1,3 @@
+ALTER TABLE public.seller_posvenda_assignments DROP CONSTRAINT IF EXISTS seller_posvenda_assignments_company_id_vendedor_member_id_key;
+
+ALTER TABLE public.seller_posvenda_assignments ADD CONSTRAINT seller_posvenda_assignments_unique_pair UNIQUE (company_id, vendedor_member_id, posvenda_member_id);

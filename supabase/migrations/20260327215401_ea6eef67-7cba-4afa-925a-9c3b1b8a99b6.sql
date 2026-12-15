@@ -1,0 +1,1 @@
+ALTER TABLE public.customer_benefits ADD COLUMN IF NOT EXISTS aplicar_no_preco boolean NOT NULL DEFAULT false;

@@ -1,0 +1,1 @@
+ALTER FUNCTION public.warehouse_expedition_stock_movement() SET search_path = public;

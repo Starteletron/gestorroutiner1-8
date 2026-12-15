@@ -1,0 +1,2 @@
+ALTER TABLE public.company_monthly_balances ADD COLUMN IF NOT EXISTS caixa_dinheiro_inicial numeric(14,2) NOT NULL DEFAULT 0;
+ALTER TABLE public.company_monthly_balances ADD COLUMN IF NOT EXISTS bank_account_id uuid REFERENCES public.company_bank_accounts(id) ON DELETE SET NULL;

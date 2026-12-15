@@ -1,0 +1,1 @@
+UPDATE public.profiles SET full_name = 'Admin' WHERE id = '1d5a0530-e2f3-4b69-a568-c7fa3dd217c5';

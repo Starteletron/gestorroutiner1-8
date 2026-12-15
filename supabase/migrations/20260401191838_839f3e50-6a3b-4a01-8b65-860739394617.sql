@@ -1,0 +1,1 @@
+ALTER TABLE public.purchases ADD COLUMN IF NOT EXISTS custo_real NUMERIC DEFAULT NULL;

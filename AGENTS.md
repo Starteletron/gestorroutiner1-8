@@ -1,30 +1,6 @@
-<!-- LOVABLE:BEGIN -->
-> [!IMPORTANT]
-> This project is connected to [Lovable](https://lovable.dev). Avoid rewriting
-> published git history — force pushing, or rebasing/amending/squashing commits
-> that are already pushed — as it rewrites history on Lovable's side and the
-> user will likely lose their project history.
->
-> Commits you push to the connected branch sync back to Lovable and show up in
-> the editor, so keep the branch in a working state.
-
-## What Lovable manages
-
-Rules outside this block are the project's own. Change the pieces below in
-Lovable, not by hand. With the [Lovable MCP](https://mcp.lovable.dev)
-connected, `send_message` asks Lovable to do it; otherwise ask the user to
-use the editor.
-
-- **Database.** Do not add or edit `supabase/migrations/` or `drizzle/`.
-  Ask Lovable to change the schema.
-- **Generated files.** Do not edit a file whose header says it is automatically
-  generated.
-- **AI gateway.** Keep model calls on Lovable's gateway, and keep
-  `LOVABLE_API_KEY` out of browser code.
-- **Connectors.** Lovable provides native connectors. `list_connectors` shows
-  which are enabled; `get_connector_setup_url` only returns the dashboard link. When a
-  connector is enabled, calls go through the connector gateway and need
-  `LOVABLE_API_KEY`. When Lovable does not provide one, users can bring their
-  own key and store it in Secrets.
-- **Secrets.** Lovable manages them. Do not put secret values in the repo.
-<!-- LOVABLE:END -->
+Keep the revenue classification for Lava-Jato payments on each sale and order, not only in mutable payment settings, so past reports remain stable when methods change.
+Keep monthly opening bank balance and physical cash opening balance separate; only paid transactions explicitly marked as cash contribute to physical cash, so legacy entries without a payment method are not guessed.
+Store references to private Supabase files as bucket-prefixed object paths and generate signed URLs only when viewing, so saved attachments do not expire.
+The Lava-Jato client area owns its internal navigation shell; hide the generic Meu Site header and tabs there to avoid duplicated navigation.
+Persist every split Lava-Jato payment as an immutable snapshot on its order and sale, and record each split separately in receivables and finance.
+- WhatsApp: all provider-specific code lives only in supabase/functions/_shared/whatsapp/uazapi.provider.ts behind the WhatsAppProvider interface; the backend resolves the connection (TENANT/COMPANY) server-side and only Edge Functions (service role) write WhatsApp tables — so providers are swappable and the browser never sees tokens.

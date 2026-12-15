@@ -1,0 +1,2 @@
+ALTER TABLE public.company_store_config 
+ADD COLUMN IF NOT EXISTS product_display_options jsonb DEFAULT '{"mostrar_preco": true, "mostrar_descricao": true, "mostrar_estoque": true, "mostrar_sku": false, "mostrar_parcelas": true, "mostrar_botao_comprar": true, "mostrar_badge_esgotado": true}'::jsonb;

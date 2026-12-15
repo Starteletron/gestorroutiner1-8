@@ -1,0 +1,1 @@
+ALTER TABLE public.product_damages ADD COLUMN serial_number_id UUID REFERENCES public.product_serial_numbers(id) ON DELETE SET NULL;

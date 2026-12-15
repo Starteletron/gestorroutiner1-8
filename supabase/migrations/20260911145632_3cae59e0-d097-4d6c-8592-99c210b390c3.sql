@@ -1,0 +1,3 @@
+ALTER TABLE public.installment_documents
+ADD CONSTRAINT installment_documents_installment_competence_key
+UNIQUE (installment_id, competence_id);

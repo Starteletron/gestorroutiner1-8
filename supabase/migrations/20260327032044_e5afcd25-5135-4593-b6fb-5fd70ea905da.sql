@@ -1,0 +1,1 @@
+UPDATE pdv_deliveries SET pagamento_confirmado_por = 'c202f3b1-8c7c-4489-bb5e-a6e178845bde', pagamento_confirmado_em = now() WHERE id = '7c8e9c6f-56a2-42bd-9a43-332ebc88921a';

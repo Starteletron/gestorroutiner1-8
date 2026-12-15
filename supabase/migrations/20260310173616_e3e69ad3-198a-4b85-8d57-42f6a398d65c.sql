@@ -1,0 +1,1 @@
+ALTER TABLE public.store_orders ADD COLUMN vendedor_id UUID REFERENCES public.company_members(id);

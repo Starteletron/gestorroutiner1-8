@@ -1,0 +1,1 @@
+ALTER TABLE public.pdv_deliveries ADD COLUMN retirado_por TEXT DEFAULT NULL;

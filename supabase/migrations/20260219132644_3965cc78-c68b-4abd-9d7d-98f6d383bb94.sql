@@ -1,0 +1,1 @@
+ALTER TABLE public.kit_instances ADD COLUMN serial_number TEXT;

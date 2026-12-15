@@ -1,0 +1,1 @@
+ALTER TABLE public.pdv_customers ADD COLUMN IF NOT EXISTS posvenda_id uuid REFERENCES public.company_members(id) ON DELETE SET NULL;

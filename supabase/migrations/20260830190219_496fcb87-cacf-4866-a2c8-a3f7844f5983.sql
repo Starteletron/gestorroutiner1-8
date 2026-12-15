@@ -1,0 +1,1 @@
+ALTER TABLE public.fiscal_scenarios ADD COLUMN IF NOT EXISTS info_complementar text;

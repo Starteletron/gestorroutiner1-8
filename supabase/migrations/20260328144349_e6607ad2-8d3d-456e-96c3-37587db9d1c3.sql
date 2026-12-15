@@ -1,0 +1,1 @@
+ALTER TABLE public.pdv_customers ADD COLUMN categorias_produto_visiveis TEXT[] DEFAULT NULL;

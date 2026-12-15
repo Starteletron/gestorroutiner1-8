@@ -1,0 +1,1 @@
+ALTER TABLE public.warehouse_separations ADD COLUMN IF NOT EXISTS separation_photos TEXT[] DEFAULT '{}';

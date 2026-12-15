@@ -1,0 +1,640 @@
+# Design system
+
+Generated: 2026-10-16T19:25:50.674581+00:00
+
+## Tokens
+- --background: 214 32% 93% (src/index.css)
+- --foreground: 222 47% 13% (src/index.css)
+- --card: 210 40% 98% (src/index.css)
+- --card-foreground: 222 47% 13% (src/index.css)
+- --popover: 210 40% 98% (src/index.css)
+- --popover-foreground: 222 47% 13% (src/index.css)
+- --primary: 217 71% 28% (src/index.css)
+- --primary-foreground: 0 0% 100% (src/index.css)
+- --secondary: 214 28% 88% (src/index.css)
+- --secondary-foreground: 222 47% 18% (src/index.css)
+- --muted: 214 25% 88% (src/index.css)
+- --muted-foreground: 215 20% 38% (src/index.css)
+- --accent: 199 70% 44% (src/index.css)
+- --accent-foreground: 0 0% 100% (src/index.css)
+- --success: 160 64% 36% (src/index.css)
+- --success-foreground: 0 0% 100% (src/index.css)
+- --warning: 38 88% 46% (src/index.css)
+- --warning-foreground: 222 47% 13% (src/index.css)
+- --destructive: 0 68% 52% (src/index.css)
+- --destructive-foreground: 0 0% 100% (src/index.css)
+- --info: 205 85% 50% (src/index.css)
+- --info-foreground: 0 0% 100% (src/index.css)
+- --border: 214 24% 82% (src/index.css)
+- --input: 214 28% 90% (src/index.css)
+- --ring: 217 71% 28% (src/index.css)
+- --radius: 0.625rem (src/index.css)
+- --sidebar-background: 222 47% 13% (src/index.css)
+- --sidebar-foreground: 214 32% 91% (src/index.css)
+- --sidebar-primary: 199 70% 52% (src/index.css)
+- --sidebar-primary-foreground: 0 0% 100% (src/index.css)
+- --sidebar-accent: 217 41% 22% (src/index.css)
+- --sidebar-accent-foreground: 199 70% 88% (src/index.css)
+- --sidebar-border: 217 36% 24% (src/index.css)
+- --sidebar-ring: 199 70% 52% (src/index.css)
+- --app-header: 222 47% 13% (src/index.css)
+- --app-header-foreground: 214 32% 91% (src/index.css)
+- --scrollbar-thumb: 215 22% 62% (src/index.css)
+- --scrollbar-thumb-hover: 217 71% 28% (src/index.css)
+- --scrollbar-track: 214 24% 84% (src/index.css)
+- --background: 0 0% 2% (src/index.css)
+- --foreground: 0 0% 98% (src/index.css)
+- --card: 0 0% 4% (src/index.css)
+- --card-foreground: 0 0% 98% (src/index.css)
+- --popover: 0 0% 4% (src/index.css)
+- --popover-foreground: 0 0% 98% (src/index.css)
+- --primary: 213 60% 35% (src/index.css)
+- --primary-foreground: 0 0% 100% (src/index.css)
+- --secondary: 0 0% 8% (src/index.css)
+- --secondary-foreground: 0 0% 95% (src/index.css)
+- --muted: 0 0% 10% (src/index.css)
+- --muted-foreground: 0 0% 60% (src/index.css)
+- --accent: 0 0% 10% (src/index.css)
+- --accent-foreground: 210 40% 90% (src/index.css)
+- --destructive: 0 65% 55% (src/index.css)
+- --destructive-foreground: 0 0% 100% (src/index.css)
+- --border: 0 0% 14% (src/index.css)
+- --input: 0 0% 8% (src/index.css)
+- --ring: 213 60% 45% (src/index.css)
+- --sidebar-background: 0 0% 3% (src/index.css)
+- --sidebar-foreground: 0 0% 90% (src/index.css)
+- --sidebar-primary: 213 60% 40% (src/index.css)
+- --sidebar-primary-foreground: 0 0% 100% (src/index.css)
+- --sidebar-accent: 0 0% 8% (src/index.css)
+- --sidebar-accent-foreground: 210 40% 85% (src/index.css)
+- --sidebar-border: 0 0% 12% (src/index.css)
+- --sidebar-ring: 213 60% 45% (src/index.css)
+- --app-header: 0 0% 3% (src/index.css)
+- --app-header-foreground: 0 0% 98% (src/index.css)
+- --scrollbar-thumb: 0 0% 20% (src/index.css)
+- --scrollbar-thumb-hover: 213 60% 45% (src/index.css)
+- --scrollbar-track: 0 0% 6% (src/index.css)
+- --background: 211 57% 96% (src/index.css)
+- --foreground: 216 64% 22% (src/index.css)
+- --card: 210 50% 99% (src/index.css)
+- --card-foreground: 216 64% 22% (src/index.css)
+- --primary: 214 72% 32% (src/index.css)
+- --primary-foreground: 0 0% 100% (src/index.css)
+- --muted: 211 42% 91% (src/index.css)
+- --muted-foreground: 214 30% 52% (src/index.css)
+- --accent: 210 48% 92% (src/index.css)
+- --accent-foreground: 214 72% 32% (src/index.css)
+- --border: 210 48% 86% (src/index.css)
+- --success: 166 70% 43% (src/index.css)
+- --warning: 35 95% 49% (src/index.css)
+- --destructive: 352 94% 64% (src/index.css)
+- --background: 210 25% 95% (src/index.css)
+- --foreground: 218 30% 18% (src/index.css)
+- --card: 210 30% 99% (src/index.css)
+- --card-foreground: 218 30% 18% (src/index.css)
+- --popover: 210 30% 99% (src/index.css)
+- --popover-foreground: 218 30% 18% (src/index.css)
+- --primary: 211 89% 42% (src/index.css)
+- --primary-foreground: 0 0% 100% (src/index.css)
+- --secondary: 210 22% 90% (src/index.css)
+- --secondary-foreground: 218 25% 24% (src/index.css)
+- --muted: 210 20% 91% (src/index.css)
+- --muted-foreground: 216 14% 40% (src/index.css)
+- --accent: 199 55% 89% (src/index.css)
+- --accent-foreground: 199 82% 30% (src/index.css)
+- --border: 211 18% 82% (src/index.css)
+- --input: 210 22% 93% (src/index.css)
+- --ring: 199 88% 44% (src/index.css)
+- --lava-header: 213 58% 21% (src/index.css)
+- --lava-header-foreground: 0 0% 100% (src/index.css)
+- --lava-brand: 211 88% 53% (src/index.css)
+- --lava-header: 213 58% 16% (src/index.css)
+- --lava-header-foreground: 0 0% 100% (src/index.css)
+- --lava-brand: 211 88% 53% (src/index.css)
+- --mobile-glass: 215 13% 93% (src/index.css)
+- --mobile-glass: 0 0% 6% (src/index.css)
+
+## UI components
+- MediaViewer
+- accordion
+- alert
+- alert-dialog
+- aspect-ratio
+- avatar
+- badge
+- breadcrumb
+- button
+- calendar
+- card
+- carousel
+- chart
+- checkbox
+- collapsible
+- command
+- context-menu
+- date-range-picker
+- dialog
+- drawer
+- dropdown-menu
+- form
+- hover-card
+- input
+- input-otp
+- label
+- menubar
+- navigation-menu
+- pagination
+- popover
+- progress
+- radio-group
+- reorderable-tabs-list
+- resizable
+- scroll-area
+- select
+- separator
+- sheet
+- sidebar
+- skeleton
+- slider
+- sonner
+- switch
+- table
+- tabs
+- textarea
+- toast
+- toaster
+- toggle
+- toggle-group
+- tooltip
+
+## Project components
+- src/components/AccessLogger.tsx
+- src/components/ChangePasswordModal.tsx
+- src/components/NavLink.tsx
+- src/components/RealtimeCacheSync.tsx
+- src/components/admin/AccessRequestsManager.tsx
+- src/components/admin/AppReleaseManager.tsx
+- src/components/admin/EscritorioFormDialog.tsx
+- src/components/admin/EscritorioUserFormDialog.tsx
+- src/components/admin/ModuloSelector.tsx
+- src/components/admin/PartnerLogosManager.tsx
+- src/components/admin/RoutineTemplatesManager.tsx
+- src/components/admin/financeiro/ClientesGestaoTab.tsx
+- src/components/admin/financeiro/FinanceiroContabilDashboard.tsx
+- src/components/admin/financeiro/PlanejamentoContabilTab.tsx
+- src/components/app/AgendaAlert.tsx
+- src/components/app/AppLayout.tsx
+- src/components/app/CompetenceNavigator.tsx
+- src/components/app/DepartmentSelector.tsx
+- src/components/app/DesktopPdvRoutes.tsx
+- src/components/app/ModuleRoute.tsx
+- src/components/app/ModulosInternosSelector.tsx
+- src/components/app/PendingRequestsFloating.tsx
+- src/components/app/SendDocumentsButton.tsx
+- src/components/app/SolicitacoesAlert.tsx
+- src/components/app/TeamManagementDashboard.tsx
+- src/components/app/agenda/EventFormDialog.tsx
+- src/components/app/config/AccessLogsReport.tsx
+- src/components/app/config/ApiDocsSection.tsx
+- src/components/app/config/ApiKeysManagement.tsx
+- src/components/app/config/CatalogManagement.tsx
+- src/components/app/config/ChangePasswordSection.tsx
+- src/components/app/config/CodeBlock.tsx
+- src/components/app/config/FiscalSettings.tsx
+- src/components/app/config/OverviewChartCard.tsx
+- src/components/app/config/OverviewKPICard.tsx
+- src/components/app/config/SubtasksManagerDialog.tsx
+- src/components/app/config/UserAccessCard.tsx
+- src/components/app/contabil/CentrosCustoTab.tsx
+- src/components/app/contabil/ChartAccountCombobox.tsx
+- src/components/app/contabil/ChartAccountDialog.tsx
+- src/components/app/contabil/ChartLinksPanel.tsx
+- src/components/app/contabil/PlanoContasTab.tsx
+- src/components/app/demandas/DemandSubtasks.tsx
+- src/components/app/demandas/DemandasDashboard.tsx
+- src/components/app/dp/ContractsTab.tsx
+- src/components/app/dp/DPPendencias.tsx
+- src/components/app/dp/EmployeeExportDialog.tsx
+- src/components/app/dp/EmployeeFormDialog.tsx
+- src/components/app/dp/EmployeeImportDialog.tsx
+- src/components/app/dp/EmployeesList.tsx
+- src/components/app/dp/FileAttachmentButton.tsx
+- src/components/app/dp/LifecycleTab.tsx
+- src/components/app/dp/PayrollCalcDialog.tsx
+- src/components/app/dp/PayrollReceiptAnalysis.tsx
+- src/components/app/dp/PayrollTab.tsx
+- src/components/app/dp/SaasContractDialog.tsx
+- src/components/app/dp/VacationsTab.tsx
+- src/components/app/empresas/CompetenciaManager.tsx
+- src/components/app/empresas/CreateAccessDialog.tsx
+- src/components/app/empresas/CreatePFAccessDialog.tsx
+- src/components/app/empresas/DirectoryInputWithActions.tsx
+- src/components/app/empresas/DiretoriosTab.tsx
+- src/components/app/empresas/DocumentoFormDialog.tsx
+- src/components/app/empresas/DocumentosTab.tsx
+- src/components/app/empresas/EmpresaFormDialog.tsx
+- src/components/app/empresas/FiliaisTab.tsx
+- src/components/app/empresas/FiscalEmissaoTab.tsx
+- src/components/app/empresas/GovAccessTab.tsx
+- src/components/app/empresas/ImportDialog.tsx
+- src/components/app/empresas/ImpostosTab.tsx
+- src/components/app/empresas/ObrigacoesTab.tsx
+- src/components/app/empresas/ParcelamentosTab.tsx
+- src/components/app/empresas/PlanoAcessosTab.tsx
+- src/components/app/empresas/PlanoConfigCard.tsx
+- src/components/app/empresas/ResponsaveisTab.tsx
+- src/components/app/empresas/SiteSubmodulesSelector.tsx
+- src/components/app/empresas/SocioFormDialog.tsx
+- src/components/app/empresas/TaxRatesConfig.tsx
+- src/components/app/empresas/config/AcessosGovForm.tsx
+- src/components/app/empresas/config/CertificadoDigitalForm.tsx
+- src/components/app/empresas/config/CodigosExternosForm.tsx
+- src/components/app/empresas/config/ConfiguracoesEmpresaShell.tsx
+- src/components/app/empresas/config/DadosMinhaEmpresaForm.tsx
+- src/components/app/empresas/config/EnvioConfigForm.tsx
+- src/components/app/empresas/config/FiscalRemindersConfig.tsx
+- src/components/app/empresas/config/HonorariosForm.tsx
+- src/components/app/empresas/config/IBPTIntegrationForm.tsx
+- src/components/app/empresas/config/ModulosHabilitacaoForm.tsx
+- src/components/app/empresas/config/ObservacoesForm.tsx
+- src/components/app/empresas/config/config-catalog.tsx
+- src/components/app/empresas/fiscal/ConfiguracaoImpostosTab.tsx
+- src/components/app/empresas/fiscal/FiscalScenarioEditor.tsx
+- src/components/app/empresas/fiscal/FiscalScenarioList.tsx
+- src/components/app/empresas/fiscal/ServiceFiscalScenariosTab.tsx
+- src/components/app/empresas/fiscal/TaxNcmDrawer.tsx
+- src/components/app/empresas/fiscal/TaxRuleFormDrawer.tsx
+- src/components/app/empresas/fiscal/TaxUfDrawer.tsx
+- src/components/app/ferramentas/icms/AdministracaoTab.tsx
+- src/components/app/ferramentas/icms/AtualizacoesTab.tsx
+- src/components/app/ferramentas/icms/ConsultaTab.tsx
+- src/components/app/ferramentas/icms/FavoritosTab.tsx
+- src/components/app/ferramentas/icms/HistoricoTab.tsx
+- src/components/app/ferramentas/icms/MatrizTab.tsx
+- src/components/app/ferramentas/icms/SimuladorTab.tsx
+- src/components/app/ferramentas/icms/TabelaCompletaTab.tsx
+- src/components/app/ferramentas/icms/UfCombobox.tsx
+- src/components/app/ferramentas/viabilidade/dialogs/MemoriaCalculoDialog.tsx
+- src/components/app/ferramentas/viabilidade/steps/CenariosStep.tsx
+- src/components/app/ferramentas/viabilidade/steps/CustosFixosStep.tsx
+- src/components/app/ferramentas/viabilidade/steps/IdentificacaoStep.tsx
+- src/components/app/ferramentas/viabilidade/steps/InvestimentosStep.tsx
+- src/components/app/ferramentas/viabilidade/steps/ProdutosServicosStep.tsx
+- src/components/app/ferramentas/viabilidade/steps/RecebimentoStep.tsx
+- src/components/app/ferramentas/viabilidade/steps/ResultadoStep.tsx
+- src/components/app/ferramentas/viabilidade/steps/TributacaoStep.tsx
+- src/components/app/financeiro/ActionPlan5W2H.tsx
+- src/components/app/financeiro/ActionPlanPresentation.tsx
+- src/components/app/financeiro/BatchEmitInvoiceDialog.tsx
+- src/components/app/financeiro/BatchEmitServiceInvoiceDialog.tsx
+- src/components/app/financeiro/CategoriasTab.tsx
+- src/components/app/financeiro/CentroCustoAnalisePanel.tsx
+- src/components/app/financeiro/CentroCustoDetalheSheet.tsx
+- src/components/app/financeiro/ClientesTab.tsx
+- src/components/app/financeiro/CollapsibleSection.tsx
+- src/components/app/financeiro/ComprasTab.tsx
+- src/components/app/financeiro/ConfiguracoesContasTab.tsx
+- src/components/app/financeiro/ContasAPagarTab.tsx
+- src/components/app/financeiro/ContasAReceberTab.tsx
+- src/components/app/financeiro/CostCenterSelect.tsx
+- src/components/app/financeiro/DemonstrativoWorkflow.tsx
+- src/components/app/financeiro/DespesasFixasTab.tsx
+- src/components/app/financeiro/DestinatariosTab.tsx
+- src/components/app/financeiro/EmitirNotaTab.tsx
+- src/components/app/financeiro/ExtratoAnaliseDialog.tsx
+- src/components/app/financeiro/ExtratoLinkDialog.tsx
+- src/components/app/financeiro/ExtratoWorkspace.tsx
+- src/components/app/financeiro/FinanceiroAnalises.tsx
+- src/components/app/financeiro/FinanceiroDashboard.tsx
+- src/components/app/financeiro/FinanceiroDashboardComplete.tsx
+- src/components/app/financeiro/FinanceiroExtratoWorkflow.tsx
+- src/components/app/financeiro/FinanceiroResumoEnxuto.tsx
+- src/components/app/financeiro/ItemFiscalSheet.tsx
+- src/components/app/financeiro/MonthlyBalancesCard.tsx
+- src/components/app/financeiro/MovimentacaoLinkDialog.tsx
+- src/components/app/financeiro/NotasEmitidasTab.tsx
+- src/components/app/financeiro/NotasFiscaisTab.tsx
+- src/components/app/financeiro/OrderInvoiceScopeDialog.tsx
+- src/components/app/financeiro/PDVEstoqueTab.tsx
+- src/components/app/financeiro/PDVVendasTab.tsx
+- src/components/app/financeiro/PedidosSiteTab.tsx
+- src/components/app/financeiro/PendencyEditDialog.tsx
+- src/components/app/financeiro/PendencyPaymentPlanner.tsx
+- src/components/app/financeiro/PlanejamentoEstrategicoTab.tsx
+- src/components/app/financeiro/ROISimulator.tsx
+- src/components/app/financeiro/ROISimulatorSheet.tsx
+- src/components/app/financeiro/ReceivablePaymentDialog.tsx
+- src/components/app/financeiro/RegrasCategorizacaoDialog.tsx
+- src/components/app/financeiro/RegrasCategorizacaoTab.tsx
+- src/components/app/financeiro/SolicitacoesNfeTab.tsx
+- src/components/app/financeiro/TransacoesImportDialog.tsx
+- src/components/app/financeiro/TransacoesTab.tsx
+- src/components/app/fiscal/ConferirExtratoSubstage.tsx
+- src/components/app/fiscal/FileUploadButton.tsx
+- src/components/app/fiscal/FiscalCompanyHeader.tsx
+- src/components/app/fiscal/FiscalInstallmentsStage.tsx
+- src/components/app/fiscal/FiscalObligationsStage.tsx
+- src/components/app/fiscal/FiscalPendenciesStage.tsx
+- src/components/app/fiscal/FiscalTaxesStage.tsx
+- src/components/app/fiscal/FiscalWorkflow.tsx
+- src/components/app/fiscal/FiscalWorkflowStage.tsx
+- src/components/app/fiscal/MeiAnnualDeclarationStage.tsx
+- src/components/app/fiscal/NfeNfceSubstage.tsx
+- src/components/app/fiscal/NfseVerificationSubstage.tsx
+- src/components/app/fiscal/NotaFixaSubstage.tsx
+- src/components/app/fiscal/PendenciesDashboard.tsx
+- src/components/app/fiscal/StoreOrdersList.tsx
+- src/components/app/fiscal/UnsolicitedInvoicesTab.tsx
+- src/components/app/fiscal/VerificarComprasSubstage.tsx
+- src/components/app/processual/PendingDocumentsList.tsx
+- src/components/app/processual/ProcessCard.tsx
+- src/components/app/processual/ProcessDetailSheet.tsx
+- src/components/app/processual/ProcessFormDialog.tsx
+- src/components/app/processual/ProcessImportDialog.tsx
+- src/components/app/propostas/ServiceProposalGenerator.tsx
+- src/components/auth/AccessRequestForm.tsx
+- src/components/chat/ChatBubble.tsx
+- src/components/chat/ChatInput.tsx
+- src/components/cliente/BarcodeScanner.tsx
+- src/components/cliente/BenefitFormDialog.tsx
+- src/components/cliente/BlingIntegrationSection.tsx
+- src/components/cliente/BranchCompanyProvider.tsx
+- src/components/cliente/BranchSelector.tsx
+- src/components/cliente/BrazilMapSVG.tsx
+- src/components/cliente/ChatMessages.tsx
+- src/components/cliente/ClientDeclarationsView.tsx
+- src/components/cliente/ClientFinancialTransactionsView.tsx
+- src/components/cliente/ClientInstallmentsView.tsx
+- src/components/cliente/ClientLayout.tsx
+- src/components/cliente/ClientNotasEmitidasView.tsx
+- src/components/cliente/ClientNotifications.tsx
+- src/components/cliente/ClientPendenciesReport.tsx
+- src/components/cliente/ClientTaxHistoryView.tsx
+- src/components/cliente/ClientTaxPendenciesTab.tsx
+- src/components/cliente/ClientTaxesView.tsx
+- src/components/cliente/ClienteDisparoMassa.tsx
+- src/components/cliente/ClienteLifecycleDashboard.tsx
+- src/components/cliente/ClienteWhatsAppTemplates.tsx
+- src/components/cliente/CompanyBenefitsManager.tsx
+- src/components/cliente/CustomerBenefitsTab.tsx
+- src/components/cliente/CustomerImportDialog.tsx
+- src/components/cliente/CustomerVehiclesTab.tsx
+- src/components/cliente/DeliveryConfirmationDialog.tsx
+- src/components/cliente/DispatchConfirmationDialog.tsx
+- src/components/cliente/DraggableDeliveryIcon.tsx
+- src/components/cliente/EmailNotificationsConfig.tsx
+- src/components/cliente/EmissoesRelatorioView.tsx
+- src/components/cliente/EmployeeAdvancesPanel.tsx
+- src/components/cliente/EmployeeEmailsConfig.tsx
+- src/components/cliente/EmployeeGoalsTab.tsx
+- src/components/cliente/FinancialDetailDialog.tsx
+- src/components/cliente/FinancialTransactionLinkField.tsx
+- src/components/cliente/FloatingChat.tsx
+- src/components/cliente/IntegrationSpedy.tsx
+- src/components/cliente/IntegrationWaveERP.tsx
+- src/components/cliente/InternalUsesTab.tsx
+- src/components/cliente/InvestmentControlTab.tsx
+- src/components/cliente/KitComponentsEditor.tsx
+- src/components/cliente/KitManagement.tsx
+- src/components/cliente/LoanReturnDialog.tsx
+- src/components/cliente/LogisticaOrderDetail.tsx
+- src/components/cliente/MercadoriasEmprestadasTab.tsx
+- src/components/cliente/MonthYearPicker.tsx
+- src/components/cliente/MultiMonthYearPicker.tsx
+- src/components/cliente/NFeAnalyzerDialog.tsx
+- src/components/cliente/NFeEmissionTab.tsx
+- src/components/cliente/NotaFiscalDialog.tsx
+- src/components/cliente/NotaFiscalLoteDialog.tsx
+- src/components/cliente/PayrollReceiptsTab.tsx
+- src/components/cliente/ProductCategoriesManager.tsx
+- src/components/cliente/ProductColorsManager.tsx
+- src/components/cliente/ProductDamagesTab.tsx
+- src/components/cliente/ProductImportDialog.tsx
+- src/components/cliente/ProductMergeDialog.tsx
+- src/components/cliente/ProductModelsManager.tsx
+- src/components/cliente/ProductStockFilters.tsx
+- src/components/cliente/PurchaseDetailSheet.tsx
+- src/components/cliente/PurchaseDetailView.tsx
+- src/components/cliente/PurchaseEditDialog.tsx
+- src/components/cliente/PurchaseLogisticsTab.tsx
+- src/components/cliente/PurchaseOrderForm.tsx
+- src/components/cliente/PurchasePaymentDialog.tsx
+- src/components/cliente/PurchaseReceivingDialog.tsx
+- src/components/cliente/PurchaseReceivingTab.tsx
+- src/components/cliente/QuickRequestDialog.tsx
+- src/components/cliente/SaleEditDialog.tsx
+- src/components/cliente/SerialEditDialog.tsx
+- src/components/cliente/SidebarEmployeesList.tsx
+- src/components/cliente/StockActivityFeed.tsx
+- src/components/cliente/StockLocationManager.tsx
+- src/components/cliente/StockReportDialog.tsx
+- src/components/cliente/StoreAccessManager.tsx
+- src/components/cliente/TomadorBulkEditDialog.tsx
+- src/components/cliente/TomadorFormDialog.tsx
+- src/components/cliente/TomadorImportDialog.tsx
+- src/components/cliente/TomadoresList.tsx
+- src/components/cliente/TransactionCreateDialog.tsx
+- src/components/cliente/TransactionEditDialog.tsx
+- src/components/cliente/UnitCombobox.tsx
+- src/components/cliente/armazem/AbcGeoTab.tsx
+- src/components/cliente/armazem/AbcStockTab.tsx
+- src/components/cliente/armazem/AbcTaxTab.tsx
+- src/components/cliente/armazem/BulkAutoLinkDialog.tsx
+- src/components/cliente/armazem/BulkEditSerialsDialog.tsx
+- src/components/cliente/armazem/BulkSnImportButton.tsx
+- src/components/cliente/armazem/EstoqueConsolidadoTab.tsx
+- src/components/cliente/armazem/ExpedirSeparacaoDialog.tsx
+- src/components/cliente/armazem/ExpeditionAbcReportDialog.tsx
+- src/components/cliente/armazem/ExpeditionFlowTab.tsx
+- src/components/cliente/armazem/ExpeditionFormDialog.tsx
+- src/components/cliente/armazem/ExpeditionPaymentDialog.tsx
+- src/components/cliente/armazem/ExpeditionReportDialog.tsx
+- src/components/cliente/armazem/ExpeditionSalesDashboard.tsx
+- src/components/cliente/armazem/ExpeditionSettingsTab.tsx
+- src/components/cliente/armazem/ExpeditionSnConfirmDialog.tsx
+- src/components/cliente/armazem/GiroMovimentacaoTab.tsx
+- src/components/cliente/armazem/KitComponentsTab.tsx
+- src/components/cliente/armazem/KitSeparationPicker.tsx
+- src/components/cliente/armazem/KitSnDecisionDialog.tsx
+- src/components/cliente/armazem/ModelSelector.tsx
+- src/components/cliente/armazem/OverviewSubTabs.tsx
+- src/components/cliente/armazem/PickupAuthorizationTab.tsx
+- src/components/cliente/armazem/PickupOrderDialog.tsx
+- src/components/cliente/armazem/RawMaterialsTab.tsx
+- src/components/cliente/armazem/ReturnMerchandiseDialog.tsx
+- src/components/cliente/armazem/SalesDrillDown.tsx
+- src/components/cliente/armazem/SalesInvoiceAnalyzer.tsx
+- src/components/cliente/armazem/SeparacaoMercadoriaTab.tsx
+- src/components/cliente/armazem/SeparationAttachments.tsx
+- src/components/cliente/armazem/SnImportButton.tsx
+- src/components/cliente/armazem/StandaloneSerialsImportDialog.tsx
+- src/components/cliente/armazem/StandaloneSerialsTab.tsx
+- src/components/cliente/armazem/WarehouseActivitiesTab.tsx
+- src/components/cliente/armazem/WarehouseDamagesList.tsx
+- src/components/cliente/armazem/WarehouseDeliveryList.tsx
+- src/components/cliente/armazem/WarehouseExpeditionTab.tsx
+- src/components/cliente/armazem/WarehouseOrderDetail.tsx
+- src/components/cliente/armazem/WarehouseOverviewTab.tsx
+- src/components/cliente/armazem/WarehouseStockExits.tsx
+- src/components/cliente/armazem/recebimento/LabelGenerateTab.tsx
+- src/components/cliente/armazem/recebimento/LabelPreview.tsx
+- src/components/cliente/armazem/recebimento/LabelPreviewDialog.tsx
+- src/components/cliente/armazem/recebimento/LabelTemplateEditor.tsx
+- src/components/cliente/armazem/recebimento/LabelTemplateTab.tsx
+- src/components/cliente/armazem/recebimento/LabelsPanelTab.tsx
+- src/components/cliente/armazem/recebimento/RecebimentoTab.tsx
+- src/components/cliente/armazem/recebimento/ReceiveScanTab.tsx
+- src/components/cliente/armazem/recebimento/ScannerInput.tsx
+- src/components/cliente/armazem/recebimento/StockLocationsTab.tsx
+- src/components/cliente/armazem/recebimento/StoreScanTab.tsx
+- src/components/cliente/compras/InboundInvoiceDetailSheet.tsx
+- src/components/cliente/compras/ManifestDialog.tsx
+- src/components/cliente/compras/NotasRecebidasTab.tsx
+- src/components/cliente/contabilidade/rescisao/RescisaoDetails.tsx
+- src/components/cliente/contabilidade/rescisao/RescisaoHome.tsx
+- src/components/cliente/contabilidade/rescisao/RescisaoWizard.tsx
+- src/components/cliente/demandas/DemandCard.tsx
+- src/components/cliente/demandas/DemandDetailSheet.tsx
+- src/components/cliente/demandas/DemandFormDialog.tsx
+- src/components/cliente/demandas/DemandListClickup.tsx
+- src/components/cliente/financeiro/CategoriasFinanceirasTab.tsx
+- src/components/cliente/financeiro/CentrosCustoAnaliseCliente.tsx
+- src/components/cliente/financeiro/CentrosCustoClienteTab.tsx
+- src/components/cliente/financeiro/ClienteExtratoTab.tsx
+- src/components/cliente/financeiro/ConfiguracoesFinanceiroTabs.tsx
+- src/components/cliente/financeiro/ConfiguracoesLancamentosTab.tsx
+- src/components/cliente/installments/InstallmentAttachments.tsx
+- src/components/cliente/installments/InstallmentPaymentsTable.tsx
+- src/components/cliente/pdv/IBPTTributosSection.tsx
+- src/components/cliente/pdv/QuoteDetailsDialog.tsx
+- src/components/cliente/pdv/QuoteHistoryDialog.tsx
+- src/components/cliente/pdv/QuoteSendDialog.tsx
+- src/components/cliente/pdv/QuotesTab.tsx
+- src/components/cliente/pdv/SalesQuotesTimeline.tsx
+- src/components/cliente/pdv/SaveQuoteDialog.tsx
+- src/components/cliente/purchases/PurchaseClassificationPanel.tsx
+- src/components/cliente/site/blocks/ContactBlock.tsx
+- src/components/cliente/site/blocks/DomainBlock.tsx
+- src/components/cliente/site/blocks/IdentityBlock.tsx
+- src/components/cliente/site/blocks/SeoBlock.tsx
+- src/components/cliente/site/blocks/StatusBlock.tsx
+- src/components/cliente/site/panels/AgendamentoPanel.tsx
+- src/components/cliente/site/panels/BlogPanel.tsx
+- src/components/cliente/site/panels/CardapioPanel.tsx
+- src/components/cliente/site/panels/CatalogoPanel.tsx
+- src/components/cliente/site/panels/ComingSoonPanel.tsx
+- src/components/cliente/site/panels/EcommercePanel.tsx
+- src/components/cliente/site/panels/FoodPanel.tsx
+- src/components/cliente/site/panels/GenericSitePanel.tsx
+- src/components/cliente/site/panels/InstitucionalPanel.tsx
+- src/components/cliente/site/panels/LandingPanel.tsx
+- src/components/cliente/site/panels/LavaJatoPanel.tsx
+- src/components/cliente/site/panels/LinkBioPanel.tsx
+- src/components/cliente/site/panels/PortfolioPanel.tsx
+- src/components/fiscal/CertificateCard.tsx
+- src/components/fiscal/DanfeViewerDialog.tsx
+- src/components/fiscal/EmitServiceInvoiceDialog.tsx
+- src/components/fiscal/ServiceCatalogManager.tsx
+- src/components/fiscal/ServiceImportDialog.tsx
+- src/components/fiscal/ServiceInvoiceSettingsCard.tsx
+- src/components/home/AppDemoSection.tsx
+- src/components/home/AppSection.tsx
+- src/components/home/BenefitsSection.tsx
+- src/components/home/CTASection.tsx
+- src/components/home/ClientsSection.tsx
+- src/components/home/DesktopDownloadSection.tsx
+- src/components/home/DifferentialsSection.tsx
+- src/components/home/FeaturesSection.tsx
+- src/components/home/HeroSection.tsx
+- src/components/home/HowItWorksSection.tsx
+- src/components/home/PlansSection.tsx
+- src/components/home/ProblemsSection.tsx
+- src/components/home/ProductsSection.tsx
+- src/components/home/SegmentsSection.tsx
+- src/components/home/TestimonialsSection.tsx
+- src/components/lavajato/LavaJatoAddonsCard.tsx
+- src/components/lavajato/LavaJatoAppLinkCard.tsx
+- src/components/lavajato/LavaJatoOrderAddonsDialog.tsx
+- src/components/lavajato/LavaJatoPaymentForm.tsx
+- src/components/lavajato/LavaJatoPaymentMethodsCard.tsx
+- src/components/lavajato/LavaJatoWhatsAppNotificationsCard.tsx
+- src/components/layout/Footer.tsx
+- src/components/layout/Navbar.tsx
+- src/components/layout/PublicLayout.tsx
+- src/components/layout/WhatsAppButton.tsx
+- src/components/loja/CustomerLevelBadge.tsx
+- src/components/loja/InstagramFeedSection.tsx
+- src/components/loja/NubankCarouselSection.tsx
+- src/components/loja/PickupCustomerDataDialog.tsx
+- src/components/loja/ProductCardCarousel.tsx
+- src/components/loja/ProductDetailSheet.tsx
+- src/components/loja/StoreLoginDialog.tsx
+- src/components/loja/StoreOrderDialog.tsx
+- src/components/loja/StoreROICalculator.tsx
+- src/components/loja/StoreWrapper.tsx
+- src/components/manual/HelpEditorsDialog.tsx
+- src/components/manual/TutorialCard.tsx
+- src/components/manual/TutorialStepBlock.tsx
+- src/components/pdv/OfflineStatusBadge.tsx
+- src/components/pwa/InstallPrompt.tsx
+- src/components/pwa/PWARedirect.tsx
+- src/components/pwa/SplashScreen.tsx
+- src/components/pwa/UpdateNotification.tsx
+- src/components/routines/AreaRoutinesOverview.tsx
+- src/components/routines/RoutineCard.tsx
+- src/components/routines/RoutineFormDialog.tsx
+- src/components/routines/RoutineSubtasksEditor.tsx
+- src/components/routines/RoutinesPanel.tsx
+- src/components/shared/ServicePicker.tsx
+- src/components/ui/MediaViewer.tsx
+- src/components/ui/accordion.tsx
+- src/components/ui/alert-dialog.tsx
+- src/components/ui/alert.tsx
+- src/components/ui/aspect-ratio.tsx
+- src/components/ui/avatar.tsx
+- src/components/ui/badge.tsx
+- src/components/ui/breadcrumb.tsx
+- src/components/ui/button.tsx
+- src/components/ui/calendar.tsx
+- src/components/ui/card.tsx
+- src/components/ui/carousel.tsx
+- src/components/ui/chart.tsx
+- src/components/ui/checkbox.tsx
+- src/components/ui/collapsible.tsx
+- src/components/ui/command.tsx
+- src/components/ui/context-menu.tsx
+- src/components/ui/date-range-picker.tsx
+- src/components/ui/dialog.tsx
+- src/components/ui/drawer.tsx
+- src/components/ui/dropdown-menu.tsx
+- src/components/ui/form.tsx
+- src/components/ui/hover-card.tsx
+- src/components/ui/input-otp.tsx
+- src/components/ui/input.tsx
+- src/components/ui/label.tsx
+- src/components/ui/menubar.tsx
+- src/components/ui/navigation-menu.tsx
+- src/components/ui/pagination.tsx
+- src/components/ui/popover.tsx
+- src/components/ui/progress.tsx
+- src/components/ui/radio-group.tsx
+- src/components/ui/reorderable-tabs-list.tsx
+- src/components/ui/resizable.tsx
+- src/components/ui/scroll-area.tsx
+- src/components/ui/select.tsx
+- src/components/ui/separator.tsx
+- src/components/ui/sheet.tsx
+- src/components/ui/sidebar.tsx
+- src/components/ui/skeleton.tsx
+- src/components/ui/slider.tsx
+- src/components/ui/sonner.tsx
+- src/components/ui/switch.tsx
+- src/components/ui/table.tsx
+- src/components/ui/tabs.tsx
+- src/components/ui/textarea.tsx
+- src/components/ui/toast.tsx
+- src/components/ui/toaster.tsx
+- src/components/ui/toggle-group.tsx
+- src/components/ui/toggle.tsx
+- src/components/ui/tooltip.tsx
+- src/components/whatsapp/WhatsAppConnectionCard.tsx

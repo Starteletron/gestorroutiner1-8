@@ -1,0 +1,1 @@
+ALTER TABLE public.warehouse_expedition_items ADD COLUMN IF NOT EXISTS serial_number_ids uuid[] NULL;

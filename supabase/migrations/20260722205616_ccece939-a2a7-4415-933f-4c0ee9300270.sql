@@ -1,0 +1,1 @@
+ALTER TABLE public.warehouse_expeditions ADD COLUMN IF NOT EXISTS valor_venda NUMERIC;

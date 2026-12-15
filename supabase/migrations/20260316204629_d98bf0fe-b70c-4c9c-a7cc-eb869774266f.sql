@@ -1,0 +1,1 @@
+ALTER TABLE public.pdv_deliveries ADD COLUMN IF NOT EXISTS forma_entrega text DEFAULT 'entrega';

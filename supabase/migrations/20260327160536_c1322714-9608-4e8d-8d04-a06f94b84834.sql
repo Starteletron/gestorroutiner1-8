@@ -1,0 +1,1 @@
+ALTER TABLE public.company_financial_transactions ADD COLUMN numero_nota VARCHAR(50) DEFAULT NULL;

@@ -1,0 +1,1 @@
+ALTER TABLE public.pdv_customers ADD COLUMN nivel_confianca TEXT DEFAULT NULL;

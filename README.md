@@ -1,14 +1,14 @@
-# gestorroutiner1.8
+# gestorroutiner
 
-faça um projeto em branco
+.
 
 This project was built with [Lovable](https://lovable.dev).
 
-**Live app**: https://gestorroutiner1-8.lovable.app
+**Live app**: https://huggable-hub-harmony.lovable.app
 
 ## Build with Lovable
 
-Continue developing this project in the [Lovable editor](https://lovable.dev/projects/3bb7d53e-f5b8-4236-af4b-1ad6fcaba0f0).
+Continue developing this project in the [Lovable editor](https://lovable.dev/projects/85a15922-bcfe-4cd7-abd6-16bed98fd66a).
 
 - **Ship faster**: describe what you want to build and Lovable handles the code.
 - **Stay in sync**: every change made in Lovable is committed straight to this repository.

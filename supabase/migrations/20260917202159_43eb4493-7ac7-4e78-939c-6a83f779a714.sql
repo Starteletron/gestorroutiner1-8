@@ -1,0 +1,2 @@
+COMMENT ON FUNCTION public.validate_financial_transaction_company() IS 'Protecao interna: rejeita lancamentos vinculados a origens de outra empresa.';
+COMMENT ON FUNCTION public.validate_sale_receivable_payment_company() IS 'Protecao interna: rejeita recebimentos vinculados a vendas de outra empresa.';

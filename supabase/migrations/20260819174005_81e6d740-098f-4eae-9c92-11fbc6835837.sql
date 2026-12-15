@@ -1,0 +1,1 @@
+ALTER TABLE public.warehouse_expedition_items ADD COLUMN IF NOT EXISTS component_selections jsonb DEFAULT '{}'::jsonb;

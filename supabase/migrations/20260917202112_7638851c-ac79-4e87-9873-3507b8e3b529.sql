@@ -1,0 +1,2 @@
+COMMENT ON FUNCTION public.validate_financial_transaction_company() IS 'Valida internamente que a empresa do lançamento financeiro corresponde à origem vinculada.';
+COMMENT ON FUNCTION public.validate_sale_receivable_payment_company() IS 'Valida internamente que a empresa do recebimento corresponde à venda vinculada.';

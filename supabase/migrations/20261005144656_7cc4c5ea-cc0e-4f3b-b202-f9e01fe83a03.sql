@@ -1,0 +1,1 @@
+ALTER TABLE public.lavajato_settings ADD COLUMN IF NOT EXISTS notificacoes_whatsapp jsonb NOT NULL DEFAULT '{}'::jsonb;

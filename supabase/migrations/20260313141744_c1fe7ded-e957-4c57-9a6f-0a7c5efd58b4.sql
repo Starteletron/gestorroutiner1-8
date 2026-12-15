@@ -1,0 +1,1 @@
+ALTER TABLE public.pdv_customers ADD COLUMN status_financeiro text DEFAULT 'em_dia';

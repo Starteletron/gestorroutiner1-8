@@ -1,0 +1,2 @@
+ALTER TABLE sales DROP CONSTRAINT sales_payment_method_check;
+ALTER TABLE sales ADD CONSTRAINT sales_payment_method_check CHECK (payment_method = ANY (ARRAY['dinheiro','pix','cartao_debito','cartao_credito','outros','boleto','financiamento','emprestimo']));

@@ -1,0 +1,133 @@
+CREATE OR REPLACE FUNCTION public.handle_warehouse_stock_movement_v3()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+DECLARE
+    item RECORD;
+    target_id UUID;
+    target_status TEXT;
+    target_company_id UUID;
+    target_created_by UUID;
+    target_ref_name TEXT;
+    target_ref_table TEXT;
+    target_baixa BOOLEAN;
+    should_process BOOLEAN := FALSE;
+    should_reverse BOOLEAN := FALSE;
+BEGIN
+    IF TG_TABLE_NAME = 'warehouse_expeditions' THEN
+        target_ref_table := 'warehouse_expeditions';
+        -- Only process stock movement when baixa_estoque = TRUE
+        IF COALESCE(NEW.baixa_estoque, FALSE) = TRUE
+           AND (NEW.status IN ('expedido', 'concluido'))
+           AND (OLD IS NULL OR COALESCE(OLD.baixa_estoque, FALSE) = FALSE OR OLD.status NOT IN ('expedido', 'concluido')) THEN
+            target_id := NEW.id; target_status := NEW.status; target_company_id := NEW.company_id;
+            target_created_by := NEW.created_by;
+            target_ref_name := 'Expedição NF ' || COALESCE(NEW.numero_nota, NEW.id::text);
+            should_process := TRUE;
+        ELSIF NEW.status = 'cancelado' AND (OLD.status IS NULL OR OLD.status <> 'cancelado') THEN
+            target_id := NEW.id; target_company_id := NEW.company_id; target_created_by := NEW.created_by;
+            target_ref_name := 'Cancelamento Expedição NF ' || COALESCE(NEW.numero_nota, NEW.id::text);
+            should_reverse := TRUE;
+        END IF;
+    ELSIF TG_TABLE_NAME = 'warehouse_separations' THEN
+        target_ref_table := 'warehouse_separations';
+        IF (NEW.status = 'expedido') AND (OLD.status IS NULL OR OLD.status <> 'expedido') THEN
+            target_id := NEW.id; target_status := NEW.status; target_company_id := NEW.company_id;
+            target_created_by := NEW.created_by;
+            target_ref_name := 'Separação ' || COALESCE(NEW.title, NEW.id::text);
+            should_process := TRUE;
+        END IF;
+    ELSIF TG_TABLE_NAME = 'warehouse_expedition_items' THEN
+        target_ref_table := 'warehouse_expeditions';
+        SELECT status, company_id, created_by, numero_nota, baixa_estoque
+          INTO target_status, target_company_id, target_created_by, target_ref_name, target_baixa
+          FROM public.warehouse_expeditions WHERE id = NEW.expedition_id;
+        -- Only process when parent expedition has baixa_estoque = TRUE
+        IF COALESCE(target_baixa, FALSE) = TRUE AND target_status IN ('expedido', 'concluido') THEN
+            target_id := NEW.expedition_id;
+            target_ref_name := 'Expedição NF ' || COALESCE(target_ref_name, NEW.expedition_id::text);
+            should_process := TRUE;
+        END IF;
+    ELSIF TG_TABLE_NAME = 'warehouse_separation_items' THEN
+        target_ref_table := 'warehouse_separations';
+        SELECT status, company_id, created_by, title
+          INTO target_status, target_company_id, target_created_by, target_ref_name
+          FROM public.warehouse_separations WHERE id = NEW.separation_id;
+        IF target_status = 'expedido' THEN
+            target_id := NEW.separation_id;
+            target_ref_name := 'Separação ' || COALESCE(target_ref_name, NEW.separation_id::text);
+            should_process := TRUE;
+        END IF;
+    END IF;
+
+    IF should_process THEN
+        FOR item IN
+            SELECT i.id as item_id, i.product_id, i.quantity, i.serial_number_ids, i.source_company_id,
+                   i.kit_action, i.source_kit_instance_id, i.kit_replacement_serial_id
+            FROM (
+                SELECT id, product_id, quantity, serial_number_ids, source_company_id,
+                       kit_action, source_kit_instance_id, kit_replacement_serial_id,
+                       expedition_id as parent_id
+                FROM public.warehouse_expedition_items
+                UNION ALL
+                SELECT id, product_id, quantity, serial_number_ids, source_company_id,
+                       kit_action, source_kit_instance_id, kit_replacement_serial_id,
+                       separation_id as parent_id
+                FROM public.warehouse_separation_items
+            ) i
+            WHERE i.parent_id = target_id AND i.product_id IS NOT NULL
+            AND (TG_TABLE_NAME IN ('warehouse_expeditions', 'warehouse_separations') OR i.id = NEW.id)
+        LOOP
+            DECLARE
+                final_company_id UUID;
+                v_sn UUID;
+            BEGIN
+                final_company_id := COALESCE(item.source_company_id, target_company_id);
+
+                IF item.kit_action IS NOT NULL AND item.source_kit_instance_id IS NOT NULL THEN
+                    IF item.kit_action = 'substituir' AND item.kit_replacement_serial_id IS NOT NULL THEN
+                        UPDATE public.kit_instances
+                           SET status = 'ativo',
+                               updated_at = now()
+                         WHERE id = item.source_kit_instance_id;
+                    ELSIF item.kit_action = 'desmembrar' THEN
+                        UPDATE public.kit_instances
+                           SET status = 'desmembrado',
+                               updated_at = now()
+                         WHERE id = item.source_kit_instance_id;
+                    END IF;
+                END IF;
+
+                IF item.serial_number_ids IS NOT NULL AND array_length(item.serial_number_ids, 1) > 0 THEN
+                    FOREACH v_sn IN ARRAY item.serial_number_ids LOOP
+                        UPDATE public.product_serial_numbers
+                           SET status = 'vendido', updated_at = now()
+                         WHERE id = v_sn;
+                    END LOOP;
+                END IF;
+
+                INSERT INTO public.stock_movements (
+                    product_id, company_id, tipo, quantidade, motivo,
+                    reference_id, reference_table, created_by
+                ) VALUES (
+                    item.product_id, final_company_id, 'saida', item.quantity,
+                    'Saída automática - ' || target_ref_name,
+                    target_id, target_ref_table, target_created_by
+                );
+            END;
+        END LOOP;
+    END IF;
+
+    IF should_reverse THEN
+        UPDATE public.product_serial_numbers sn
+           SET status = 'disponivel', updated_at = now()
+          FROM public.warehouse_expedition_items i
+         WHERE i.expedition_id = target_id
+           AND sn.id = ANY(i.serial_number_ids);
+    END IF;
+
+    RETURN NEW;
+END;
+$function$;

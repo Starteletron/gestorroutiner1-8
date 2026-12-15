@@ -1,0 +1,1 @@
+ALTER TABLE public.product_kits ADD COLUMN IF NOT EXISTS fixed_discount_percentage numeric NOT NULL DEFAULT 0;

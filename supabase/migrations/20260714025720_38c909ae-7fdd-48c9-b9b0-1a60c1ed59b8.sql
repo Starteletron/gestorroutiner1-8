@@ -1,0 +1,1 @@
+ALTER TABLE public.fiscal_invoices ADD COLUMN IF NOT EXISTS payment_status TEXT NOT NULL DEFAULT 'pending'; ALTER TABLE public.fiscal_invoices ADD COLUMN IF NOT EXISTS paid_at TIMESTAMPTZ;

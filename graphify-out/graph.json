@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-15T22:39:34.847732+00:00",
+  "generated_at": "2026-12-15T22:42:45.642346+00:00",
   "files": [
     {
       "path": "tsconfig.node.json",
@@ -47,7 +47,7 @@
     },
     {
       "path": "roadmap.md",
-      "bytes": 11765
+      "bytes": 11951
     },
     {
       "path": "index.html",
@@ -59,7 +59,7 @@
     },
     {
       "path": "AGENTS.md",
-      "bytes": 2964
+      "bytes": 3193
     },
     {
       "path": "README.md",
@@ -3522,6 +3522,10 @@
       "bytes": 516
     },
     {
+      "path": "src/lib/payroll-activity.ts",
+      "bytes": 1034
+    },
+    {
       "path": "src/lib/competencia.ts",
       "bytes": 1023
     },
@@ -3544,6 +3548,10 @@
     {
       "path": "src/lib/sales-to-financeiro.ts",
       "bytes": 7755
+    },
+    {
+      "path": "src/lib/payroll-activity.vitest.ts",
+      "bytes": 1617
     },
     {
       "path": "src/lib/import-template.ts",
@@ -4886,12 +4894,16 @@
       "bytes": 8603
     },
     {
+      "path": "src/components/app/dp/PayrollEmployeeActivity.tsx",
+      "bytes": 10834
+    },
+    {
       "path": "src/components/app/dp/FileAttachmentButton.tsx",
       "bytes": 9449
     },
     {
       "path": "src/components/app/dp/PayrollPaymentSheet.tsx",
-      "bytes": 12464
+      "bytes": 12690
     },
     {
       "path": "src/components/app/dp/EmployeeImportDialog.tsx",
@@ -9240,6 +9252,10 @@
       "target": "@/pages/cliente/ClienteGestaoArmazem"
     },
     {
+      "source": "src/lib/payroll-activity.ts",
+      "target": "@/hooks/useLavaJato"
+    },
+    {
       "source": "src/lib/quote-xlsx.ts",
       "target": "exceljs"
     },
@@ -9262,6 +9278,18 @@
     {
       "source": "src/lib/sales-to-financeiro.ts",
       "target": "@/lib/financial-codes"
+    },
+    {
+      "source": "src/lib/payroll-activity.vitest.ts",
+      "target": "vitest"
+    },
+    {
+      "source": "src/lib/payroll-activity.vitest.ts",
+      "target": "@/hooks/useLavaJato"
+    },
+    {
+      "source": "src/lib/payroll-activity.vitest.ts",
+      "target": "./payroll-activity"
     },
     {
       "source": "src/lib/category-icons.ts",
@@ -20156,6 +20184,62 @@
       "target": "@/lib/saas-contract-template"
     },
     {
+      "source": "src/components/app/dp/PayrollEmployeeActivity.tsx",
+      "target": "react"
+    },
+    {
+      "source": "src/components/app/dp/PayrollEmployeeActivity.tsx",
+      "target": "@tanstack/react-query"
+    },
+    {
+      "source": "src/components/app/dp/PayrollEmployeeActivity.tsx",
+      "target": "@/integrations/supabase/client"
+    },
+    {
+      "source": "src/components/app/dp/PayrollEmployeeActivity.tsx",
+      "target": "@/hooks/useLavaJato"
+    },
+    {
+      "source": "src/components/app/dp/PayrollEmployeeActivity.tsx",
+      "target": "@/hooks/useLavaJatoContracts"
+    },
+    {
+      "source": "src/components/app/dp/PayrollEmployeeActivity.tsx",
+      "target": "@/lib/payroll-activity"
+    },
+    {
+      "source": "src/components/app/dp/PayrollEmployeeActivity.tsx",
+      "target": "@/lib/lavajato-rules"
+    },
+    {
+      "source": "src/components/app/dp/PayrollEmployeeActivity.tsx",
+      "target": "@/hooks/useClientThemeClasses"
+    },
+    {
+      "source": "src/components/app/dp/PayrollEmployeeActivity.tsx",
+      "target": "@/components/ui/button"
+    },
+    {
+      "source": "src/components/app/dp/PayrollEmployeeActivity.tsx",
+      "target": "@/components/ui/badge"
+    },
+    {
+      "source": "src/components/app/dp/PayrollEmployeeActivity.tsx",
+      "target": "@/components/lavajato/LavaJatoInspectionDialog"
+    },
+    {
+      "source": "src/components/app/dp/PayrollEmployeeActivity.tsx",
+      "target": "@/lib/utils"
+    },
+    {
+      "source": "src/components/app/dp/PayrollEmployeeActivity.tsx",
+      "target": "@/lib/storage-urls"
+    },
+    {
+      "source": "src/components/app/dp/PayrollEmployeeActivity.tsx",
+      "target": "sonner"
+    },
+    {
       "source": "src/components/app/dp/FileAttachmentButton.tsx",
       "target": "react"
     },
@@ -20254,6 +20338,10 @@
     {
       "source": "src/components/app/dp/PayrollPaymentSheet.tsx",
       "target": "@/lib/storage-urls"
+    },
+    {
+      "source": "src/components/app/dp/PayrollPaymentSheet.tsx",
+      "target": "./PayrollEmployeeActivity"
     },
     {
       "source": "src/components/app/dp/EmployeeImportDialog.tsx",

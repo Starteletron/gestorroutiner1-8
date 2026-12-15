@@ -125,3 +125,9 @@
 - [x] Listar serviços executados e detalhes completos das lavagens na aba lateral; período, responsáveis, vistoria e pagamentos validados com dados simulados no computador e celular.
 - [x] Restaurar aba lateral em Salários, período, histórico, saldo e baixa usando o controle financeiro existente.
 - [x] Validar filtros e pagamentos parciais na prévia e nos testes (dados simulados).
+
+## Financeiro: Contas a Receber
+- [x] Unir vendas a prazo e títulos de contrato/planilha na mesma lista, com resumo (total, vencido, a vencer, recebido), filtros por situação, datas, contrato e pesquisa.
+- [x] Baixa total ou parcial dos títulos de contrato e lista de Recebidos com estorno; validado com dados simulados no computador e celular.
+- [ ] Conferir com a conta real (sessão autenticada não disponível nos testes).
+- [ ] Ainda não reconstruído: criar título à mão, importar títulos por planilha, receber com adiantamento do cliente e anexar comprovante em título de contrato — aguardando o usuário confirmar o que usava.

@@ -1,3 +1,6 @@
+import LavaJatoStartDialog from "@/components/lavajato/LavaJatoStartDialog";
+import LavaJatoOrderOperations from "@/components/lavajato/LavaJatoOrderOperations";
+import { expectedPaymentCode } from "@/lib/lavajato-rules";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useNavigate, useLocation } from "react-router-dom";
 import {
@@ -1031,6 +1034,8 @@ function ServicosScreen({ companyId, placa, vehicle, customer, onBack, onCreated
   const { data: drivers = [] } = useLavaJatoDrivers(companyId);
   const createOrder = useCreateOrder(companyId);
 
+  const { data: formas = [] } = useLavaJatoPaymentMethods(companyId);
+  const [expectedMethod, setExpectedMethod] = useState("");
   const [serviceIds, setServiceIds] = useState<string[]>(() => vehicle?.default_service_id ? [vehicle.default_service_id] : []);
   const [addonIds, setAddonIds] = useState<string[]>([]);
   const [driverId, setDriverId] = useState("");
@@ -1062,6 +1067,8 @@ function ServicosScreen({ companyId, placa, vehicle, customer, onBack, onCreated
 
   const criar = () => {
     if (!serviceIds.length) return toast.error("Selecione ao menos um serviço");
+    const expected = formas.find((f) => f.value === expectedMethod);
+    if (!expected) return toast.error("Informe a forma de pagamento prevista.");
     createOrder.mutate(
       {
         vehicle_id: vehicle?.id || null,
@@ -1069,6 +1076,9 @@ function ServicosScreen({ companyId, placa, vehicle, customer, onBack, onCreated
         cliente_nome: vehicle?.customer?.nome || customer?.nome || vehicle?.cliente_nome || vehicle?.responsavel || null,
         placa: placa ? formatPlaca(placa) : null,
         driver_id: driverId || null,
+        forma_pagamento_prevista: expectedPaymentCode(expected.value),
+        forma_pagamento_prevista_label: expected.label,
+        revenue_generating: expected.gera_receita !== false,
         quilometragem: null,
         combustivel: null,
         observacoes: obs || null,
@@ -1144,7 +1154,7 @@ function ServicosScreen({ companyId, placa, vehicle, customer, onBack, onCreated
 
       {drivers.length > 0 && (
         <div className="space-y-1.5">
-          <Label className="text-foreground/80 text-xs">Lavador responsável</Label>
+          <Label className="text-foreground/80 text-xs">Motorista / condutor</Label>
           <Select value={driverId} onValueChange={setDriverId}>
             <SelectTrigger className={appInput}><SelectValue placeholder="Selecione" /></SelectTrigger>
             <SelectContent>
@@ -1154,6 +1164,11 @@ function ServicosScreen({ companyId, placa, vehicle, customer, onBack, onCreated
         </div>
       )}
 
+      <div className="space-y-1.5">
+        <Label htmlFor="expected-payment-app" className="text-foreground/80 text-xs">Forma de pagamento prevista *</Label>
+        <Select value={expectedMethod} onValueChange={setExpectedMethod}><SelectTrigger id="expected-payment-app" className={appInput}><SelectValue placeholder="Selecione antes de abrir a lavagem" /></SelectTrigger><SelectContent>{formas.map((f) => <SelectItem key={f.value} value={f.value}>{f.label}</SelectItem>)}</SelectContent></Select>
+        <p className="text-xs text-muted-foreground">Selecione A Prazo se o cliente vai pagar depois. O lavador será informado ao iniciar.</p>
+      </div>
       <div className="space-y-1.5">
         <Label className="text-foreground/80 text-xs">Desconto (R$)</Label>
         <Input value={desconto} onChange={(e) => setDesconto(e.target.value)} inputMode="decimal" className={appInput} />
@@ -1230,6 +1245,7 @@ function FilaScreen({ companyId, orders, isDark }: { companyId: string; orders: 
   const { data: formas = [] } = useLavaJatoPaymentMethods(companyId);
   const { data: addons = [] } = useLavaJatoAddons(companyId);
   const abertas = orders.filter((o) => !["finalizada", "cancelada"].includes(o.status));
+  const [starting, setStarting] = useState<LavaJatoOrder | null>(null);
   const [paying, setPaying] = useState<string | null>(null);
   const [canceling, setCanceling] = useState<LavaJatoOrder | null>(null);
   const [motivo, setMotivo] = useState("");
@@ -1291,6 +1307,7 @@ function FilaScreen({ companyId, orders, isDark }: { companyId: string; orders: 
               </div>
 
               {expanded[o.id] === true && <>
+              <LavaJatoOrderOperations order={o} />
               <div className="flex flex-wrap items-center gap-4 border-b border-border pb-4 text-sm text-muted-foreground">
                 <span className="flex items-center gap-2"><span className={cn("h-2 w-2 rounded-full", st?.color)} /> {st?.label}</span>
                 {o.pago ? (
@@ -1375,7 +1392,7 @@ function FilaScreen({ companyId, orders, isDark }: { companyId: string; orders: 
 
               <div className="grid grid-cols-3 divide-x divide-border border-b border-border pb-4">
                 {o.status === "aguardando" && (
-                  <Action icon={Play} label="Iniciar" onClick={() => actions.iniciar.mutate(o)} />
+                  <Action icon={Play} label="Iniciar" onClick={() => setStarting(o)} />
                 )}
                 {o.status === "em_lavagem" && (
                   <>
@@ -1476,6 +1493,7 @@ function FilaScreen({ companyId, orders, isDark }: { companyId: string; orders: 
           </div>
         );
       })}
+      <LavaJatoStartDialog companyId={companyId} order={starting} onClose={() => setStarting(null)} />
       <LavaJatoOrderAddonsDialog
         companyId={companyId}
         order={addonsDialog}

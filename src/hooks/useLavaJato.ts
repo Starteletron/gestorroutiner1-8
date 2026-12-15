@@ -275,6 +275,16 @@ export interface LavaJatoOrder {
   pagamento_status?: "pendente" | "parcial" | "pago" | null;
   pago: boolean;
   sale_id: string | null;
+  forma_pagamento_prevista?: string | null;
+  forma_pagamento_prevista_label?: string | null;
+  washer_employee_id?: string | null;
+  washer_name?: string | null;
+  washer_commission_percent?: number | null;
+  washer_commission_amount?: number | null;
+  commission_by_type?: boolean;
+  checklist?: { itens?: Array<{ id: string; descricao: string; checked: boolean }> } | null;
+  fotos_antes?: string[] | null;
+  fotos_depois?: string[] | null;
   payment_splits?: Array<{ method: string; label: string; amount: number; revenue_generating: boolean }> | null;
   lavajato_order_items?: any[];
 }
@@ -291,13 +301,13 @@ export const useLavaJatoOrders = (
   useEffect(() => {
     if (!companyId) return;
     const channel = supabase.channel(`lavajato-orders-${companyId}-${instanceId}`);
-    channel
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "lavajato_orders", filter: `company_id=eq.${companyId}` },
-        () => qc.invalidateQueries({ queryKey: ["lavajato-orders", companyId] }),
-      )
-      .subscribe();
+    const changed = () => qc.invalidateQueries({ queryKey: ["lavajato-orders", companyId] });
+    for (const table of ["lavajato_orders", "lavajato_order_items"]) {
+      for (const event of ["INSERT", "UPDATE"] as const) {
+        channel.on("postgres_changes", { event, schema: "public", table, filter: `company_id=eq.${companyId}` }, changed);
+      }
+    }
+    channel.subscribe();
     return () => {
       supabase.removeChannel(channel);
     };
@@ -308,17 +318,21 @@ export const useLavaJatoOrders = (
     queryKey,
     enabled: !!companyId,
     queryFn: async () => {
-      let q = db
-        .from("lavajato_orders")
-        .select("*, lavajato_order_items(*)")
-        .eq("company_id", companyId)
-        .order("entrada_at", { ascending: false });
-      if (opts?.statuses?.length) q = q.in("status", opts.statuses);
-      if (opts?.from) q = q.gte("entrada_at", opts.from);
-      if (opts?.to) q = q.lte("entrada_at", opts.to);
-      const { data, error } = await q;
-      if (error) throw error;
-      return (data || []) as LavaJatoOrder[];
+      // Page through the complete result: the API's default 1000-row limit must not hide older commissions/history.
+      const rows: LavaJatoOrder[] = [];
+      const pageSize = 500;
+      for (let offset = 0; ; offset += pageSize) {
+        let q = db.from("lavajato_orders").select("*, lavajato_order_items(*)")
+          .eq("company_id", companyId).order("entrada_at", { ascending: false }).order("id", { ascending: false });
+        if (opts?.statuses?.length) q = q.in("status", opts.statuses);
+        if (opts?.from) q = q.gte("entrada_at", opts.from);
+        if (opts?.to) q = q.lte("entrada_at", opts.to);
+        const { data, error } = await q.range(offset, offset + pageSize - 1);
+        if (error) throw error;
+        rows.push(...(data || []));
+        if (!data || data.length < pageSize) break;
+      }
+      return rows;
     },
   });
 };
@@ -378,15 +392,16 @@ export const useOrderActions = (companyId?: string) => {
   };
 
   const iniciar = useMutation({
-    mutationFn: (order: LavaJatoOrder) => {
-      const startedAt = order.inicio_at || new Date().toISOString();
+    mutationFn: async ({ order, employeeId, addonExecutors = {} }: { order: LavaJatoOrder; employeeId: string; addonExecutors?: Record<string, string> }) => {
+      if (!employeeId) throw new Error("Selecione o lavador antes de iniciar.");
+      const { data: startedAt, error } = await supabase.rpc("start_lavajato_washing", {
+        p_order_id: order.id, p_employee_id: employeeId, p_addon_executors: addonExecutors,
+      });
+      if (error) throw error;
+      notifyLavaJatoStatus(order.id, "em_lavagem");
+      invalidate();
       const hora = new Date(startedAt).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
-      return update(
-        order,
-        { status: "em_lavagem", inicio_at: startedAt, pausa_at: null },
-        "inicio",
-        `Lavagem iniciada às ${hora}`,
-      ).then(() => hora);
+      return hora;
     },
     onError: (e: any) => toast.error(e?.message || "Erro"),
     onSuccess: (hora) => toast.success(`Lavagem iniciada às ${hora}`),
@@ -498,6 +513,9 @@ export const useOrderActions = (companyId?: string) => {
       splits?: Array<{ method: string; amount: number }> | null;
     }) => {
       const metodo = toDbPaymentMethod(formaPagamento);
+      if (metodo === "fiado" && order.forma_pagamento_prevista && order.forma_pagamento_prevista !== "fiado") {
+        throw new Error("Esta lavagem não foi aberta como A Prazo. Registre o pagamento recebido.");
+      }
       const metodoLabel = formaLabel?.trim() || paymentMethodLabel(metodo);
       if (!companyId) throw new Error("Empresa não selecionada");
       if (order.sale_id) throw new Error("Esta ordem já possui venda lançada.");
@@ -833,6 +851,9 @@ export const useCreateOrder = (companyId?: string) => {
       cliente_nome: string | null;
       placa: string;
       driver_id: string | null;
+      forma_pagamento_prevista: string;
+      forma_pagamento_prevista_label: string;
+      revenue_generating?: boolean;
       quilometragem: number | null;
       combustivel: string | null;
       observacoes: string | null;
@@ -844,6 +865,7 @@ export const useCreateOrder = (companyId?: string) => {
     }) => {
       if (!companyId) throw new Error("Empresa não selecionada");
       const { items, ...order } = payload;
+      if (!order.forma_pagamento_prevista?.trim()) throw new Error("Informe a forma de pagamento prevista.");
       const { data: userData } = await supabase.auth.getUser();
       const { data: created, error } = await db
         .from("lavajato_orders")

@@ -13,6 +13,7 @@ export interface LavaJatoSettings {
   app_nome: string | null;
   cor_tema: string;
   logo_url: string | null;
+  etapas_por_lavador?: boolean;
   formas_pagamento?: PaymentMethodOption[] | null;
 }
 

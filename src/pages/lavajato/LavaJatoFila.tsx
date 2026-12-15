@@ -1,3 +1,5 @@
+import LavaJatoStartDialog from "@/components/lavajato/LavaJatoStartDialog";
+import LavaJatoOrderOperations from "@/components/lavajato/LavaJatoOrderOperations";
 import { useEffect, useState } from "react";
 import { useLavaJatoPaymentMethods } from "@/hooks/useLavaJatoApp";
 import LavaJatoPaymentForm from "@/components/lavajato/LavaJatoPaymentForm";
@@ -26,6 +28,7 @@ export default function LavaJatoFila({ companyId }: { companyId: string }) {
   const { data: addons = [] } = useLavaJatoAddons(companyId);
   const actions = useOrderActions(companyId);
   const [, setTick] = useState(0);
+  const [startDialog, setStartDialog] = useState<LavaJatoOrder | null>(null);
   const [driverDialog, setDriverDialog] = useState<LavaJatoOrder | null>(null);
   const [newDriver, setNewDriver] = useState("");
   const [payDialog, setPayDialog] = useState<LavaJatoOrder | null>(null);
@@ -91,9 +94,10 @@ export default function LavaJatoFila({ companyId }: { companyId: string }) {
                           <Clock className="h-3 w-3" />
                           {o.inicio_at ? formatDuration(elapsedSeconds(o)) : new Date(o.entrada_at).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}
                         </span>
-                        <span className="truncate">{driverName(o.driver_id)}</span>
+                        <span className="truncate">{o.washer_name || driverName(o.driver_id)}</span>
                       </div>
                       <CollapsibleContent className="space-y-3 border-t pt-3">
+                        <LavaJatoOrderOperations order={o} />
                         <div>
                           <p className="mb-1.5 text-xs font-semibold uppercase text-foreground/70">Serviços da lavagem</p>
                           <div className="space-y-1.5">
@@ -113,7 +117,7 @@ export default function LavaJatoFila({ companyId }: { companyId: string }) {
                       </CollapsibleContent>
                       <div className="flex flex-wrap gap-1.5 border-t pt-2">
                         {status === "aguardando" && (
-                          <Button size="sm" onClick={() => actions.iniciar.mutate(o)}><Play className="h-3.5 w-3.5 mr-1" /> Iniciar</Button>
+                          <Button size="sm" onClick={() => setStartDialog(o)}><Play className="h-3.5 w-3.5 mr-1" /> Iniciar</Button>
                         )}
                         {status === "em_lavagem" && (
                           <>
@@ -153,6 +157,7 @@ export default function LavaJatoFila({ companyId }: { companyId: string }) {
         })}
       </div>
 
+      <LavaJatoStartDialog companyId={companyId} order={startDialog} onClose={() => setStartDialog(null)} />
       <Dialog open={!!driverDialog} onOpenChange={(v) => !v && setDriverDialog(null)}>
         <DialogContent>
           <DialogHeader><DialogTitle>Trocar motorista</DialogTitle></DialogHeader>

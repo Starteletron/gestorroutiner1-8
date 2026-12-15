@@ -1,3 +1,5 @@
+import LavaJatoComissoes from "./LavaJatoComissoes";
+import LavaJatoStagesCard from "@/components/lavajato/LavaJatoStagesCard";
 import { useEffect, useMemo, useState } from "react";
 import { useClient } from "@/contexts/ClientContext";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -31,6 +33,7 @@ const TABS = [
   { value: "veiculos", label: "Veículos", icon: Car },
   { value: "servicos", label: "Serviços", icon: Wrench },
   { value: "adicionais", label: "Adicionais", icon: Sparkles },
+  { value: "comissoes", label: "Comissões", icon: DollarSign },
   { value: "config", label: "Configurações", icon: Settings2 },
 ];
 
@@ -86,8 +89,10 @@ export default function LavaJatoConfig() {
         <TabsContent value="veiculos"><LavaJatoCadastros companyId={companyId} section="veiculos" /></TabsContent>
         <TabsContent value="servicos"><LavaJatoCadastros companyId={companyId} section="servicos" /></TabsContent>
         <TabsContent value="adicionais"><LavaJatoCadastros companyId={companyId} section="adicionais" /></TabsContent>
+        <TabsContent value="comissoes"><LavaJatoComissoes companyId={companyId} /></TabsContent>
         <TabsContent value="config" className="space-y-3">
           <LavaJatoAppLinkCard companyId={companyId} />
+          <LavaJatoStagesCard companyId={companyId} />
           <div className="grid items-start gap-3 lg:grid-cols-2">
             <LavaJatoPaymentMethodsCard companyId={companyId} />
             <LavaJatoAddonsCard companyId={companyId} />

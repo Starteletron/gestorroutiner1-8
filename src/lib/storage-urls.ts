@@ -35,6 +35,7 @@ export async function getFiscalDocumentSignedUrl(path: string) {
 }
 
 const LOCAL_STORAGE_BUCKETS = new Set([
+  "lavajato-photos",
   "avatars",
   "chat-attachments",
   "company-documents",

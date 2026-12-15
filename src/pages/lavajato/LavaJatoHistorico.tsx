@@ -1,3 +1,4 @@
+import LavaJatoOrderOperations from "@/components/lavajato/LavaJatoOrderOperations";
 import { useMemo, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -197,7 +198,7 @@ function OrderDetail({ order, companyId, onClose, driverName }: { order: LavaJat
   const itens = (order?.lavajato_order_items || []).map((i: any) => i.nome).filter(Boolean).join(", ");
   return (
     <Dialog open={!!order} onOpenChange={(v) => !v && onClose()}>
-      <DialogContent className="max-w-lg">
+      <DialogContent className="max-w-lg max-h-[90dvh] overflow-y-auto">
         <DialogHeader><DialogTitle>{order ? `${formatOrderNumber(order.numero)} — ${order.placa}` : ""}</DialogTitle></DialogHeader>
         {order && (
           <div className="space-y-4 text-sm">
@@ -225,6 +226,7 @@ function OrderDetail({ order, companyId, onClose, driverName }: { order: LavaJat
                     : "Pagamento pendente"}
               </p>
             </div>
+            <LavaJatoOrderOperations order={order} readonly />
             {order.observacoes && <p><span className="text-muted-foreground">Obs.:</span> {order.observacoes}</p>}
             <Button variant="outline" size="sm" className="w-full" onClick={() => setEmitirNfse(true)}>
               <Receipt className="h-4 w-4 mr-2" /> Emitir NFS-e desta ordem

@@ -11,6 +11,7 @@ import { LavaJatoOrder } from "@/hooks/useLavaJato";
 import { supabase } from "@/integrations/supabase/client";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { z } from "zod";
+import { paymentMethodsForOrder } from "@/lib/lavajato-rules";
 
 export interface LavaJatoPaymentSplitInput {
   method: string;
@@ -39,9 +40,10 @@ interface Props {
 
 const brl = (v: number) => (Number(v) || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
-export default function LavaJatoPaymentForm({ order, formas, onConfirm, onDone, dark }: Props) {
+export default function LavaJatoPaymentForm({ order, formas: allFormas, onConfirm, onDone, dark }: Props) {
+  const formas = paymentMethodsForOrder(allFormas, order.forma_pagamento_prevista);
   const splitMethods = formas.filter((item) => toDbPaymentMethod(item.value) !== "fiado");
-  const [forma, setForma] = useState<string>(formas[0]?.value || "dinheiro");
+  const [forma, setForma] = useState<string>(formas.find((f) => f.value === order.forma_pagamento_prevista)?.value || formas[0]?.value || "dinheiro");
   const [vencimento, setVencimento] = useState("");
   const [contractId, setContractId] = useState("sem_contrato");
   const [temEntrada, setTemEntrada] = useState(false);
@@ -127,6 +129,8 @@ export default function LavaJatoPaymentForm({ order, formas, onConfirm, onDone, 
         splits: parsedSplits,
       });
       onDone?.();
+    } catch (error: any) {
+      toast.error(error?.message || "Não foi possível registrar o pagamento.");
     } finally {
       setSaving(false);
     }
@@ -135,6 +139,7 @@ export default function LavaJatoPaymentForm({ order, formas, onConfirm, onDone, 
   const inputCls = dark ? "bg-white/5 border-white/15 text-white" : "";
   return (
     <div className="space-y-4">
+      {order.forma_pagamento_prevista_label && <p className="text-xs text-muted-foreground">Previsto na entrada: {order.forma_pagamento_prevista_label}</p>}
       {!dividir && (
         <div className="space-y-1.5">
           <Label className={dark ? "text-slate-300 text-xs" : ""}>Forma de pagamento</Label>
@@ -142,7 +147,7 @@ export default function LavaJatoPaymentForm({ order, formas, onConfirm, onDone, 
             setForma(value);
             if (toDbPaymentMethod(value) === "fiado") setDividir(false);
           }}>
-            <SelectTrigger className={cn("w-full", inputCls)}><SelectValue /></SelectTrigger>
+            <SelectTrigger aria-label="Forma de pagamento" className={cn("w-full", inputCls)}><SelectValue /></SelectTrigger>
             <SelectContent>
               {formas.map((f) => <SelectItem key={f.value} value={f.value}>{f.label}</SelectItem>)}
             </SelectContent>

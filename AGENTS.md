@@ -4,3 +4,8 @@ Store references to private Supabase files as bucket-prefixed object paths and g
 The Lava-Jato client area owns its internal navigation shell; hide the generic Meu Site header and tabs there to avoid duplicated navigation.
 Persist every split Lava-Jato payment as an immutable snapshot on its order and sale, and record each split separately in receivables and finance.
 - WhatsApp: all provider-specific code lives only in supabase/functions/_shared/whatsapp/uazapi.provider.ts behind the WhatsAppProvider interface; the backend resolves the connection (TENANT/COMPANY) server-side and only Edge Functions (service role) write WhatsApp tables — so providers are swappable and the browser never sees tokens.
+
+- Lava-Jato operations shared by the operator app and administrative queue live in LavaJatoOrderOperations and useLavaJatoOperations; use the existing scoped RPCs for starting washing/stages and changing services, so database validation and commission snapshots remain authoritative.
+- Lava-Jato commission reports aggregate stored order/item amounts, not current employee rates; rate changes go through save_employee_commission_types because it enforces authorization and recalculates history.
+- Lava-Jato inspection photos use the private lavajato-photos bucket with company-prefixed paths; persist bucket-prefixed references and sign only when displaying to keep attachments private and durable.
+- Page through Lava-Jato order reads with stable ordering so the API row cap cannot silently truncate history and commission reports.

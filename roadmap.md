@@ -103,10 +103,10 @@
 - [ ] Testes funcionais TENANT/COMPANY e 403 reais — aguardando UAZAPI_BASE_URL e UAZAPI_ADMIN_TOKEN
 
 ## Recuperação das novidades do Lava-Jato
-- [ ] Restaurar forma de pagamento prevista nas duas telas de entrada.
-- [ ] Restaurar início com lavador, responsáveis pelos adicionais e execução por etapas.
-- [ ] Restaurar consulta de comissões e vigências com as funções existentes.
-- [ ] Disponibilizar checklist e fotos antes/depois preservando arquivos privados.
-- [ ] Validar pagamentos divididos e impedir A Prazo em lavagens abertas à vista.
-- [ ] Testar as telas recuperadas e salvar no Git.
-- [ ] Conferir outra versão ainda usada pelos operadores — aguardando endereço do usuário.
+- [x] Restaurar forma de pagamento prevista nas duas telas de entrada.
+- [x] Restaurar início com lavador, responsáveis pelos adicionais e execução por etapas.
+- [x] Restaurar consulta de comissões e vigências com as funções existentes.
+- [x] Disponibilizar checklist e fotos antes/depois preservando arquivos privados.
+- [x] Validar pagamentos divididos e impedir A Prazo em lavagens abertas à vista.
+- [x] Testar regras e telas com dados simulados no computador e celular; salvar no Git.
+- [ ] Conferir operação real autenticada (pagamentos, fotos e vigências) — sessão não disponível para testes deste projeto externo.

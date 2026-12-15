@@ -1,3 +1,5 @@
+import { expectedPaymentCode } from "@/lib/lavajato-rules";
+import { useLavaJatoPaymentMethods } from "@/hooks/useLavaJatoApp";
 import { useMemo, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -44,6 +46,8 @@ export default function LavaJatoPDV({ companyId }: Props) {
   const [descontoValor, setDescontoValor] = useState("");
   const [km, setKm] = useState("");
   const [combustivel, setCombustivel] = useState("");
+  const { data: formas = [] } = useLavaJatoPaymentMethods(companyId);
+  const [expectedMethod, setExpectedMethod] = useState("");
   const [obs, setObs] = useState("");
 
   const placaNorm = normalizePlaca(busca || placa);
@@ -109,6 +113,8 @@ export default function LavaJatoPDV({ companyId }: Props) {
   const abrirOrdem = async () => {
     if (!veiculo) return toast.error("Selecione ou cadastre o veículo");
     if (!serviceIds.length) return toast.error("Selecione ao menos um serviço");
+    const expected = formas.find((f) => f.value === expectedMethod);
+    if (!expected) return toast.error("Informe a forma de pagamento prevista.");
     const cliente = customers.find((c: any) => c.id === veiculo.customer_id);
     await createOrder.mutateAsync({
       vehicle_id: veiculo.id,
@@ -116,6 +122,9 @@ export default function LavaJatoPDV({ companyId }: Props) {
       cliente_nome: cliente?.nome || veiculo.responsavel || null,
       placa: veiculo.placa,
       driver_id: driverId || null,
+      forma_pagamento_prevista: expectedPaymentCode(expected.value),
+      forma_pagamento_prevista_label: expected.label,
+      revenue_generating: expected.gera_receita !== false,
       quilometragem: km ? Number(km) : null,
       combustivel: combustivel || null,
       observacoes: obs || null,
@@ -134,6 +143,7 @@ export default function LavaJatoPDV({ companyId }: Props) {
         })),
       ],
     });
+    setExpectedMethod("");
     setServiceIds([]); setAddonIds([]); setDescontoValor(""); setKm(""); setCombustivel(""); setObs("");
     setSelectedVehicle(null); setBusca(""); setPlaca("");
   };
@@ -319,6 +329,7 @@ export default function LavaJatoPDV({ companyId }: Props) {
             </div>
             <div><Label>Observações</Label><Textarea value={obs} onChange={(e) => setObs(e.target.value)} rows={2} /></div>
 
+            <div className="space-y-1.5"><Label htmlFor="expected-payment-pdv">Forma de pagamento prevista *</Label><Select value={expectedMethod} onValueChange={setExpectedMethod}><SelectTrigger id="expected-payment-pdv"><SelectValue placeholder="Selecione antes de abrir a lavagem" /></SelectTrigger><SelectContent>{formas.map((f) => <SelectItem key={f.value} value={f.value}>{f.label}</SelectItem>)}</SelectContent></Select><p className="text-xs text-muted-foreground">O lavador será informado ao iniciar a lavagem.</p></div>
             <Separator />
             <div className="space-y-1 text-sm">
               {[...selectedServices, ...selectedAddons].map((i: any) => (

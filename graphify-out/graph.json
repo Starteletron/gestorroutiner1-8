@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-15T13:16:45.745497+00:00",
+  "generated_at": "2026-12-15T16:51:25.078795+00:00",
   "files": [
     {
       "path": "tsconfig.node.json",
@@ -3674,6 +3674,10 @@
       "bytes": 4488
     },
     {
+      "path": "src/lib/lavajato-rules.ts",
+      "bytes": 3489
+    },
+    {
       "path": "src/lib/client-modules.ts",
       "bytes": 17301
     },
@@ -5688,6 +5692,10 @@
     {
       "path": "src/components/admin/financeiro/PlanejamentoContabilTab.tsx",
       "bytes": 12748
+    },
+    {
+      "path": "src/lib/__tests__/lavajato-rules.test.ts",
+      "bytes": 2717
     },
     {
       "path": "src/lib/bank-parsers/bradesco-pf.ts",
@@ -9250,6 +9258,10 @@
     {
       "source": "src/lib/internal-modules.ts",
       "target": "@/contexts/TenantContext"
+    },
+    {
+      "source": "src/lib/lavajato-rules.ts",
+      "target": "@/lib/payment-methods"
     },
     {
       "source": "src/lib/smart-whatsapp.ts",
@@ -30278,6 +30290,14 @@
     {
       "source": "src/components/admin/financeiro/PlanejamentoContabilTab.tsx",
       "target": "date-fns/locale"
+    },
+    {
+      "source": "src/lib/__tests__/lavajato-rules.test.ts",
+      "target": "vitest"
+    },
+    {
+      "source": "src/lib/__tests__/lavajato-rules.test.ts",
+      "target": "@/lib/lavajato-rules"
     },
     {
       "source": "src/lib/bank-parsers/bradesco-pf.ts",

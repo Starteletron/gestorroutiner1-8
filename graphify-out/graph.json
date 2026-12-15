@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-15T22:21:56.990736+00:00",
+  "generated_at": "2026-12-15T22:25:21.552704+00:00",
   "files": [
     {
       "path": "tsconfig.node.json",
@@ -47,7 +47,7 @@
     },
     {
       "path": "roadmap.md",
-      "bytes": 11425
+      "bytes": 11524
     },
     {
       "path": "index.html",
@@ -3647,7 +3647,7 @@
     },
     {
       "path": "src/lib/payroll-rules.ts",
-      "bytes": 2692
+      "bytes": 2701
     },
     {
       "path": "src/lib/viabilidade-engine.ts",
@@ -4907,7 +4907,7 @@
     },
     {
       "path": "src/components/app/dp/PayrollTab.tsx",
-      "bytes": 24820
+      "bytes": 24874
     },
     {
       "path": "src/components/app/dp/PayrollCalcDialog.tsx",
@@ -5747,7 +5747,7 @@
     },
     {
       "path": "src/lib/__tests__/payroll-rules.test.ts",
-      "bytes": 2755
+      "bytes": 3066
     },
     {
       "path": "src/lib/__tests__/lavajato-rules.test.ts",
@@ -5923,7 +5923,7 @@
     },
     {
       "path": "src/pages/cliente/ClienteFuncionarioDetalhe.tsx",
-      "bytes": 37370
+      "bytes": 37462
     },
     {
       "path": "src/pages/cliente/ClienteDeclaracoes.tsx",

@@ -15,3 +15,4 @@ Persist every split Lava-Jato payment as an immutable snapshot on its order and 
 
 - Salary payment details live in PayrollPaymentSheet; register payments through record_payroll_payment with a retry-stable operation ID, and derive paid/balance from linked financial transactions to preserve existing payment history.
 - PayrollEmployeeActivity shows completed wash details for the sheet's competence period; payroll-activity helpers identify actual employees and use stored commissions, so others' work is not attributed to the selected employee.
+- Salary sheet daily filters apply to payment history and washing completion dates (Brasília, inclusive); payment balances always use all linked paid transactions, so filtering cannot reopen paid debt.

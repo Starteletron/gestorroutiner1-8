@@ -16,6 +16,7 @@ import { cn } from '@/lib/utils';
 import { salaryPaymentSummary, salaryPaymentError } from '@/lib/payroll-payments';
 import { resolveStorageUrl } from '@/lib/storage-urls';
 import { PayrollEmployeeActivity } from './PayrollEmployeeActivity';
+import { inDailyRange, validDailyRange } from '@/lib/payroll-activity';
 
 const currency = (value: number) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value);
 const dayLabel = (value: string | null) => value ? value.split('-').reverse().join('/') : 'Data não informada';
@@ -31,6 +32,9 @@ export function PayrollPaymentSheet({ companyId, employee, month, dirty, onClose
   const [params, setParams] = useSearchParams();
   const start = params.get('salarios_inicio') || month;
   const end = params.get('salarios_fim') || month;
+  const dayStart = params.get('salarios_dia_inicio') || '';
+  const dayEnd = params.get('salarios_dia_fim') || '';
+  const daysValid = validDailyRange(dayStart, dayEnd);
   const valid = /^\d{4}-(0[1-9]|1[0-2])$/.test(start) && /^\d{4}-(0[1-9]|1[0-2])$/.test(end) && start <= end;
   const filter = (key: string, value: string) => setParams(prev => { const next = new URLSearchParams(prev); next.set(key, value); return next; });
   const client = useQueryClient();
@@ -64,6 +68,7 @@ export function PayrollPaymentSheet({ companyId, employee, month, dirty, onClose
     },
   });
   const { entries = [], payments = [] } = query.data || {};
+  const visiblePayments = daysValid ? payments.filter(p => inDailyRange(p.data_pagamento, dayStart, dayEnd)) : [];
   const selected = entries.find(e => e.id === entryId);
   const balance = selected ? salaryPaymentSummary(selected.id, selected.total, payments).balance : 0;
   const payment = useMutation({
@@ -102,7 +107,14 @@ export function PayrollPaymentSheet({ companyId, employee, month, dirty, onClose
           <div><Label htmlFor={`${uid}-start`}>Competência inicial</Label><Input id={`${uid}-start`} type="month" value={start} onChange={e => filter('salarios_inicio', e.target.value)} className={theme.selectClass} /></div>
           <div><Label htmlFor={`${uid}-end`}>Competência final</Label><Input id={`${uid}-end`} type="month" value={end} onChange={e => filter('salarios_fim', e.target.value)} className={theme.selectClass} /></div>
         </div>
-        <p className={cn('text-xs', theme.textSecondary)}>O período seleciona os meses da folha. O histórico inclui todos os pagamentos desses meses, mesmo pagos em outra data.</p>
+        <p className={cn('text-xs', theme.textSecondary)}>As competências selecionam os meses da folha. Já pago e saldo consideram todos os pagamentos dessas folhas, para não ocultar valores já quitados.</p>
+        <div className="grid grid-cols-2 gap-3">
+          <div><Label htmlFor={`${uid}-day-start`}>Data inicial</Label><Input id={`${uid}-day-start`} type="date" value={dayStart} onChange={e => filter('salarios_dia_inicio', e.target.value)} className={theme.selectClass} /></div>
+          <div><Label htmlFor={`${uid}-day-end`}>Data final</Label><Input id={`${uid}-day-end`} type="date" value={dayEnd} onChange={e => filter('salarios_dia_fim', e.target.value)} className={theme.selectClass} /></div>
+        </div>
+        <p className={cn('text-xs', theme.textSecondary)}>As datas filtram o histórico pela data do pagamento e as lavagens pela conclusão em Brasília, incluindo o dia inicial e final. Para consultar um único dia, use a mesma data nos dois campos. Sem datas, aparecem todos os registros das competências escolhidas.</p>
+        {(dayStart || dayEnd) && <Button variant="ghost" size="sm" onClick={() => setParams(prev => { const next = new URLSearchParams(prev); next.delete('salarios_dia_inicio'); next.delete('salarios_dia_fim'); return next; })}>Limpar filtro de dias</Button>}
+        {!daysValid && <p role="alert" className="text-destructive">Informe datas válidas, com a data inicial anterior ou igual à final.</p>}
         {!valid ? <p role="alert" className="text-destructive">Informe um período válido, com o início anterior ou igual ao fim.</p> : query.isPending ? <p role="status" className="flex gap-2"><Loader2 className="h-4 w-4 animate-spin" />Carregando pagamentos...</p> : query.isError ? <div role="alert"><p>Não foi possível carregar os pagamentos.</p><Button variant="outline" onClick={() => query.refetch()}>Tentar novamente</Button></div> : <>
           <div className="grid grid-cols-3 gap-2">{[['Total da folha', totals.total], ['Já pago', totals.paid], ['Saldo a pagar', totals.balance]].map(([label, value]) => <div key={label} className={cn('p-3 rounded-lg border', theme.border, theme.cardBg)}><p className={cn('text-xs', theme.textSecondary)}>{label}</p><p className="font-semibold text-sm mt-1" data-testid={`salary-${label}`}>{currency(Number(value))}</p></div>)}</div>
           {dirty && <p className={cn('text-sm', theme.warningText)}>Há alterações não salvas. Salve a folha antes de registrar pagamentos; os valores aqui são os já salvos.</p>}
@@ -123,10 +135,11 @@ export function PayrollPaymentSheet({ companyId, employee, month, dirty, onClose
             <div className="flex gap-2"><Button type="submit" disabled={payment.isPending || balance <= 0}>{payment.isPending ? 'Registrando...' : 'Confirmar pagamento'}</Button><Button type="button" variant="ghost" disabled={payment.isPending} onClick={() => setEntryId('')}>Cancelar</Button></div>
           </form>}
           <h3 className="font-semibold">Histórico de pagamentos</h3>
-          {!payments.length && <p className={theme.textSecondary}>Nenhum pagamento registrado neste período.</p>}
-          {payments.map(p => <div key={p.id} className={cn('border rounded-lg p-3', theme.border)}><div className="flex justify-between gap-2 text-sm"><span>{dayLabel(p.data_pagamento)}</span><strong>{currency(p.valor)}</strong></div><p className={cn('text-xs mt-1', theme.textSecondary)}>Competência {entries.find(e => e.id === p.payroll_entry_id)?.ano_mes} · {p.forma_pagamento || 'Forma não informada'}</p>{p.observacao && <p className="text-sm mt-2">{p.observacao}</p>}{p.comprovante_url && <Button variant="link" size="sm" onClick={() => viewReceipt(p.comprovante_url)}>Ver comprovante</Button>}</div>)}
+          {daysValid && <p className="text-sm">Pago nas datas filtradas: <strong data-testid="salary-paid-filtered">{currency(visiblePayments.reduce((sum, p) => sum + Number(p.valor), 0))}</strong></p>}
+          {daysValid && !visiblePayments.length && <p className={theme.textSecondary}>Nenhum pagamento registrado neste período.</p>}
+          {visiblePayments.map(p => <div key={p.id} className={cn('border rounded-lg p-3', theme.border)}><div className="flex justify-between gap-2 text-sm"><span>{dayLabel(p.data_pagamento)}</span><strong>{currency(p.valor)}</strong></div><p className={cn('text-xs mt-1', theme.textSecondary)}>Competência {entries.find(e => e.id === p.payroll_entry_id)?.ano_mes} · {p.forma_pagamento || 'Forma não informada'}</p>{p.observacao && <p className="text-sm mt-2">{p.observacao}</p>}{p.comprovante_url && <Button variant="link" size="sm" onClick={() => viewReceipt(p.comprovante_url)}>Ver comprovante</Button>}</div>)}
         </>}
-        {valid && <PayrollEmployeeActivity key={`${employee.id}-${start}-${end}`} companyId={companyId} employeeId={employee.id} start={start} end={end} />}
+        {valid && daysValid && <PayrollEmployeeActivity key={`${employee.id}-${start}-${end}`} companyId={companyId} employeeId={employee.id} start={start} end={end} dayStart={dayStart} dayEnd={dayEnd} />}
       </div>
     </SheetContent>
   </Sheet>;

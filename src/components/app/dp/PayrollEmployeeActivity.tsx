@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { LavaJatoOrder, formatOrderNumber, LAVAJATO_STATUS, useLavaJatoOrderEvents, useLavaJatoDrivers, elapsedSeconds, formatDuration } from '@/hooks/useLavaJato';
 import { useLavaJatoContractNames } from '@/hooks/useLavaJatoContracts';
-import { employeeOrderItems, employeeParticipated, employeeOrderCommission } from '@/lib/payroll-activity';
+import { employeeOrderItems, employeeParticipated, employeeOrderCommission, inDailyRange } from '@/lib/payroll-activity';
 import { STAGE_LABEL } from '@/lib/lavajato-rules';
 import { useClientThemeClasses } from '@/hooks/useClientThemeClasses';
 import { Button } from '@/components/ui/button';
@@ -16,7 +16,7 @@ import { toast } from 'sonner';
 const money = (v: unknown) => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 const date = (v?: string | null) => v ? new Date(v).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' }) : 'Não informado';
 
-export function PayrollEmployeeActivity({ companyId, employeeId, start, end }: { companyId: string; employeeId: string; start: string; end: string }) {
+export function PayrollEmployeeActivity({ companyId, employeeId, start, end, dayStart = '', dayEnd = '' }: { companyId: string; employeeId: string; start: string; end: string; dayStart?: string; dayEnd?: string }) {
   const { theme } = useClientThemeClasses();
   const query = useQuery({
     queryKey: ['payroll-employee-activity', companyId, employeeId, start, end],
@@ -36,7 +36,7 @@ export function PayrollEmployeeActivity({ companyId, employeeId, start, end }: {
       return orders;
     },
   });
-  const orders = query.data || [];
+  const orders = (query.data || []).filter(o => inDailyRange(o.fim_at, dayStart, dayEnd));
   return <section className="space-y-3" aria-label="Serviços executados pelo funcionário">
     <h3 className="font-semibold">Serviços e lavagens do funcionário</h3>
     <p className={cn('text-xs', theme.textSecondary)}>Lavagens concluídas no período selecionado, pela data de conclusão em Brasília. Inclui as lavagens dele e os adicionais ou etapas em que ele foi responsável, mesmo sem comissão. Os valores não alteram a folha salva.</p>

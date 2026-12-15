@@ -62,12 +62,11 @@ describe('contas a receber', () => {
   });
 });
 
-describe("groupByContract", () => {
-  it("junta as lavagens por contrato e deixa os títulos sem contrato por último", async () => {
-    const { groupByContract, NO_CONTRACT } = await import("./receivables");
-    const groups = groupByContract([
-      { id: "a", contractId: null }, { id: "b", contractId: "c1" }, { id: "c", contractId: "c1" }, { id: "d", contractId: "c2" },
-    ]);
-    expect(groups.map((g) => [g.key, g.rows.length])).toEqual([["c1", 2], ["c2", 1], [NO_CONTRACT, 1]]);
+describe("receivableGroupKey", () => {
+  it("junta as lavagens de clientes diferentes no mesmo contrato e separa quem não tem contrato", async () => {
+    const { receivableGroupKey } = await import("./receivables");
+    expect(receivableGroupKey({ contractId: "c1", cliente: "Geovane" })).toBe(receivableGroupKey({ contractId: "c1", cliente: "Pedro" }));
+    expect(receivableGroupKey({ contractId: null, cliente: "Geovane" })).not.toBe(receivableGroupKey({ contractId: null, cliente: "Pedro" }));
+    expect(receivableGroupKey({ contractId: null, cliente: "Geovane" })).not.toBe(receivableGroupKey({ contractId: "c1", cliente: "Geovane" }));
   });
 });

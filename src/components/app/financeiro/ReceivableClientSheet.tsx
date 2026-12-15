@@ -1,14 +1,14 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { format } from "date-fns";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { ArrowLeft, ChevronDown, ChevronRight, FileSignature, HandCoins, Paperclip, Undo2 } from "lucide-react";
+import { ChevronDown, ChevronRight, FileSignature, HandCoins, Paperclip, Undo2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { SaleReceivable } from "@/hooks/useSaleReceivables";
 import type { ManualReceivable, ReceivedReceipt } from "@/hooks/useManualReceivables";
 import { resolvePaymentLabel } from "@/lib/payment-methods";
-import { groupByContract, isOverdue, NO_CONTRACT, receivableTotals, type ReceivableKind, type ReceivableRow } from "@/lib/receivables";
+import { isOverdue, receivableTotals, type ReceivableKind, type ReceivableRow } from "@/lib/receivables";
 
 /** Título da lista: venda a prazo, título lançado no financeiro ou nota de expedição. */
 export interface Note extends ReceivableRow {
@@ -132,8 +132,11 @@ const NoteDetails = ({ n }: { n: Note }) => {
 };
 
 interface Props {
-  cliente: string;
-  /** Títulos em aberto do cliente, já com os filtros da tela. */
+  /** Nome do contrato ou do cliente clicado na lista. */
+  titulo: string;
+  /** Número do contrato, quando a linha clicada é um contrato. */
+  contractNumber?: string | null;
+  /** Títulos em aberto do contrato ou do cliente, já com os filtros da tela. */
   notas: Note[];
   /** Recebimentos do cliente no período mostrado na tela. */
   receipts: ReceivedReceipt[];
@@ -144,20 +147,10 @@ interface Props {
   onEstornar: (receipt: ReceivedReceipt) => void;
 }
 
-/** Aba lateral do cliente: cliente de contrato vê primeiro o contrato e, dentro dele, as lavagens para dar baixa. */
-const ReceivableClientSheet = ({ cliente, notas, receipts, receiptLabel, today, onClose, onBaixar, onEstornar }: Props) => {
+/** Aba lateral: ao clicar num contrato, lista as lavagens dele para dar baixa; num cliente sem contrato, os movimentos dele. */
+const ReceivableClientSheet = ({ titulo, contractNumber = null, notas: shownNotes, receipts: shownReceipts, receiptLabel, today, onClose, onBaixar, onEstornar }: Props) => {
   const [open, setOpen] = useState<Set<string>>(new Set());
-  const [contract, setContract] = useState<{ key: string; label: string } | null>(null);
-
-  const groups = useMemo(() => groupByContract(notas).map((g) => {
-    const c = g.rows[0]?.sale?.contract || g.rows[0]?.title?.contract;
-    return { ...g, number: c?.contract_number || "", name: c?.title || "" };
-  }), [notas]);
-  const byContract = groups.some((g) => g.key !== NO_CONTRACT);
-  const level = byContract && !contract ? "contratos" : "titulos";
-
-  const shownNotes = contract ? notas.filter((n) => (n.contractId || NO_CONTRACT) === contract.key) : notas;
-  const shownReceipts = contract ? receipts.filter((r) => (r.contractId || NO_CONTRACT) === contract.key) : receipts;
+  const isContract = !!contractNumber;
   const toggle = (id: string) => setOpen((prev) => {
     const next = new Set(prev);
     next.has(id) ? next.delete(id) : next.add(id);
@@ -168,53 +161,18 @@ const ReceivableClientSheet = ({ cliente, notas, receipts, receiptLabel, today, 
     <Sheet open onOpenChange={(o) => !o && onClose()}>
       <SheetContent className="w-full sm:max-w-xl overflow-y-auto">
         <SheetHeader className="pr-6 text-left">
-          <SheetTitle className="flex items-center gap-2"><HandCoins className="h-5 w-5" />{cliente}</SheetTitle>
+          <SheetTitle className="flex items-center gap-2">{isContract ? <FileSignature className="h-5 w-5" /> : <HandCoins className="h-5 w-5" />}{titulo}</SheetTitle>
           <SheetDescription>
-            {level === "contratos" ? "Cliente de contrato: escolha o contrato para ver as lavagens e dar baixa." : contract ? contract.label : "Movimentos do cliente em contas a receber"}
+            {isContract ? `Contrato ${contractNumber} · lavagens efetuadas e baixas` : "Movimentos do cliente em contas a receber"}
           </SheetDescription>
         </SheetHeader>
 
         <div className="mt-4 space-y-4">
-          {contract && (
-            <Button variant="ghost" size="sm" className="h-8 -ml-2" onClick={() => setContract(null)}>
-              <ArrowLeft className="h-4 w-4 mr-1" /> Voltar aos contratos
-            </Button>
-          )}
-
           <Totals notas={shownNotes} today={today} testId="cliente-resumo" />
 
-          {level === "contratos" ? (
-            <ul className="space-y-2" aria-label="Contratos do cliente">
-              {groups.map((g) => {
-                const t = receivableTotals(g.rows, today);
-                const label = g.key === NO_CONTRACT ? "Títulos sem contrato" : `${g.number} · ${g.name}`;
-                return (
-                  <li key={g.key}>
-                    <button
-                      type="button"
-                      aria-label={`Abrir ${label}`}
-                      onClick={() => setContract({ key: g.key, label })}
-                      className="w-full rounded-lg border border-border p-3 text-left hover:bg-muted/40 flex items-center gap-3"
-                    >
-                      <FileSignature className="h-5 w-5 shrink-0 text-muted-foreground" />
-                      <span className="min-w-0 flex-1">
-                        <span className="block font-medium text-sm truncate">{label}</span>
-                        <span className="block text-xs text-muted-foreground">
-                          {g.rows.length} {g.rows.length === 1 ? "lançamento" : "lançamentos"} em aberto
-                          {t.vencido > 0 && <span className="text-destructive"> · {brl(t.vencido)} vencido</span>}
-                        </span>
-                      </span>
-                      <span className="text-sm font-semibold text-amber-500 shrink-0">{brl(t.saldo)}</span>
-                      <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          ) : (
-            <>
+          <>
               <section aria-label="Títulos em aberto" className="space-y-2">
-                <h3 className="text-sm font-medium">{contract && contract.key !== NO_CONTRACT ? "Lavagens e serviços em aberto" : "Em aberto"} ({shownNotes.length})</h3>
+                <h3 className="text-sm font-medium">{isContract ? "Lavagens efetuadas em aberto" : "Em aberto"} ({shownNotes.length})</h3>
                 {shownNotes.length === 0 && <p className="text-xs text-muted-foreground">Nenhum título em aberto com os filtros atuais.</p>}
                 <ul className="space-y-2">
                   {shownNotes.map((n) => {
@@ -232,8 +190,9 @@ const ReceivableClientSheet = ({ cliente, notas, receipts, receiptLabel, today, 
                           <div className="min-w-0 flex-1 space-y-1">
                             <p className="font-medium text-sm break-words">{n.label}</p>
                             <div className="flex flex-wrap items-center gap-1.5">
+                              {isContract && <Badge variant="secondary" className="text-[10px]">{n.cliente}</Badge>}
                               {n.sale?.order_placa && <Badge variant="outline" className="text-[10px] font-mono">{n.sale.order_placa}</Badge>}
-                              {c && !contract && <Badge variant="secondary" className="text-[10px] gap-1"><FileSignature className="h-3 w-3" /> {c.contract_number}</Badge>}
+                              {c && !isContract && <Badge variant="secondary" className="text-[10px] gap-1"><FileSignature className="h-3 w-3" /> {c.contract_number}</Badge>}
                               {n.due && (
                                 <Badge variant="outline" className={cn("text-[10px]", overdue ? "text-destructive border-destructive/40" : "text-muted-foreground")}>
                                   venc. {brDate(n.due)}{overdue ? " — atrasado" : ""}
@@ -276,7 +235,7 @@ const ReceivableClientSheet = ({ cliente, notas, receipts, receiptLabel, today, 
                   {shownReceipts.map((r) => (
                     <li key={`${r.kind}-${r.id}`} className="rounded-lg border border-border p-3 text-xs flex items-center gap-2">
                       <div className="min-w-0 flex-1">
-                        <p className="font-medium break-words">{r.descricao}</p>
+                        <p className="font-medium break-words">{r.descricao}{isContract ? ` · ${r.cliente}` : ""}</p>
                         <p className="text-muted-foreground">{brDate(r.data)}{r.forma ? ` · ${resolvePaymentLabel(r.forma)}` : ""}</p>
                       </div>
                       <span className="font-medium text-emerald-500 shrink-0">{brl(r.valor)}</span>
@@ -287,8 +246,7 @@ const ReceivableClientSheet = ({ cliente, notas, receipts, receiptLabel, today, 
                   ))}
                 </ul>
               </section>
-            </>
-          )}
+          </>
         </div>
       </SheetContent>
     </Sheet>

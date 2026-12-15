@@ -18,7 +18,7 @@ import { SaleReceivable, useSaleReceivables } from "@/hooks/useSaleReceivables";
 import { ManualReceivable, ReceivedReceipt, useManualReceivables, useReceivedReceipts, useReverseReceipt } from "@/hooks/useManualReceivables";
 import { resolvePaymentLabel } from "@/lib/payment-methods";
 import {
-  filterBySituation, filterReceivableScope, isOverdue, plainText, receivablePeriodError, receivableTotals,
+  filterBySituation, filterReceivableScope, isOverdue, plainText, receivableGroupKey, receivablePeriodError, receivableTotals,
   type ReceivableKind, type ReceivableRow, type ReceivableSituation,
 } from "@/lib/receivables";
 import ReceivablePaymentDialog from "./ReceivablePaymentDialog";
@@ -57,7 +57,7 @@ interface Props {
 const ContasAReceberTab = ({ companyId }: Props) => {
   const [params, setParams] = useSearchParams();
   // Cliente aberto na aba lateral; fica em estado local porque a tela é montada duas vezes na área do cliente.
-  const [openClient, setOpenClient] = useState<string | null>(null);
+  const [openClient, setOpenClient] = useState<{ key: string; cliente: string; contractId: string | null; contractNumber: string | null } | null>(null);
   const [baixando, setBaixando] = useState<Note | null>(null);
   const [estornando, setEstornando] = useState<ReceivedReceipt | null>(null);
   const reverse = useReverseReceipt();
@@ -192,10 +192,18 @@ const ContasAReceberTab = ({ companyId }: Props) => {
   const visible = useMemo(() => filterBySituation(scoped, situacao, today), [scoped, situacao, today]);
 
   const grouped = useMemo(() => {
-    const map: Record<string, { cliente: string; total: number; pago: number; saldo: number; vencido: number; notas: Note[] }> = {};
+    // Títulos de contrato aparecem pelo nome do contrato; os demais, pelo cliente.
+    const map: Record<string, { key: string; cliente: string; contractId: string | null; contractNumber: string | null; total: number; pago: number; saldo: number; vencido: number; notas: Note[] }> = {};
     visible.forEach((n) => {
-      const key = n.cliente || "Sem cliente identificado";
-      if (!map[key]) map[key] = { cliente: key, total: 0, pago: 0, saldo: 0, vencido: 0, notas: [] };
+      const key = receivableGroupKey(n);
+      const c = n.contractId ? n.sale?.contract || n.title?.contract : null;
+      if (!map[key]) {
+        map[key] = {
+          key, cliente: n.contractId ? c?.title || "Contrato" : n.cliente || "Sem cliente identificado",
+          contractId: n.contractId, contractNumber: n.contractId ? c?.contract_number || "s/nº" : null,
+          total: 0, pago: 0, saldo: 0, vencido: 0, notas: [],
+        };
+      }
       map[key].total += n.total;
       map[key].pago += n.pago;
       map[key].saldo += n.saldo;
@@ -222,7 +230,7 @@ const ContasAReceberTab = ({ companyId }: Props) => {
         ...grouped.flatMap((g) => g.notas.map((n) => {
           const c = n.sale?.contract || n.title?.contract;
           return [
-            g.cliente,
+            n.cliente,
             n.sale?.customer_document || n.title?.customer_document || "",
             n.sale?.customer_phone || n.sale?.customer_email || n.title?.customer_phone || "",
             n.sale?.company_name || "",
@@ -382,7 +390,7 @@ const ContasAReceberTab = ({ companyId }: Props) => {
             <TableHeader>
               <TableRow>
                 <TableHead className="w-8"></TableHead>
-                <TableHead>Cliente</TableHead>
+                <TableHead>Contrato / Cliente</TableHead>
                 <TableHead className="text-center">Títulos</TableHead>
                 <TableHead className="text-right">Total</TableHead>
                 <TableHead className="text-right">Recebido</TableHead>
@@ -401,7 +409,7 @@ const ContasAReceberTab = ({ companyId }: Props) => {
               )}
               {grouped.map((g) => {
                 return (
-                    <TableRow key={g.cliente} className="cursor-pointer hover:bg-muted/40" onClick={() => setOpenClient(g.cliente)}>
+                    <TableRow key={g.key} className="cursor-pointer hover:bg-muted/40" onClick={() => setOpenClient({ key: g.key, cliente: g.cliente, contractId: g.contractId, contractNumber: g.contractNumber })}>
                       <TableCell>
                         <button type="button" aria-label={`Abrir movimentos de ${g.cliente}`} className="flex items-center">
                           <ChevronRight className="h-4 w-4" />
@@ -409,6 +417,7 @@ const ContasAReceberTab = ({ companyId }: Props) => {
                       </TableCell>
                       <TableCell className="font-medium">
                         {g.cliente}
+                        {g.contractNumber && <Badge variant="secondary" className="ml-2 text-[10px]">Contrato {g.contractNumber}</Badge>}
                         {g.vencido > 0 && (
                           <Badge variant="outline" className="ml-2 text-[10px] text-destructive border-destructive/40">
                             {formatPrice(g.vencido)} vencido
@@ -431,10 +440,11 @@ const ContasAReceberTab = ({ companyId }: Props) => {
 
       {openClient && (
         <ReceivableClientSheet
-          key={openClient}
-          cliente={openClient}
-          notas={grouped.find((g) => g.cliente === openClient)?.notas || []}
-          receipts={shownReceipts.filter((r) => r.cliente === openClient)}
+          key={openClient.key}
+          titulo={openClient.cliente}
+          contractNumber={openClient.contractNumber}
+          notas={grouped.find((g) => g.key === openClient.key)?.notas || []}
+          receipts={shownReceipts.filter((r) => (openClient.contractId ? r.contractId === openClient.contractId : !r.contractId && r.cliente === openClient.cliente))}
           receiptLabel={receiptRange ? (de || ate ? `de ${receiptRange.label}` : receiptRange.label) : ""}
           today={today}
           onClose={() => setOpenClient(null)}

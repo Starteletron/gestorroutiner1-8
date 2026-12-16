@@ -31,3 +31,5 @@ Persist every split Lava-Jato payment as an immutable snapshot on its order and 
 - Screens with their own mobile header are listed in ClientLayout's hidden-header condition; the bottom navigation's fourth slot is contextual (Despesas, Impostos, Armazém) and Notas Fiscais takes the centre slot, to avoid duplicated headers.
 
 - Show the expected payment selector before service/addon selection in the operator app and first in the PDV opening card; focus it on missing-payment validation so required input is never hidden below other fields.
+- The image that identifies a Lava-Jato wash comes from washKind in src/lib/lavajato-vehicle-types.ts, rendered by LavaJatoVehicleImage: an order with neither plate nor vehicle is a non-vehicle item (rug etc.), otherwise the registered vehicle type; no extra column is needed, so existing orders are identified too.
+- The Lava-Jato operator app owns the document dark class while mounted (it re-applies it against ClientThemeProvider), so its own light/dark choice is not overridden by the client-area theme.

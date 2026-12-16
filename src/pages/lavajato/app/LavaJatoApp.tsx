@@ -9,7 +9,7 @@ import { useParams, useNavigate, useLocation } from "react-router-dom";
 import {
   Loader2, Camera, Droplets, ListChecks, LogIn, ArrowLeft, Check, Play, Pause, Square,
   CheckCheck, Search, Plus, CreditCard, Clock, User, Phone, Sparkles, Timer, Paperclip, XCircle, Sun, Moon, Building2,
-  ChevronDown, Pencil, RefreshCw, ChevronsUpDown,
+  ChevronDown, Pencil, RefreshCw, ChevronsUpDown, Home, PlusCircle, ClipboardList, Users, CheckCircle2, Wrench, Car, ChevronRight,
 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -35,6 +35,9 @@ import LavaJatoPaymentForm from "@/components/lavajato/LavaJatoPaymentForm";
 import LavaJatoOrderAddonsDialog from "@/components/lavajato/LavaJatoOrderAddonsDialog";
 import { useClient } from "@/contexts/ClientContext";
 import { z } from "zod";
+import LavaJatoVehicleImage from "@/components/lavajato/LavaJatoVehicleImage";
+import { VEHICLE_TYPES, ITEM_LABEL, vehicleTypeKey, washKind, washKindLabel } from "@/lib/lavajato-vehicle-types";
+import headerImage from "@/assets/lavajato/header.webp.asset.json";
 
 const brl = (v: number) => Number(v || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
@@ -95,7 +98,7 @@ function ServiceCombobox({ services, value, onChange, triggerClassName, showPric
 }
 
 
-type Step = "placa" | "identificacao" | "servicos" | "fila";
+type Step = "placa" | "novo" | "item" | "identificacao" | "servicos" | "fila";
 
 const onlyDigits = (value: string) => value.replace(/\D/g, "");
 const isValidCpf = (value: string) => {
@@ -197,18 +200,24 @@ export default function LavaJatoApp() {
   const { user, loading: authLoading } = useAuth() as any;
   const { data: app, isLoading, isError } = useLavaJatoAppBySlug(slug);
   const [theme, setTheme] = useState<"light" | "dark">(() => {
-    if (typeof window === "undefined") return "dark";
-    return localStorage.getItem("lavajato-theme") === "light" ? "light" : "dark";
+    if (typeof window === "undefined") return "light";
+    return localStorage.getItem("lavajato-theme-v2") === "dark" ? "dark" : "light";
   });
   const isDark = theme === "dark";
 
   useEffect(() => {
-    localStorage.setItem("lavajato-theme", theme);
+    localStorage.setItem("lavajato-theme-v2", theme);
+    // O app tem tema próprio: mantém a classe do documento mesmo que o tema da área do cliente a altere.
     const root = document.documentElement;
-    const hadDarkTheme = root.classList.contains("dark");
-    root.classList.toggle("dark", isDark);
+    const apply = () => {
+      if (root.classList.contains("dark") !== isDark) root.classList.toggle("dark", isDark);
+    };
+    apply();
+    const observer = new MutationObserver(apply);
+    observer.observe(root, { attributes: true, attributeFilter: ["class"] });
     return () => {
-      root.classList.toggle("dark", hadDarkTheme);
+      observer.disconnect();
+      root.classList.toggle("dark", (localStorage.getItem("client-theme") || "dark") === "dark");
     };
   }, [isDark, theme]);
 
@@ -305,6 +314,8 @@ function OperatorApp({ companyId, appNome, isDark, onToggleTheme }: { companyId:
   const [vehicle, setVehicle] = useState<any>(null);
   const [customer, setCustomer] = useState<any>(null);
   const [contract, setContract] = useState<ContractForOrder | null>(null);
+  const [presetTipo, setPresetTipo] = useState("");
+  const [itemNote, setItemNote] = useState("");
 
   const { data: vehicles = [], isError: vehiclesError } = useLavaJatoVehicles(companyId);
   const { data: customers = [] } = useLavaJatoCustomers(companyId);
@@ -328,44 +339,65 @@ function OperatorApp({ companyId, appNome, isDark, onToggleTheme }: { companyId:
     (o) => o.status === "finalizada" && String(o.entrada_at || "").slice(0, 10) === hoje,
   ).length;
 
-  const stepIndex = step === "placa" ? 0 : step === "identificacao" ? 1 : step === "servicos" ? 2 : -1;
+  const stepIndex = step === "placa" || step === "item" ? 0 : step === "identificacao" ? 1 : step === "servicos" ? 2 : -1;
+  const itemFlow = step === "item" || (stepIndex > 0 && !placa);
+  const reset = () => {
+    setContract(null);
+    setPlaca("");
+    setVehicle(null);
+    setCustomer(null);
+    setPresetTipo("");
+    setItemNote("");
+  };
+  const startItem = () => {
+    reset();
+    setStep("item");
+  };
   const openClientArea = () => {
     const company = companies.find((item) => item.id === companyId);
     if (company) setSelectedCompany(company);
     navigate("/cliente");
   };
+  const headerButton = "h-10 w-10 shrink-0 rounded-full text-inherit hover:bg-primary-foreground/10 hover:text-inherit";
 
   return (
-    <div className="lavajato-app-theme min-h-screen bg-background pb-24 text-foreground">
-      <header className="lavajato-header sticky top-0 z-20">
-        <div className="flex items-center gap-4 px-6 pb-5 pt-6">
-          <div className="lavajato-brand-mark flex h-12 w-12 shrink-0 items-center justify-center rounded-full">
-            <Droplets className="h-7 w-7" />
+    <div className="lavajato-app-theme min-h-screen bg-background pb-28 text-foreground">
+      <header className="lavajato-hero" style={{ backgroundImage: `url(${headerImage.url})` }}>
+        <div className="relative px-4 pb-12 pt-6">
+          <div className="flex items-center gap-3">
+            <div className="lavajato-brand-mark flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl">
+              <Droplets className="h-7 w-7" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-2xl font-extrabold leading-tight">{appNome}</p>
+              <p className="text-sm opacity-80">Lavagem Automotiva</p>
+            </div>
+            <Button variant="ghost" size="icon" className={headerButton} onClick={onToggleTheme} aria-label={isDark ? "Usar tema claro" : "Usar tema escuro"}>
+              {isDark ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
+            </Button>
+            <Button variant="ghost" size="icon" className={headerButton} onClick={() => window.location.reload()} aria-label="Atualizar fila" title="Atualizar fila">
+              <RefreshCw className="h-5 w-5" />
+            </Button>
           </div>
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-xl font-bold leading-tight">{appNome}</p>
-            <p className="mt-0.5 text-sm opacity-70">Painel do operador</p>
+          <div className="mt-5 grid grid-cols-3 gap-2">
+            <Stat label="Na fila" value={abertas.length} icon={Users} />
+            <Stat label="Em lavagem" value={emLavagem} icon={Droplets} />
+            <Stat label="Hoje" value={finalizadasHoje} icon={CheckCircle2} done />
           </div>
-          <Button variant="ghost" size="icon" className="h-11 w-11 text-inherit hover:bg-primary-foreground/10 hover:text-inherit" onClick={() => window.location.reload()} aria-label="Atualizar fila" title="Atualizar fila">
-            <RefreshCw className="h-6 w-6" />
-          </Button>
-        </div>
-        <div className="grid grid-cols-3 bg-card text-card-foreground">
-          <Stat label="Na fila" value={abertas.length} tone="sky" />
-          <Stat label="Em lavagem" value={emLavagem} tone="blue" />
-          <Stat label="Hoje" value={finalizadasHoje} tone="emerald" />
         </div>
       </header>
 
-      <main className="relative space-y-4">
-        <div className={cn("space-y-4", step === "fila" ? "" : "p-4")}>
-        {stepIndex >= 0 && <Steps index={stepIndex} />}
+      <main className="lavajato-sheet">
+        <div className={cn("space-y-4", step === "fila" ? "pt-5" : "p-4")}>
+        {stepIndex >= 0 && <Steps index={stepIndex} item={itemFlow} />}
 
         <div key={step} className="animate-fade-in space-y-4">
           {step === "placa" && (
             <PlacaScreen
               vehicles={vehicles}
               customers={customers}
+              presetTipo={presetTipo}
+              onItem={startItem}
               onFound={(p: string, v: any) => {
                 setPlaca(p);
                 setVehicle(v);
@@ -380,6 +412,30 @@ function OperatorApp({ companyId, appNome, isDark, onToggleTheme }: { companyId:
               }}
             />
           )}
+          {step === "novo" && (
+            <NovoScreen
+              onVehicle={(tipo: string) => {
+                reset();
+                setPresetTipo(tipo);
+                setStep("placa");
+              }}
+              onItem={startItem}
+            />
+          )}
+          {step === "item" && (
+            <ItemScreen
+              companyId={companyId}
+              customers={customers}
+              onBack={() => setStep("placa")}
+              onReady={(c: any, note: string) => {
+                setCustomer(c);
+                setVehicle(null);
+                setPlaca("");
+                setItemNote(note);
+                setStep("identificacao");
+              }}
+            />
+          )}
           {step === "identificacao" && (
             <IdentificacaoScreen
               companyId={companyId}
@@ -388,7 +444,8 @@ function OperatorApp({ companyId, appNome, isDark, onToggleTheme }: { companyId:
               customer={customer}
               customers={customers}
               orders={orders}
-              onBack={() => setStep("placa")}
+              presetTipo={presetTipo}
+              onBack={() => setStep(placa || vehicle ? "placa" : "item")}
               onReady={(v: any, c: ContractForOrder | null = null) => {
                 setVehicle(v);
                 setContract(c);
@@ -403,52 +460,61 @@ function OperatorApp({ companyId, appNome, isDark, onToggleTheme }: { companyId:
               vehicle={vehicle}
               customer={customer}
               contract={contract}
+              initialObs={itemNote}
               onBack={() => setStep("identificacao")}
               onCreated={() => {
-                setContract(null);
-                setPlaca("");
-                setVehicle(null);
-                setCustomer(null);
+                reset();
                 setStep("fila");
               }}
             />
           )}
-          {step === "fila" && <FilaScreen companyId={companyId} orders={orders} isDark={isDark} />}
+          {step === "fila" && <FilaScreen companyId={companyId} orders={orders} vehicles={vehicles} isDark={isDark} />}
         </div>
         </div>
       </main>
 
-      <nav className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-3 border-t border-border bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur">
-        <TabButton active={step !== "fila"} onClick={() => setStep("placa")} icon={Camera} label="Nova lavagem" />
-        <TabButton active={step === "fila"} onClick={() => setStep("fila")} icon={ListChecks} label="Fila" badge={abertas.length} />
-        <TabButton active={false} onClick={openClientArea} icon={Building2} label="Área do cliente" />
+      <nav className="lavajato-nav fixed inset-x-0 bottom-0 z-20 grid grid-cols-4 gap-1 px-2 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+        <TabButton active={step === "placa"} onClick={() => { reset(); setStep("placa"); }} icon={Home} label="Início" />
+        <TabButton active={["novo", "item", "identificacao", "servicos"].includes(step)} onClick={() => { reset(); setStep("novo"); }} icon={PlusCircle} label="Nova lavagem" />
+        <TabButton active={step === "fila"} onClick={() => setStep("fila")} icon={ClipboardList} label="Lavagens" badge={abertas.length} />
+        <TabButton active={false} onClick={openClientArea} icon={Users} label="Área do cliente" />
       </nav>
     </div>
   );
 }
 
-function Stat({ label, value, tone }: { label: string; value: number; tone: "sky" | "blue" | "emerald" }) {
-  const tones = {
-    sky: "text-primary",
-    blue: "text-primary",
-    emerald: "text-success",
-  } as const;
+function Stat({ label, value, icon: Icon, done }: { label: string; value: number; icon: any; done?: boolean }) {
   return (
-    <div className={cn("relative px-6 py-5 text-left after:absolute after:right-0 after:top-1/4 after:h-1/2 after:w-px after:bg-border last:after:hidden", tones[tone])}>
-      <p className="text-2xl font-bold leading-none">{value}</p>
-      <p className="mt-2 text-xs font-medium uppercase text-muted-foreground">{label}</p>
+    <div className={cn("lavajato-stat-card flex items-center gap-2 rounded-2xl px-2.5 py-3", done && "lavajato-stat-done")}>
+      <span className="lavajato-stat-icon flex h-9 w-9 shrink-0 items-center justify-center rounded-full">
+        <Icon className="h-5 w-5" />
+      </span>
+      <span className="min-w-0">
+        <span className="block text-2xl font-bold leading-none">{value}</span>
+        <span className="mt-1 block text-xs leading-tight opacity-85">{label}</span>
+      </span>
     </div>
   );
 }
 
-function Steps({ index }: { index: number }) {
-  const labels = ["Placa", "Cliente", "Serviços"];
+function Steps({ index, item }: { index: number; item?: boolean }) {
+  const steps = [
+    { label: item ? "Item" : "Placa", icon: item ? Sparkles : Car },
+    { label: "Cliente", icon: User },
+    { label: "Serviços", icon: Wrench },
+  ];
   return (
-    <div className="flex items-start gap-3">
-      {labels.map((l, i) => (
-        <div key={l} className="flex-1 space-y-2">
-          <div className={cn("transition-colors", i === index ? "h-1.5 rounded-full bg-sky-500" : i < index ? "h-1.5 rounded-full bg-sky-500/40" : "h-0.5 rounded-full bg-muted")} />
-          <p className={cn("text-[11px] font-semibold uppercase tracking-wide", i <= index ? "text-sky-700 dark:text-sky-300" : "text-muted-foreground")}>{l}</p>
+    <div className="lavajato-steps grid grid-cols-3 rounded-full p-1">
+      {steps.map(({ label, icon: Icon }, i) => (
+        <div
+          key={label}
+          aria-current={i === index ? "step" : undefined}
+          className={cn(
+            "flex items-center justify-center gap-1.5 rounded-full px-2 py-2.5 text-sm font-semibold transition-colors",
+            i === index ? "lavajato-step-active" : i < index ? "text-primary" : "text-muted-foreground",
+          )}
+        >
+          <Icon className="h-4 w-4 shrink-0" /> {label}
         </div>
       ))}
     </div>
@@ -458,29 +524,189 @@ function Steps({ index }: { index: number }) {
 function TabButton({ active, onClick, icon: Icon, label, badge }: any) {
   return (
     <button
+      type="button"
       onClick={onClick}
+      aria-current={active ? "page" : undefined}
       className={cn(
-        "relative flex flex-col items-center gap-1 py-3 text-xs font-medium transition-colors active:scale-[0.97]",
-        active ? "text-sky-400" : "text-muted-foreground",
+        "flex flex-col items-center gap-1 rounded-2xl px-1 py-2 text-[11px] font-medium leading-tight transition-colors active:scale-[0.97]",
+        active && "lavajato-nav-active font-bold",
       )}
     >
       <span className="relative">
-        <Icon className="h-5 w-5" />
+        <Icon className="h-6 w-6" />
         {badge > 0 && (
-          <span className="absolute -top-1.5 -right-2 min-w-[16px] h-4 px-1 rounded-full bg-sky-500 text-[10px] font-bold text-foreground flex items-center justify-center">
+          <span className="lavajato-nav-badge absolute -right-2.5 -top-1.5 flex h-4 min-w-[16px] items-center justify-center rounded-full px-1 text-[10px] font-bold">
             {badge}
           </span>
         )}
       </span>
       {label}
-      {active && <span className="absolute top-0 h-0.5 w-10 rounded-full bg-sky-400" />}
     </button>
+  );
+}
+
+/* ------------------------- Nova lavagem: o que lavar ------------------------- */
+
+function NovoScreen({ onVehicle, onItem }: { onVehicle: (tipo: string) => void; onItem: () => void }) {
+  const tile = "flex flex-col items-center gap-2 rounded-2xl border border-border bg-card p-3 text-center shadow-sm transition hover:border-primary/40 active:scale-[0.98]";
+  return (
+    <div className="space-y-4">
+      <div>
+        <h2 className="text-xl font-bold text-foreground">O que vai lavar?</h2>
+        <p className="text-sm text-muted-foreground">Escolha o tipo para abrir a lavagem.</p>
+      </div>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+        {VEHICLE_TYPES.map((t) => (
+          <button key={t.key} type="button" className={tile} onClick={() => onVehicle(t.key)}>
+            <LavaJatoVehicleImage kind={t.key} decorative className="h-24 w-full" />
+            <span className="font-semibold text-foreground">{t.label}</span>
+          </button>
+        ))}
+        <button type="button" className={cn(tile, "col-span-2 sm:col-span-3 flex-row text-left")} onClick={onItem}>
+          <LavaJatoVehicleImage kind="item" decorative className="h-20 w-20" />
+          <span className="min-w-0 flex-1">
+            <span className="block font-semibold text-foreground">{ITEM_LABEL}</span>
+            <span className="block text-sm text-muted-foreground">Lavagem sem veículo: tapete, carpete e outros.</span>
+          </span>
+          <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground" />
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/* --------------------- Lavagem sem veículo (tapete etc.) --------------------- */
+
+function ItemScreen({ companyId, customers, onBack, onReady }: any) {
+  const qc = useQueryClient();
+  const [note, setNote] = useState("");
+  const [query, setQuery] = useState("");
+  const [picked, setPicked] = useState<any>(null);
+  const [creating, setCreating] = useState(false);
+  const [nome, setNome] = useState("");
+  const [telefone, setTelefone] = useState("");
+  const [saving, setSaving] = useState(false);
+
+  const norm = (v: string) => (v || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  const results = useMemo(() => {
+    const q = norm(query.trim());
+    if (q.length < 2) return [];
+    const digits = onlyDigits(q);
+    return (customers as any[])
+      .filter((c) => norm(c.nome || "").includes(q) || (!!digits && onlyDigits(c.telefone || "").includes(digits)))
+      .slice(0, 8);
+  }, [customers, query]);
+
+  const create = async () => {
+    if (nome.trim().length < 2) return toast.error("Informe o nome do cliente");
+    const phone = onlyDigits(telefone);
+    if (phone.length < 8) return toast.error("Informe um celular válido");
+    const existing = (customers as any[]).find((c) => onlyDigits(c.telefone || "") === phone);
+    if (existing) {
+      setPicked(existing);
+      setCreating(false);
+      return toast.info(`Já existe o cadastro de ${existing.nome} com este celular.`);
+    }
+    setSaving(true);
+    try {
+      const { data, error } = await (supabase as any)
+        .from("pdv_customers")
+        .insert({ company_id: companyId, nome: nome.trim(), telefone: telefone.trim() })
+        .select("id, nome, telefone, cpf_cnpj, email")
+        .single();
+      if (error) throw error;
+      qc.invalidateQueries({ queryKey: ["lavajato-customers", companyId] });
+      setPicked(data);
+      setCreating(false);
+      toast.success("Cliente cadastrado!");
+    } catch (e: any) {
+      toast.error(e?.message || "Erro ao cadastrar o cliente");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="space-y-4">
+      <Button variant="ghost" size="sm" onClick={onBack} className="text-foreground/80 hover:text-foreground hover:bg-muted/60 -ml-2">
+        <ArrowLeft className="h-4 w-4 mr-1" /> Voltar
+      </Button>
+
+      <Panel className="space-y-4 p-5">
+        <div className="flex items-center gap-3">
+          <LavaJatoVehicleImage kind="item" className="h-16 w-16" />
+          <div className="min-w-0">
+            <h2 className="text-lg font-bold text-foreground">Lavagem sem veículo</h2>
+            <p className="text-sm text-muted-foreground">Tapete, carpete e outros itens, sem placa.</p>
+          </div>
+        </div>
+
+        <div className="space-y-1.5">
+          <Label htmlFor="lj-item-nota" className="text-sm font-semibold text-foreground">O que será lavado?</Label>
+          <Input id="lj-item-nota" value={note} onChange={(e) => setNote(e.target.value)} maxLength={200} placeholder="Ex.: tapete de sala 2x3" className={cn(appInput, "h-12")} />
+        </div>
+
+        {picked ? (
+          <div className="flex items-center gap-3 rounded-xl border border-primary/30 bg-primary/5 px-3 py-3">
+            <div className="min-w-0 flex-1">
+              <p className="text-[11px] font-medium uppercase text-primary">Cliente</p>
+              <p className="truncate font-semibold text-foreground">{picked.nome}</p>
+              {picked.telefone && <p className="text-xs text-muted-foreground">{picked.telefone}</p>}
+            </div>
+            <Button variant="ghost" size="sm" onClick={() => setPicked(null)}>Trocar</Button>
+          </div>
+        ) : creating ? (
+          <div className="space-y-3">
+            <p className="text-sm font-semibold text-foreground">Cliente novo</p>
+            <Field label="Nome do cliente *" value={nome} onChange={setNome} />
+            <Field label="Celular *" value={telefone} onChange={setTelefone} />
+            <div className="grid grid-cols-2 gap-2">
+              <Button variant="outline" className="h-12" onClick={() => setCreating(false)} disabled={saving}>Cancelar</Button>
+              <Button className="h-12" onClick={create} disabled={saving}>
+                {saving ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Check className="h-4 w-4 mr-2" />} Cadastrar
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <div className="space-y-2">
+            <Label htmlFor="lj-item-cliente" className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
+              <User className="h-4 w-4" /> Cliente
+            </Label>
+            <div className="relative">
+              <Input id="lj-item-cliente" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Nome ou telefone do cliente" className={cn(appInput, "h-12 pr-11")} />
+              <Search className="pointer-events-none absolute right-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" />
+            </div>
+            {results.map((c: any) => (
+              <button
+                key={c.id}
+                type="button"
+                onClick={() => setPicked(c)}
+                className="flex w-full flex-col rounded-xl border border-border bg-card px-3 py-2.5 text-left shadow-sm transition hover:border-primary/40 active:bg-muted"
+              >
+                <span className="truncate font-medium text-foreground">{c.nome}</span>
+                <span className="text-xs text-muted-foreground">{c.telefone || "Sem telefone"}</span>
+              </button>
+            ))}
+            {query.trim().length >= 2 && results.length === 0 && (
+              <p className="py-1 text-center text-xs text-muted-foreground">Nenhum cliente encontrado.</p>
+            )}
+            <Button variant="outline" className="h-12 w-full" onClick={() => { setNome(query.trim()); setCreating(true); }}>
+              <Plus className="h-4 w-4 mr-2" /> Cadastrar cliente novo
+            </Button>
+          </div>
+        )}
+      </Panel>
+
+      <Button size="lg" className="h-14 w-full text-base active:scale-[0.98] transition-transform" disabled={!picked} onClick={() => onReady(picked, note.trim())}>
+        <Check className="h-5 w-5 mr-2" /> Continuar
+      </Button>
+    </div>
   );
 }
 
 /* ------------------------------ 1. Placa ------------------------------ */
 
-function PlacaScreen({ vehicles, customers, onFound, onCustomerSelected }: any) {
+function PlacaScreen({ vehicles, customers, onFound, onCustomerSelected, onItem, presetTipo }: any) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [manual, setManual] = useState("");
   const [busy, setBusy] = useState(false);
@@ -538,9 +764,6 @@ function PlacaScreen({ vehicles, customers, onFound, onCustomerSelected }: any) 
 
   return (
     <div className="space-y-4">
-      <div className="h-1" />
-
-
       <input
         ref={inputRef}
         type="file"
@@ -550,53 +773,70 @@ function PlacaScreen({ vehicles, customers, onFound, onCustomerSelected }: any) 
         onChange={(e) => handleFile(e.target.files?.[0])}
       />
 
-      <button
-        onClick={() => inputRef.current?.click()}
-        disabled={busy}
-        className="w-full rounded-2xl border border-sky-200 bg-sky-50 py-10 flex flex-col items-center justify-center gap-2.5 active:scale-[0.985] transition dark:border-sky-400/20 dark:bg-sky-500/10"
-      >
-        {busy ? (
-          <>
-            <Loader2 className="h-11 w-11 animate-spin text-sky-500" />
-            <span className="text-sm text-foreground">Lendo a placa...</span>
-          </>
-        ) : (
-          <>
-            <span className="h-16 w-16 rounded-full bg-sky-100 dark:bg-sky-500/20 flex items-center justify-center">
-              <Camera className="h-8 w-8 text-sky-700 dark:text-sky-300" />
-            </span>
-            <span className="mt-1 text-base font-bold text-foreground">Fotografar placa</span>
-            <span className="text-xs text-muted-foreground">Aproxime a câmera e mantenha firme</span>
-          </>
+      <Panel className="space-y-5 p-5">
+        {presetTipo && (
+          <div className="flex items-center gap-3 rounded-2xl bg-muted/60 p-2.5">
+            <LavaJatoVehicleImage kind={vehicleTypeKey(presetTipo)} className="h-12 w-12" />
+            <p className="text-sm text-muted-foreground">
+              Nova lavagem de <span className="font-semibold text-foreground">{washKindLabel(vehicleTypeKey(presetTipo))}</span>
+            </p>
+          </div>
         )}
-      </button>
 
-      <Panel className="space-y-3">
-        <Label className="text-foreground/80 text-xs font-semibold uppercase tracking-wide">Ou digite a placa</Label>
-        <div className="flex gap-2.5">
-          <Input
-            value={manual}
-            onChange={(e) => setManual(e.target.value.toUpperCase())}
-            onKeyDown={(e) => e.key === "Enter" && resolve(manual)}
-            placeholder="Ex: ABC1D23"
-            className={cn(appInput, "h-12 font-mono text-lg tracking-[0.2em] uppercase")}
-          />
-          <Button size="lg" className="h-12 w-12 shrink-0 rounded-xl p-0 active:scale-[0.97] transition-transform" onClick={() => resolve(manual)}>
-            <Search className="h-5 w-5" />
+        <div className="flex flex-col items-center gap-2 text-center">
+          <span className="relative flex h-20 w-20 items-center justify-center text-primary">
+            <span className="absolute left-0 top-0 h-4 w-4 rounded-tl-lg border-l-2 border-t-2 border-current" />
+            <span className="absolute right-0 top-0 h-4 w-4 rounded-tr-lg border-r-2 border-t-2 border-current" />
+            <span className="absolute bottom-0 left-0 h-4 w-4 rounded-bl-lg border-b-2 border-l-2 border-current" />
+            <span className="absolute bottom-0 right-0 h-4 w-4 rounded-br-lg border-b-2 border-r-2 border-current" />
+            <Camera className="h-10 w-10" />
+          </span>
+          <p className="text-xl font-bold text-foreground">Fotografar placa</p>
+          <p className="text-sm text-muted-foreground">Aproxime a câmera da placa e mantenha firme.</p>
+          <Button size="lg" className="mt-2 h-12 w-full max-w-xs rounded-full text-base font-semibold active:scale-[0.98] transition-transform" disabled={busy} onClick={() => inputRef.current?.click()}>
+            {busy ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : <Camera className="mr-2 h-5 w-5" />}
+            {busy ? "Lendo a placa..." : "Abrir câmera"}
           </Button>
         </div>
-      </Panel>
 
-      <Panel className="space-y-3">
-        <Label className="text-foreground/80 text-xs uppercase tracking-wide flex items-center gap-1.5">
-          <User className="h-3.5 w-3.5" /> Ou busque pelo cliente
-        </Label>
-        <Input
-          value={customerQuery}
-          onChange={(e) => { setCustomerQuery(e.target.value); setPickedCustomer(null); }}
-          placeholder="Nome ou telefone do cliente"
-          className={cn(appInput, "h-12")}
-        />
+        <div className="flex items-center gap-3">
+          <span className="h-px flex-1 bg-border" />
+          <span className="rounded-full border border-border px-3 py-0.5 text-xs text-muted-foreground">ou</span>
+          <span className="h-px flex-1 bg-border" />
+        </div>
+
+        <div className="space-y-2">
+          <Label htmlFor="lj-placa" className="text-sm font-semibold text-foreground">Digite a placa</Label>
+          <div className="flex gap-2.5">
+            <Input
+              id="lj-placa"
+              value={manual}
+              onChange={(e) => setManual(e.target.value.toUpperCase())}
+              onKeyDown={(e) => e.key === "Enter" && resolve(manual)}
+              placeholder="Ex: ABC1D23"
+              className={cn(appInput, "h-12 font-mono text-lg tracking-[0.2em] uppercase")}
+            />
+            <Button size="lg" aria-label="Buscar placa" className="h-12 w-12 shrink-0 rounded-xl p-0 active:scale-[0.97] transition-transform" onClick={() => resolve(manual)}>
+              <Search className="h-5 w-5" />
+            </Button>
+          </div>
+        </div>
+
+        <div className="space-y-2">
+          <Label htmlFor="lj-cliente" className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
+            <User className="h-4 w-4" /> Ou busque pelo cliente
+          </Label>
+          <div className="relative">
+            <Input
+              id="lj-cliente"
+              value={customerQuery}
+              onChange={(e) => { setCustomerQuery(e.target.value); setPickedCustomer(null); }}
+              placeholder="Nome ou telefone do cliente"
+              className={cn(appInput, "h-12 pr-11")}
+            />
+            <Search className="pointer-events-none absolute right-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" />
+          </div>
+        </div>
 
         {!pickedCustomer && customerResults.length > 0 && (
           <div className="space-y-2 animate-fade-in">
@@ -665,18 +905,31 @@ function PlacaScreen({ vehicles, customers, onFound, onCustomerSelected }: any) 
               className="w-full h-12 border-border text-foreground hover:bg-muted active:scale-[0.98] transition-transform"
               onClick={() => onCustomerSelected(pickedCustomer, null)}
             >
-              Continuar sem placa
+              Lavagem sem veículo (tapete e outros)
             </Button>
           </div>
         )}
       </Panel>
+
+      <button
+        type="button"
+        onClick={onItem}
+        className="flex w-full items-center gap-3 rounded-2xl border border-border bg-card p-3 text-left shadow-sm transition hover:border-primary/40 active:scale-[0.99]"
+      >
+        <LavaJatoVehicleImage kind="item" decorative />
+        <span className="min-w-0 flex-1">
+          <span className="block font-semibold text-foreground">Lavagem sem veículo</span>
+          <span className="block text-sm text-muted-foreground">Tapete, carpete e outros itens</span>
+        </span>
+        <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground" />
+      </button>
     </div>
   );
 }
 
 /* --------------------------- 2. Identificação --------------------------- */
 
-function IdentificacaoScreen({ companyId, placa, vehicle, customer, customers, orders, onBack, onReady }: any) {
+function IdentificacaoScreen({ companyId, placa, vehicle, customer, customers, orders, presetTipo, onBack, onReady }: any) {
   const qc = useQueryClient();
   const { data: services = [] } = useLavaJatoServices(companyId);
   const [form, setForm] = useState(emptyRegistration);
@@ -705,7 +958,7 @@ function IdentificacaoScreen({ companyId, placa, vehicle, customer, customers, o
       endereco_cidade: linkedCustomer?.endereco_cidade || "",
       endereco_uf: linkedCustomer?.endereco_uf || "",
       marca: vehicle?.marca || "", modelo: vehicle?.modelo || "", cor: vehicle?.cor || "",
-      ano: vehicle?.ano ? String(vehicle.ano) : "", tipo: vehicle?.tipo || "carro",
+      ano: vehicle?.ano ? String(vehicle.ano) : "", tipo: vehicle?.tipo || presetTipo || "carro",
       default_service_id: vehicle?.default_service_id || "",
       default_value: vehicle?.default_value != null ? String(vehicle.default_value) : "",
       customer_is_driver: vehicle?.customer_is_driver ?? true,
@@ -857,9 +1110,7 @@ function IdentificacaoScreen({ companyId, placa, vehicle, customer, customers, o
           <div className={cn("grid gap-4", contracts.length > 0 && "lg:grid-cols-2")}>
           <Panel className="space-y-3">
             <div className="flex items-center gap-3">
-              <div className="h-11 w-11 rounded-full bg-sky-500/20 border border-sky-400/25 flex items-center justify-center text-sky-700 dark:text-sky-200 font-bold">
-                {(clienteNome || "?").trim().charAt(0).toUpperCase()}
-              </div>
+              <LavaJatoVehicleImage kind={vehicleTypeKey(vehicle.tipo)} />
               <div className="min-w-0">
                 <p className="font-semibold text-foreground truncate">{clienteNome || "Cliente não informado"}</p>
                 <p className="text-sm text-muted-foreground truncate">
@@ -934,11 +1185,14 @@ function IdentificacaoScreen({ companyId, placa, vehicle, customer, customers, o
         </Panel>
       ) : semPlaca ? (
         <>
-          <Panel className="space-y-2 text-center">
-            <p className="text-sm text-foreground/80">
-              Atendimento sem placa para <span className="font-semibold text-foreground">{clienteNome}</span>.
-            </p>
-            <p className="text-xs text-muted-foreground">Se o veículo tiver placa, volte e pesquise pela placa para cadastrá-lo.</p>
+          <Panel className="flex items-center gap-3">
+            <LavaJatoVehicleImage kind="item" />
+            <div className="min-w-0">
+              <p className="text-sm text-foreground/80">
+                Lavagem sem veículo para <span className="font-semibold text-foreground">{clienteNome}</span>.
+              </p>
+              <p className="text-xs text-muted-foreground">Para tapete, carpete e outros itens. Se for um veículo, volte e pesquise pela placa.</p>
+            </div>
           </Panel>
           {contracts.length > 0 ? <LavaJatoContractCard contracts={contracts} onPick={(c) => onReady(null, c)} /> : (
           <Button size="lg" className="w-full h-14 text-base active:scale-[0.98] transition-transform" disabled={contractsLoading} onClick={() => onReady(null)}>
@@ -990,16 +1244,25 @@ function IdentificacaoScreen({ companyId, placa, vehicle, customer, customers, o
             <Field label="Modelo *" value={form.modelo} onChange={(v) => setForm({ ...form, modelo: v })} />
             <Field label="Cor" value={form.cor} onChange={(v) => setForm({ ...form, cor: v })} />
             <Field label="Ano" value={form.ano} onChange={(v) => setForm({ ...form, ano: v.replace(/\D/g, "").slice(0, 4) })} />
-            <div className="space-y-1.5">
+            <div className="col-span-2 space-y-1.5">
               <Label className="text-foreground/80 text-xs">Tipo</Label>
-              <Select value={form.tipo} onValueChange={(v) => setForm({ ...form, tipo: v })}>
-                <SelectTrigger className={appInput}><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  {["carro", "moto", "caminhonete", "van", "caminhão"].map((t) => (
-                    <SelectItem key={t} value={t}>{t}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <div className="grid grid-cols-3 gap-2">
+                {VEHICLE_TYPES.map((t) => (
+                  <button
+                    key={t.key}
+                    type="button"
+                    aria-pressed={vehicleTypeKey(form.tipo) === t.key}
+                    onClick={() => setForm({ ...form, tipo: t.key })}
+                    className={cn(
+                      "flex flex-col items-center gap-1 rounded-xl border p-2 text-xs font-medium transition",
+                      vehicleTypeKey(form.tipo) === t.key ? "border-primary bg-primary/10 text-foreground ring-1 ring-primary" : "border-border bg-card text-muted-foreground",
+                    )}
+                  >
+                    <LavaJatoVehicleImage kind={t.key} decorative className="h-14 w-full" />
+                    {t.label}
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
           <p className="text-xs uppercase tracking-wide text-muted-foreground pt-2">Preferências</p>
@@ -1043,7 +1306,7 @@ function IdentificacaoScreen({ companyId, placa, vehicle, customer, customers, o
 
 /* ----------------------------- 3. Serviços ----------------------------- */
 
-function ServicosScreen({ companyId, placa, vehicle, customer, contract, onBack, onCreated }: any) {
+function ServicosScreen({ companyId, placa, vehicle, customer, contract, initialObs, onBack, onCreated }: any) {
   const { data: services = [] } = useLavaJatoServices(companyId);
   const { data: addons = [] } = useLavaJatoAddons(companyId);
   const { data: drivers = [] } = useLavaJatoDrivers(companyId);
@@ -1067,7 +1330,7 @@ function ServicosScreen({ companyId, placa, vehicle, customer, contract, onBack,
   const [addonIds, setAddonIds] = useState<string[]>([]);
   const [driverId, setDriverId] = useState("");
   const [desconto, setDesconto] = useState("");
-  const [obs, setObs] = useState("");
+  const [obs, setObs] = useState(initialObs || "");
   const [serviceQuery, setServiceQuery] = useState("");
   const [suggestionApplied, setSuggestionApplied] = useState(!!vehicle?.default_service_id);
   const [suggestedValue, setSuggestedValue] = useState(vehicle?.default_value != null ? String(vehicle.default_value) : "");
@@ -1147,8 +1410,9 @@ function ServicosScreen({ companyId, placa, vehicle, customer, contract, onBack,
         <ArrowLeft className="h-4 w-4 mr-1" /> Voltar
       </Button>
 
-      <div className="flex items-baseline justify-between">
-        <div className="min-w-0">
+      <div className="flex items-center justify-between gap-3">
+        <LavaJatoVehicleImage kind={washKind({ placa, vehicle_id: vehicle?.id }, vehicle?.tipo)} />
+        <div className="min-w-0 flex-1">
           <p className="text-[11px] uppercase tracking-widest text-muted-foreground">Serviços para</p>
           {placa ? (
             <p className="text-xl font-mono font-bold tracking-widest text-foreground">{formatPlaca(placa)}</p>
@@ -1326,7 +1590,7 @@ const elapsedLabel = (iso?: string | null) => {
 const hhmm = (iso?: string | null) =>
   iso ? new Date(iso).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : null;
 
-function FilaScreen({ companyId, orders, isDark }: { companyId: string; orders: LavaJatoOrder[]; isDark: boolean }) {
+function FilaScreen({ companyId, orders, vehicles, isDark }: { companyId: string; orders: LavaJatoOrder[]; vehicles: any[]; isDark: boolean }) {
   const actions = useOrderActions(companyId);
   const { data: formas = [] } = useLavaJatoPaymentMethods(companyId);
   const { data: addons = [] } = useLavaJatoAddons(companyId);
@@ -1338,6 +1602,7 @@ function FilaScreen({ companyId, orders, isDark }: { companyId: string; orders: 
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const [addonsDialog, setAddonsDialog] = useState<LavaJatoOrder | null>(null);
   const [, force] = useState(0);
+  const tipos = useMemo(() => new Map<string, string>((vehicles || []).map((v: any) => [v.id, v.tipo])), [vehicles]);
 
   useEffect(() => {
     const t = setInterval(() => force((n) => n + 1), 1000);
@@ -1351,7 +1616,7 @@ function FilaScreen({ companyId, orders, isDark }: { companyId: string; orders: 
         <div className="h-16 w-16 mx-auto rounded-2xl bg-muted/60 border border-border flex items-center justify-center mb-3">
           <Droplets className="h-8 w-8 opacity-50" />
         </div>
-        Nenhum veículo na fila.
+        Nenhuma lavagem na fila.
       </div>
     );
   }
@@ -1366,15 +1631,16 @@ function FilaScreen({ companyId, orders, isDark }: { companyId: string; orders: 
         return (
           <div key={o.id} className="relative bg-card text-card-foreground">
             <div className="space-y-4 px-6 py-5">
-              <div className="flex items-start justify-between gap-2">
-                <div className="min-w-0">
+              <div className="flex items-center justify-between gap-3">
+                <LavaJatoVehicleImage kind={washKind(o, tipos.get(o.vehicle_id as any))} />
+                <div className="min-w-0 flex-1">
                   {o.placa ? (
                     <p className="font-mono text-xl font-bold text-foreground">{formatPlaca(o.placa)}</p>
                   ) : (
                     <p className="text-lg font-bold truncate">{o.cliente_nome || "Sem cliente"}</p>
                   )}
                   <p className="mt-0.5 truncate text-sm text-muted-foreground">
-                    {formatOrderNumber(o.numero)}{o.placa ? ` · ${o.cliente_nome || "Sem cliente"}` : " · Sem placa"}
+                    {formatOrderNumber(o.numero)}{o.placa ? ` · ${o.cliente_nome || "Sem cliente"}` : " · Sem veículo"}
                   </p>
                 </div>
                 <div className="flex shrink-0 items-center gap-1">

@@ -266,6 +266,77 @@
     color: hsl(var(--lava-header-foreground));
   }
 
+  .lavajato-hero {
+    position: relative;
+    background-color: hsl(var(--lava-header));
+    background-size: cover;
+    background-position: right center;
+    color: hsl(var(--lava-header-foreground));
+  }
+
+  .lavajato-hero::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, hsl(var(--lava-header)) 0%, hsl(var(--lava-header) / 0.82) 45%, hsl(var(--lava-header) / 0.35) 100%);
+  }
+
+  .lavajato-stat-card {
+    background: hsl(var(--lava-header-foreground) / 0.08);
+    border: 1px solid hsl(var(--lava-brand) / 0.35);
+    backdrop-filter: blur(8px);
+  }
+
+  .lavajato-stat-icon {
+    background: hsl(var(--lava-brand) / 0.28);
+    color: hsl(var(--lava-header-foreground));
+  }
+
+  .lavajato-stat-done {
+    background: hsl(var(--success) / 0.16);
+    border-color: hsl(var(--success) / 0.4);
+  }
+
+  .lavajato-stat-done .lavajato-stat-icon {
+    background: hsl(var(--success) / 0.3);
+  }
+
+  .lavajato-sheet {
+    position: relative;
+    margin-top: -1.5rem;
+    border-radius: 1.75rem 1.75rem 0 0;
+    background: hsl(var(--background));
+    overflow: hidden;
+  }
+
+  .lavajato-steps {
+    background: hsl(var(--muted));
+    color: hsl(var(--foreground));
+  }
+
+  .lavajato-step-active {
+    background: linear-gradient(135deg, hsl(var(--lava-brand)), hsl(var(--primary)));
+    color: hsl(var(--primary-foreground));
+    box-shadow: 0 8px 18px hsl(var(--lava-brand) / 0.35);
+  }
+
+  .lavajato-nav {
+    background: hsl(var(--lava-header));
+    color: hsl(var(--lava-header-foreground) / 0.82);
+    border-radius: 1.5rem 1.5rem 0 0;
+    box-shadow: 0 -8px 24px hsl(var(--lava-header) / 0.25);
+  }
+
+  .lavajato-nav-active {
+    background: hsl(var(--lava-brand) / 0.2);
+    color: hsl(199 95% 68%);
+  }
+
+  .lavajato-nav-badge {
+    background: hsl(var(--lava-brand));
+    color: hsl(var(--lava-header-foreground));
+  }
+
   .lavajato-brand-mark {
     background: hsl(var(--lava-brand));
     color: hsl(var(--lava-header-foreground));

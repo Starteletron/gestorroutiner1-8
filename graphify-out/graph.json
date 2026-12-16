@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-15T23:11:32.285475+00:00",
+  "generated_at": "2026-12-16T00:14:08.108509+00:00",
   "files": [
     {
       "path": "tsconfig.node.json",
@@ -47,7 +47,7 @@
     },
     {
       "path": "roadmap.md",
-      "bytes": 13099
+      "bytes": 13473
     },
     {
       "path": "index.html",
@@ -59,7 +59,7 @@
     },
     {
       "path": "AGENTS.md",
-      "bytes": 4157
+      "bytes": 4703
     },
     {
       "path": "README.md",
@@ -3358,6 +3358,10 @@
       "bytes": 2925
     },
     {
+      "path": "src/hooks/receivable-contract-data.ts",
+      "bytes": 950
+    },
+    {
       "path": "src/hooks/useSiteSubmoduleConfig.ts",
       "bytes": 2051
     },
@@ -3463,7 +3467,7 @@
     },
     {
       "path": "src/hooks/useManualReceivables.ts",
-      "bytes": 12460
+      "bytes": 14232
     },
     {
       "path": "src/hooks/useClientThemeClasses.ts",
@@ -3475,7 +3479,7 @@
     },
     {
       "path": "src/hooks/useSaleReceivables.ts",
-      "bytes": 11407
+      "bytes": 11734
     },
     {
       "path": "src/hooks/useInternalModules.ts",
@@ -3602,6 +3606,10 @@
       "bytes": 7058
     },
     {
+      "path": "src/lib/receivable-contracts.vitest.ts",
+      "bytes": 2183
+    },
+    {
       "path": "src/lib/employee-import-template.ts",
       "bytes": 9476
     },
@@ -3636,6 +3644,10 @@
     {
       "path": "src/lib/icms-interstate.ts",
       "bytes": 16967
+    },
+    {
+      "path": "src/lib/receivable-contracts.ts",
+      "bytes": 1268
     },
     {
       "path": "src/lib/payroll-payments.ts",
@@ -8692,6 +8704,14 @@
       "target": "@/contexts/ClientContext"
     },
     {
+      "source": "src/hooks/receivable-contract-data.ts",
+      "target": "@/integrations/supabase/client"
+    },
+    {
+      "source": "src/hooks/receivable-contract-data.ts",
+      "target": "@/lib/receivable-contracts"
+    },
+    {
       "source": "src/hooks/useSiteSubmoduleConfig.ts",
       "target": "@tanstack/react-query"
     },
@@ -9008,6 +9028,14 @@
       "target": "@/lib/receivables"
     },
     {
+      "source": "src/hooks/useManualReceivables.ts",
+      "target": "@/lib/receivable-contracts"
+    },
+    {
+      "source": "src/hooks/useManualReceivables.ts",
+      "target": "./receivable-contract-data"
+    },
+    {
       "source": "src/hooks/useClientThemeClasses.ts",
       "target": "@/contexts/ClientThemeContext"
     },
@@ -9050,6 +9078,14 @@
     {
       "source": "src/hooks/useSaleReceivables.ts",
       "target": "@/lib/payment-methods"
+    },
+    {
+      "source": "src/hooks/useSaleReceivables.ts",
+      "target": "@/lib/receivable-contracts"
+    },
+    {
+      "source": "src/hooks/useSaleReceivables.ts",
+      "target": "./receivable-contract-data"
     },
     {
       "source": "src/hooks/useInternalModules.ts",
@@ -9370,6 +9406,14 @@
     {
       "source": "src/lib/lavajato-report.ts",
       "target": "@/hooks/useLavaJato"
+    },
+    {
+      "source": "src/lib/receivable-contracts.vitest.ts",
+      "target": "vitest"
+    },
+    {
+      "source": "src/lib/receivable-contracts.vitest.ts",
+      "target": "./receivable-contracts"
     },
     {
       "source": "src/lib/employee-import-template.ts",

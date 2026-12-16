@@ -355,6 +355,7 @@ const QuotesTab = () => {
         ...pdfOptionsQuote,
         items: itemsToGenerate,
         groupByUnit: groupByUnitPdf,
+        selectedUnit: pdfSelectedUnit === "todas" ? null : pdfSelectedUnit,
       });
 
       await (supabase as any).from("quote_history").insert({
@@ -654,7 +655,7 @@ const QuotesTab = () => {
             htmlFor="group-by-unit" 
             className="text-xs font-medium text-slate-300 cursor-pointer select-none"
           >
-            Agrupar PDF por Unidade (Matriz/Filial)
+            Separar PDF por Unidade (sem total combinado)
           </label>
         </div>
         <Button onClick={() => navigate("/cliente/pdv")} className="h-9 bg-[#e85d3a] hover:bg-[#d24f2e] text-white">
@@ -1028,9 +1029,14 @@ const QuotesTab = () => {
                 htmlFor="group-by-unit-dialog"
                 className="cursor-pointer text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
               >
-                Organizar itens por unidade (Matriz/Filiais)
+                Separar itens por unidade (Matriz/Filiais)
               </label>
             </div>
+            {groupByUnitPdf && (
+              <p className="-mt-2 text-xs leading-relaxed text-white/50">
+                Cada unidade terá seu próprio total. O total somado da matriz com as filiais não será exibido.
+              </p>
+            )}
 
             <div className="space-y-2">
               <label className="text-xs font-semibold uppercase tracking-wider text-white/40">

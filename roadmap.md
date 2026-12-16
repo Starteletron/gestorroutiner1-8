@@ -84,6 +84,7 @@
 - [x] Analisador de extrato: permitir vincular pela lista de Movimentações, com troca e remoção do vínculo
 - [x] Financeiro interno: unificar o modo escuro com o botão lateral, remover o alternador do topo e corrigir o contraste
 - [x] Cotações: incluir forma de entrega e INCOTERM/local no cadastro, detalhes, PDF e planilha
+- [x] PDF da cotação: valores unitário e final com desconto; totais próprios por matriz/filial, sem total combinado quando separadas (testes, downloads e inspeção visual)
 - [x] Despesas do aplicativo: exigir forma de pagamento e levá-la ao lançamento financeiro
 - [x] Financeiro: impedir lançamentos vinculados de serem gravados em empresa diferente da origem
 - [x] Expedição de NF: separar e permitir atualizar a data da expedição e a data de emissão da nota

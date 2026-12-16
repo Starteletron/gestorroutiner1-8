@@ -1,6 +1,13 @@
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import { formatMoney, formatUnitLabel, QUOTE_STATUS_LABELS, type QuoteStatus } from "@/lib/quotes";
+import {
+  quoteItemNetTotal,
+  quoteItemNetUnitPrice,
+  quotePdfTotals,
+  quoteUnitGroups,
+  type QuotePdfTotals,
+} from "@/lib/quote-pdf-rules";
 
 export interface QuotePdfSettings {
   logo_url?: string | null;
@@ -34,6 +41,8 @@ export interface QuotePdfData {
   settings: QuotePdfSettings;
   productCodes?: Record<string, string>;
   groupByUnit?: boolean;
+  /** Unidade escolhida para um PDF desmembrado; os totais usam só seus itens. */
+  selectedUnit?: string | null;
 }
 
 function hexToRgb(hex: string): [number, number, number] {
@@ -173,7 +182,7 @@ export async function buildQuotePdf(data: QuotePdfData): Promise<jsPDF> {
     }
 
     const head = [
-      ["Código", "Descrição", "Unidade", "Un", "Qtd", "Preço unit.", "Desc.", "Total"].concat(
+      ["Código", "Descrição", "Unidade", "Un", "Qtd", "Preço unit. c/ desc.", "Desc.", "Total c/ desc."].concat(
         showOrigin ? ["Origem"] : [],
       ),
     ];
@@ -185,9 +194,9 @@ export async function buildQuotePdf(data: QuotePdfData): Promise<jsPDF> {
         formatUnitLabel(it, it.source_warehouse_name || "—"),
         it.unit || "un",
         String(Number(it.quantity)),
-        formatMoney(it.unit_price),
+        formatMoney(quoteItemNetUnitPrice(it)),
         formatMoney(it.discount),
-        formatMoney(it.total),
+        formatMoney(quoteItemNetTotal(it)),
       ];
       if (showOrigin) {
         row.push(
@@ -219,67 +228,46 @@ export async function buildQuotePdf(data: QuotePdfData): Promise<jsPDF> {
     return (doc as any).lastAutoTable.finalY;
   };
 
-  const renderGroupSubtotal = (label: string, value: number, startY: number) => {
+  const renderTotals = (totals: QuotePdfTotals, startY: number, totalLabel: string) => {
     autoTable(doc, {
       startY,
       theme: "plain",
       styles: { fontSize: 9, cellPadding: 1.5 },
-      body: [[`Subtotal — ${label}`, formatMoney(value)]],
+      body: [
+        ["Subtotal", formatMoney(totals.subtotal)],
+        totals.discount > 0 ? ["Desconto geral", `- ${formatMoney(totals.discount)}`] : null,
+        totals.freight > 0 ? ["Frete", formatMoney(totals.freight)] : null,
+        totals.otherExpenses > 0 ? ["Outras despesas", formatMoney(totals.otherExpenses)] : null,
+        [totalLabel, formatMoney(totals.total)],
+      ].filter(Boolean) as string[][],
       columnStyles: {
         0: { halign: "right", cellWidth: pageW - margin * 2 - 40, fontStyle: "bold" },
-        1: { halign: "right", cellWidth: 40, fontStyle: "bold" },
+        1: { halign: "right", cellWidth: 40 },
       },
       margin: { left: margin, right: margin },
+      didParseCell: (d: any) => {
+        const isTotalRow = d.row.index === (d.table.body.length - 1);
+        if (isTotalRow) {
+          d.cell.styles.fontStyle = "bold";
+          d.cell.styles.fontSize = 11;
+          d.cell.styles.textColor = [r, g, b];
+        }
+      },
     });
     return (doc as any).lastAutoTable.finalY;
   };
 
   if (groupByUnit) {
-    const groups: Record<string, any[]> = {};
-    items.forEach((it) => {
-      const label = formatUnitLabel(it, "Matriz");
-      if (!groups[label]) groups[label] = [];
-      groups[label].push(it);
-    });
-
-    Object.entries(groups).forEach(([label, groupItems], idx) => {
+    quoteUnitGroups(items).forEach(({ label, items: groupItems }, idx) => {
       y = renderTable(groupItems, idx === 0 ? y : y + 10, label);
-      const groupTotal = groupItems.reduce((s: number, it: any) => s + (Number(it.total) || 0), 0);
-      y = renderGroupSubtotal(label, groupTotal, y + 2);
+      y = renderTotals(quotePdfTotals(quote, groupItems), y + 2, `TOTAL — ${label}`);
     });
+    y += 6;
   } else {
     y = renderTable(items, y);
+    const totalLabel = data.selectedUnit ? `TOTAL — ${data.selectedUnit}` : "TOTAL GERAL";
+    y = renderTotals(quotePdfTotals(quote, items), y + 6, totalLabel) + 6;
   }
-  y += 6;
-
-  // ---------- Totais ----------
-  autoTable(doc, {
-    startY: y,
-    theme: "plain",
-    styles: { fontSize: 9, cellPadding: 1.5 },
-    body: [
-      [groupByUnit ? "Subtotal da cotação" : "Subtotal", formatMoney(quote.subtotal)],
-      Number(quote.discount || 0) > 0 ? ["Desconto", `- ${formatMoney(Number(quote.discount))}`] : null,
-      Number(quote.freight || 0) > 0 ? ["Frete", formatMoney(quote.freight)] : null,
-      Number(quote.other_expenses || 0) > 0 ? ["Outras despesas", formatMoney(quote.other_expenses)] : null,
-      [groupByUnit ? "TOTAL GERAL DA COTAÇÃO" : "TOTAL GERAL", formatMoney(quote.total)],
-    ].filter(Boolean) as string[][],
-
-    columnStyles: {
-      0: { halign: "right", cellWidth: pageW - margin * 2 - 40, fontStyle: "bold" },
-      1: { halign: "right", cellWidth: 40 },
-    },
-    margin: { left: margin, right: margin },
-    didParseCell: (d: any) => {
-      const isTotalRow = d.row.index === (d.table.body.length - 1);
-      if (isTotalRow) {
-        d.cell.styles.fontStyle = "bold";
-        d.cell.styles.fontSize = 11;
-        d.cell.styles.textColor = [r, g, b];
-      }
-    },
-  });
-  y = (doc as any).lastAutoTable.finalY + 6;
 
   // ---------- Condições comerciais ----------
   if (!simple) {

@@ -23,7 +23,7 @@ Persist every split Lava-Jato payment as an immutable snapshot on its order and 
 - A service the owner confirms as belonging to a contract is added as a real contract item in the database, never hardcoded in the frontend, so receivables, pricing and the contract screen agree.
 
 - ReceivableClientSheet renders open notes and receipts as tables with always-visible details, so users can compare washes without expanding records.
-- Quote PDF item prices and totals come from the stored discounted line total; matrix/branch sections have scoped totals and never show a combined grand total when separated, with quote-level charges prorated by subtotal.
+- Quote PDFs show gross unit/line values from unit_price and quantity alongside net values from the stored discounted line total; matrix/branch sections have scoped totals and never show a combined grand total when separated, with quote-level charges prorated by subtotal.
 
 - ClientMobileOverview owns presentational month and financial cards; scope client mobile tokens to ClientLayout mobile and its bottom navigation to preserve desktop and internal screens.
 - FinanceiroResumoEnxuto opts into client mobile presentation through mobileMode; keep its existing calculations and default internal presentation unchanged.

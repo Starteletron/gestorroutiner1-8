@@ -182,7 +182,7 @@ export async function buildQuotePdf(data: QuotePdfData): Promise<jsPDF> {
     }
 
     const head = [
-      ["Código", "Descrição", "Unidade", "Un", "Qtd", "Preço unit. c/ desc.", "Desc.", "Total c/ desc."].concat(
+      ["Código", "Descrição", "Unidade", "Un", "Qtd", "Preço unit. s/ desc.", "Preço unit. c/ desc.", "Desc.", "Total s/ desc.", "Total c/ desc."].concat(
         showOrigin ? ["Origem"] : [],
       ),
     ];
@@ -194,8 +194,10 @@ export async function buildQuotePdf(data: QuotePdfData): Promise<jsPDF> {
         formatUnitLabel(it, it.source_warehouse_name || "—"),
         it.unit || "un",
         String(Number(it.quantity)),
+        formatMoney(it.unit_price),
         formatMoney(quoteItemNetUnitPrice(it)),
         formatMoney(it.discount),
+        formatMoney(Number(it.quantity) * Number(it.unit_price)),
         formatMoney(quoteItemNetTotal(it)),
       ];
       if (showOrigin) {
@@ -209,18 +211,22 @@ export async function buildQuotePdf(data: QuotePdfData): Promise<jsPDF> {
     autoTable(doc, {
       startY,
       theme: "striped",
-      styles: { fontSize: 8, cellPadding: 2 },
+      styles: { fontSize: 7, cellPadding: 1.5, overflow: "linebreak" },
       headStyles: { fillColor: [r, g, b], textColor: 255 },
       head,
       body,
       columnStyles: {
-        0: { cellWidth: showOrigin ? 18 : 22 },
-        1: { cellWidth: showOrigin ? 44 : 58 },
-        2: { cellWidth: 24 },
-        4: { halign: "right" },
-        5: { halign: "right" },
-        6: { halign: "right" },
-        7: { halign: "right" },
+        0: { cellWidth: showOrigin ? 16 : 19 },
+        1: { cellWidth: showOrigin ? 27 : 35 },
+        2: { cellWidth: showOrigin ? 18 : 22 },
+        3: { cellWidth: 7 },
+        4: { cellWidth: 8, halign: "right" },
+        5: { cellWidth: showOrigin ? 17 : 19, halign: "right" },
+        6: { cellWidth: showOrigin ? 17 : 19, halign: "right" },
+        7: { cellWidth: showOrigin ? 14 : 16, halign: "right" },
+        8: { cellWidth: showOrigin ? 17 : 18, halign: "right" },
+        9: { cellWidth: showOrigin ? 17 : 19, halign: "right" },
+        ...(showOrigin ? { 10: { cellWidth: 24 } } : {}),
       },
       margin: { left: margin, right: margin },
     });

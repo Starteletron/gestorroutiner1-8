@@ -150,3 +150,10 @@
 
 ## Abertura da lavagem: pagamento
 - [x] Forma de pagamento em destaque no começo da abertura; seleção, validação e gravação conferidas no celular e computador com dados simulados.
+
+## Recuperação: centrais do escritório
+- [x] Central SEFAZ: notas capturadas com filtros, detalhe, itens e download do XML; consultas, empresas monitoradas e arquivos importados (testado com dados simulados no computador e celular).
+- [x] Central de Mensagens: histórico de WhatsApp com reenvio e nova mensagem por modelo, e-mails enviados, avisos diários aos clientes e modelos de mensagem (testado com dados simulados).
+- [ ] Central SEFAZ: botão para pedir nova consulta e ligar/desligar a consulta automática — a parte do servidor que conversa com a SEFAZ não está no código recuperado; precisa do código original ou de ser refeita.
+- [ ] Conferir as duas centrais com a conta real do escritório (sessão autenticada não disponível nos testes).
+- [ ] Ainda não reconstruído: apuração do Simples Nacional, adiantamentos de clientes e assinaturas/planos (tabelas existem no banco).

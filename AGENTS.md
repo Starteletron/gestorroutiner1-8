@@ -33,3 +33,7 @@ Persist every split Lava-Jato payment as an immutable snapshot on its order and 
 - Show the expected payment selector before service/addon selection in the operator app and first in the PDV opening card; focus it on missing-payment validation so required input is never hidden below other fields.
 - The image that identifies a Lava-Jato wash comes from washKind in src/lib/lavajato-vehicle-types.ts, rendered by LavaJatoVehicleImage: an order with neither plate nor vehicle is a non-vehicle item (rug etc.), otherwise the registered vehicle type; no extra column is needed, so existing orders are identified too.
 - The Lava-Jato operator app owns the document dark class while mounted (it re-applies it against ClientThemeProvider), so its own light/dark choice is not overridden by the client-area theme.
+
+- Central SEFAZ (/app/central-sefaz) and Central de Mensagens (/app/mensagens) take labels, totals, filters and template variables from src/lib/central-rules.ts; SEFAZ competence is stored as MMAAAA, so convert the month filter with monthToCompetencia.
+- The Edge Functions sefaz-central, fiscal-client-messages and honorarios-auto-billing run in the backend on a schedule but their source is not in this repo: never create or deploy functions with those names, and never call them with a guessed payload; the frontend only reads their tables and writes fiscal_client_messages rows.
+- Default WhatsApp templates (is_default) are shared by every office: the UI never edits or deletes them, it duplicates them into a template owned by the office.

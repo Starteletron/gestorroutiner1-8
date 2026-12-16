@@ -22,7 +22,9 @@ import {
   Percent,
   FilePlus,
   Rocket,
-  Scale
+  Scale,
+  Landmark,
+  MessagesSquare
 } from "lucide-react";
 import { TenantModule } from "@/contexts/TenantContext";
 
@@ -53,6 +55,7 @@ export const INTERNAL_MODULES: InternalModule[] = [
   // Departamentos
   { id: "processual", label: "Processual", icon: FileText, path: "/app/processual", group: "Departamentos", module: "processual" },
   { id: "fiscal", label: "Fiscal", icon: Calculator, path: "/app/fiscal", group: "Departamentos", module: "fiscal" },
+  { id: "central-sefaz", label: "Central SEFAZ", icon: Landmark, path: "/app/central-sefaz", group: "Departamentos", module: "fiscal" },
   { id: "contabil", label: "Contábil", icon: BookOpen, path: "/app/contabil", group: "Departamentos", module: "contabil" },
   { id: "dp", label: "DP", icon: Users, path: "/app/dp", group: "Departamentos", module: "dp" },
   { id: "financeiro", label: "Financeiro", icon: TrendingUp, path: "/app/financeiro", group: "Departamentos", module: "financeiro" },
@@ -61,6 +64,7 @@ export const INTERNAL_MODULES: InternalModule[] = [
   { id: "empresas", label: "Empresas/Clientes", icon: Building2, path: "/app/empresas", group: "Gestão", module: "clientes" },
   { id: "certificados", label: "Certificados", icon: Shield, path: "/app/certificados", group: "Gestão", module: "certificados" },
   { id: "gestao-financeira", label: "Gestão Financeira Interna", icon: Wallet, path: "/app/gestao-financeira-interna", group: "Gestão", module: "gestao_financeira" },
+  { id: "central-mensagens", label: "Central de Mensagens", icon: MessagesSquare, path: "/app/mensagens", group: "Gestão" },
 
   // Ferramentas
   { id: "ferramentas", label: "Ferramentas", icon: Wrench, path: "/app/ferramentas", group: "Ferramentas" },

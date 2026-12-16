@@ -67,6 +67,8 @@ import TabelaAliquotasICMS from "./pages/app/TabelaAliquotasICMS";
 import PropostaServico from "./pages/app/PropostaServico";
 
 import Conversas from "./pages/app/Conversas";
+import CentralSefaz from "./pages/app/CentralSefaz";
+import CentralMensagens from "./pages/app/CentralMensagens";
 import ViabilidadeList from "./pages/app/viabilidade/ViabilidadeList";
 import NovaViabilidade from "./pages/app/viabilidade/NovaViabilidade";
 import ConfiguracaoViabilidade from "./pages/app/viabilidade/ConfiguracaoViabilidade";
@@ -220,6 +222,8 @@ const App = () => {
                           <Route path="ferramentas/rescisao" element={<ModuleRoute moduleId="rescisao"><ClienteRescisao /></ModuleRoute>} />
 
                           <Route path="conversas" element={<ModuleRoute moduleId="conversas"><Conversas /></ModuleRoute>} />
+                          <Route path="central-sefaz" element={<ModuleRoute moduleId="central-sefaz"><CentralSefaz /></ModuleRoute>} />
+                          <Route path="mensagens" element={<ModuleRoute moduleId="central-mensagens"><CentralMensagens /></ModuleRoute>} />
                            <Route path="agenda" element={<ModuleRoute moduleId="agenda"><Agenda /></ModuleRoute>} />
                             <Route path="viabilidade" element={<ModuleRoute moduleId="viabilidade"><ViabilidadeList /></ModuleRoute>} />
                             <Route path="viabilidade/nova" element={<ModuleRoute moduleId="viabilidade"><NovaViabilidade /></ModuleRoute>} />

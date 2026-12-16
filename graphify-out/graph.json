@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-16T17:01:56.241955+00:00",
+  "generated_at": "2026-12-16T17:12:22.313027+00:00",
   "files": [
     {
       "path": "tsconfig.node.json",
@@ -4775,7 +4775,7 @@
     },
     {
       "path": "src/components/app/AppLayout.tsx",
-      "bytes": 26762
+      "bytes": 26107
     },
     {
       "path": "src/components/app/SendDocumentsButton.tsx",

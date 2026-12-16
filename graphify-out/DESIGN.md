@@ -1,6 +1,6 @@
 # Design system
 
-Generated: 2026-12-16T13:07:57.250351+00:00
+Generated: 2026-12-16T13:21:41.951608+00:00
 
 ## Tokens
 - --background: 214 32% 93% (src/index.css)
@@ -88,6 +88,8 @@ Generated: 2026-12-16T13:07:57.250351+00:00
 - --client-banner: 216 92% 20% (src/index.css)
 - --client-banner-end: 213 90% 30% (src/index.css)
 - --client-banner-foreground: 0 0% 100% (src/index.css)
+- --client-amber: 32 95% 40% (src/index.css)
+- --client-violet: 262 75% 52% (src/index.css)
 - --primary: 215 100% 65% (src/index.css)
 - --background: 222 36% 8% (src/index.css)
 - --card: 222 30% 12% (src/index.css)
@@ -98,6 +100,14 @@ Generated: 2026-12-16T13:07:57.250351+00:00
 - --border: 222 24% 23% (src/index.css)
 - --success: 151 65% 58% (src/index.css)
 - --destructive: 349 86% 68% (src/index.css)
+- --client-amber: 38 95% 62% (src/index.css)
+- --client-violet: 262 90% 76% (src/index.css)
+- --tone: var(--success) (src/index.css)
+- --tone: var(--destructive) (src/index.css)
+- --tone: var(--primary) (src/index.css)
+- --tone: var(--client-amber) (src/index.css)
+- --tone: var(--client-violet) (src/index.css)
+- --tone: var(--muted-foreground) (src/index.css)
 - --background: 211 57% 96% (src/index.css)
 - --foreground: 216 64% 22% (src/index.css)
 - --card: 210 50% 99% (src/index.css)

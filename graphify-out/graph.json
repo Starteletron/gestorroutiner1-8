@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-16T13:07:57.250351+00:00",
+  "generated_at": "2026-12-16T13:21:41.951608+00:00",
   "files": [
     {
       "path": "tsconfig.node.json",
@@ -47,7 +47,7 @@
     },
     {
       "path": "roadmap.md",
-      "bytes": 14580
+      "bytes": 14840
     },
     {
       "path": "index.html",
@@ -59,7 +59,7 @@
     },
     {
       "path": "AGENTS.md",
-      "bytes": 5419
+      "bytes": 5968
     },
     {
       "path": "README.md",
@@ -123,7 +123,7 @@
     },
     {
       "path": "src/index.css",
-      "bytes": 14316
+      "bytes": 16305
     },
     {
       "path": "src/App.tsx",
@@ -3495,7 +3495,7 @@
     },
     {
       "path": "src/hooks/useClientTaxPendencies.ts",
-      "bytes": 3782
+      "bytes": 3996
     },
     {
       "path": "src/hooks/useServiceFiscalScenarios.ts",
@@ -3584,6 +3584,10 @@
     {
       "path": "src/lib/date-locale.ts",
       "bytes": 227
+    },
+    {
+      "path": "src/lib/client-mobile-rules.vitest.ts",
+      "bytes": 1546
     },
     {
       "path": "src/lib/saas-contract-template.ts",
@@ -3720,6 +3724,10 @@
     {
       "path": "src/lib/trust-levels.ts",
       "bytes": 2224
+    },
+    {
+      "path": "src/lib/client-mobile-rules.ts",
+      "bytes": 1921
     },
     {
       "path": "src/lib/query-keys.ts",
@@ -4331,7 +4339,7 @@
     },
     {
       "path": "src/components/cliente/ClientLayout.tsx",
-      "bytes": 44991
+      "bytes": 46383
     },
     {
       "path": "src/components/cliente/ClientInstallmentsView.tsx",
@@ -4531,7 +4539,7 @@
     },
     {
       "path": "src/components/cliente/ClientMobileOverview.tsx",
-      "bytes": 1940
+      "bytes": 5138
     },
     {
       "path": "src/components/cliente/DispatchConfirmationDialog.tsx",
@@ -5067,7 +5075,7 @@
     },
     {
       "path": "src/components/app/financeiro/NotasFiscaisTab.tsx",
-      "bytes": 69569
+      "bytes": 83515
     },
     {
       "path": "src/components/app/financeiro/BatchEmitInvoiceDialog.tsx",
@@ -5939,11 +5947,11 @@
     },
     {
       "path": "src/pages/cliente/ClienteGestaoArmazem.tsx",
-      "bytes": 30385
+      "bytes": 40085
     },
     {
       "path": "src/pages/cliente/ClienteImpostos.tsx",
-      "bytes": 11845
+      "bytes": 19424
     },
     {
       "path": "src/pages/cliente/ClienteMeuCadastro.tsx",
@@ -6027,7 +6035,7 @@
     },
     {
       "path": "src/pages/cliente/ClienteFinanceiro.tsx",
-      "bytes": 21251
+      "bytes": 21777
     },
     {
       "path": "src/pages/cliente/ClienteRelatorioGerencial.tsx",
@@ -9390,6 +9398,14 @@
     {
       "source": "src/lib/date-locale.ts",
       "target": "@/i18n"
+    },
+    {
+      "source": "src/lib/client-mobile-rules.vitest.ts",
+      "target": "vitest"
+    },
+    {
+      "source": "src/lib/client-mobile-rules.vitest.ts",
+      "target": "./client-mobile-rules"
     },
     {
       "source": "src/lib/saas-contract-template.ts",
@@ -15897,6 +15913,10 @@
     },
     {
       "source": "src/components/cliente/ClientMobileOverview.tsx",
+      "target": "react"
+    },
+    {
+      "source": "src/components/cliente/ClientMobileOverview.tsx",
       "target": "lucide-react"
     },
     {
@@ -22326,6 +22346,22 @@
     {
       "source": "src/components/app/financeiro/NotasFiscaisTab.tsx",
       "target": "lucide-react"
+    },
+    {
+      "source": "src/components/app/financeiro/NotasFiscaisTab.tsx",
+      "target": "react-router-dom"
+    },
+    {
+      "source": "src/components/app/financeiro/NotasFiscaisTab.tsx",
+      "target": "@/lib/utils"
+    },
+    {
+      "source": "src/components/app/financeiro/NotasFiscaisTab.tsx",
+      "target": "@/components/cliente/ClientMobileOverview"
+    },
+    {
+      "source": "src/components/app/financeiro/NotasFiscaisTab.tsx",
+      "target": "@/lib/client-mobile-rules"
     },
     {
       "source": "src/components/app/financeiro/NotasFiscaisTab.tsx",
@@ -31485,6 +31521,26 @@
     },
     {
       "source": "src/pages/cliente/ClienteGestaoArmazem.tsx",
+      "target": "react-router-dom"
+    },
+    {
+      "source": "src/pages/cliente/ClienteGestaoArmazem.tsx",
+      "target": "date-fns"
+    },
+    {
+      "source": "src/pages/cliente/ClienteGestaoArmazem.tsx",
+      "target": "@/components/cliente/ClientNotifications"
+    },
+    {
+      "source": "src/pages/cliente/ClienteGestaoArmazem.tsx",
+      "target": "@/components/cliente/ClientMobileOverview"
+    },
+    {
+      "source": "src/pages/cliente/ClienteGestaoArmazem.tsx",
+      "target": "@/lib/client-mobile-rules"
+    },
+    {
+      "source": "src/pages/cliente/ClienteGestaoArmazem.tsx",
       "target": "@/components/cliente/armazem/OverviewSubTabs"
     },
     {
@@ -31586,6 +31642,22 @@
     {
       "source": "src/pages/cliente/ClienteImpostos.tsx",
       "target": "lucide-react"
+    },
+    {
+      "source": "src/pages/cliente/ClienteImpostos.tsx",
+      "target": "@/components/cliente/ClientNotifications"
+    },
+    {
+      "source": "src/pages/cliente/ClienteImpostos.tsx",
+      "target": "@/components/cliente/ClientMobileOverview"
+    },
+    {
+      "source": "src/pages/cliente/ClienteImpostos.tsx",
+      "target": "@/lib/client-mobile-rules"
+    },
+    {
+      "source": "src/pages/cliente/ClienteImpostos.tsx",
+      "target": "@/components/ui/select"
     },
     {
       "source": "src/pages/cliente/ClienteImpostos.tsx",

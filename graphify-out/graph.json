@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-16T17:32:59.381222+00:00",
+  "generated_at": "2026-12-16T17:39:24.477819+00:00",
   "files": [
     {
       "path": "tsconfig.node.json",
@@ -59,7 +59,7 @@
     },
     {
       "path": "AGENTS.md",
-      "bytes": 8146
+      "bytes": 8486
     },
     {
       "path": "README.md",
@@ -3430,6 +3430,10 @@
       "bytes": 10501
     },
     {
+      "path": "src/hooks/useFiscalInvoiceHistory.ts",
+      "bytes": 4142
+    },
+    {
       "path": "src/hooks/useNcmBase.ts",
       "bytes": 3954
     },
@@ -3590,6 +3594,10 @@
       "bytes": 2688
     },
     {
+      "path": "src/lib/sefaz-xml.ts",
+      "bytes": 863
+    },
+    {
       "path": "src/lib/office-dashboard-rules.vitest.ts",
       "bytes": 4754
     },
@@ -3631,7 +3639,7 @@
     },
     {
       "path": "src/lib/fiscal-movement.vitest.ts",
-      "bytes": 2197
+      "bytes": 4376
     },
     {
       "path": "src/lib/saas-contract-template.ts",
@@ -3835,7 +3843,7 @@
     },
     {
       "path": "src/lib/fiscal-movement.ts",
-      "bytes": 2993
+      "bytes": 5660
     },
     {
       "path": "src/lib/auth-routing.ts",
@@ -5315,7 +5323,7 @@
     },
     {
       "path": "src/components/app/fiscal/UnsolicitedInvoicesTab.tsx",
-      "bytes": 51567
+      "bytes": 51593
     },
     {
       "path": "src/components/app/fiscal/FiscalTaxesStage.tsx",
@@ -5343,7 +5351,11 @@
     },
     {
       "path": "src/components/app/fiscal/FiscalWorkflow.tsx",
-      "bytes": 39371
+      "bytes": 39528
+    },
+    {
+      "path": "src/components/app/fiscal/FiscalInvoiceHistory.tsx",
+      "bytes": 10059
     },
     {
       "path": "src/components/app/fiscal/FiscalMovementNotice.tsx",
@@ -6303,7 +6315,7 @@
     },
     {
       "path": "src/pages/app/CentralSefaz.tsx",
-      "bytes": 31041
+      "bytes": 30350
     },
     {
       "path": "src/pages/app/DP.tsx",
@@ -9096,6 +9108,26 @@
       "target": "@/lib/office-dashboard-rules"
     },
     {
+      "source": "src/hooks/useFiscalInvoiceHistory.ts",
+      "target": "@tanstack/react-query"
+    },
+    {
+      "source": "src/hooks/useFiscalInvoiceHistory.ts",
+      "target": "@/integrations/supabase/client"
+    },
+    {
+      "source": "src/hooks/useFiscalInvoiceHistory.ts",
+      "target": "@/hooks/useOfficeCompanies"
+    },
+    {
+      "source": "src/hooks/useFiscalInvoiceHistory.ts",
+      "target": "@/lib/central-rules"
+    },
+    {
+      "source": "src/hooks/useFiscalInvoiceHistory.ts",
+      "target": "@/lib/fiscal-movement"
+    },
+    {
       "source": "src/hooks/useNcmBase.ts",
       "target": "react"
     },
@@ -9612,6 +9644,10 @@
       "target": "./payroll-activity"
     },
     {
+      "source": "src/lib/sefaz-xml.ts",
+      "target": "@/integrations/supabase/client"
+    },
+    {
       "source": "src/lib/office-dashboard-rules.vitest.ts",
       "target": "vitest"
     },
@@ -9662,6 +9698,10 @@
     {
       "source": "src/lib/fiscal-movement.vitest.ts",
       "target": "vitest"
+    },
+    {
+      "source": "src/lib/fiscal-movement.vitest.ts",
+      "target": "./fiscal-movement"
     },
     {
       "source": "src/lib/fiscal-movement.vitest.ts",
@@ -25657,7 +25697,75 @@
     },
     {
       "source": "src/components/app/fiscal/FiscalWorkflow.tsx",
+      "target": "./FiscalInvoiceHistory"
+    },
+    {
+      "source": "src/components/app/fiscal/FiscalWorkflow.tsx",
       "target": "./FiscalClientNoticesTab"
+    },
+    {
+      "source": "src/components/app/fiscal/FiscalInvoiceHistory.tsx",
+      "target": "react"
+    },
+    {
+      "source": "src/components/app/fiscal/FiscalInvoiceHistory.tsx",
+      "target": "react-router-dom"
+    },
+    {
+      "source": "src/components/app/fiscal/FiscalInvoiceHistory.tsx",
+      "target": "lucide-react"
+    },
+    {
+      "source": "src/components/app/fiscal/FiscalInvoiceHistory.tsx",
+      "target": "sonner"
+    },
+    {
+      "source": "src/components/app/fiscal/FiscalInvoiceHistory.tsx",
+      "target": "@/components/ui/badge"
+    },
+    {
+      "source": "src/components/app/fiscal/FiscalInvoiceHistory.tsx",
+      "target": "@/components/ui/button"
+    },
+    {
+      "source": "src/components/app/fiscal/FiscalInvoiceHistory.tsx",
+      "target": "@/components/ui/card"
+    },
+    {
+      "source": "src/components/app/fiscal/FiscalInvoiceHistory.tsx",
+      "target": "@/components/ui/input"
+    },
+    {
+      "source": "src/components/app/fiscal/FiscalInvoiceHistory.tsx",
+      "target": "@/components/ui/label"
+    },
+    {
+      "source": "src/components/app/fiscal/FiscalInvoiceHistory.tsx",
+      "target": "@/components/ui/table"
+    },
+    {
+      "source": "src/components/app/fiscal/FiscalInvoiceHistory.tsx",
+      "target": "@/components/ui/MediaViewer"
+    },
+    {
+      "source": "src/components/app/fiscal/FiscalInvoiceHistory.tsx",
+      "target": "@/hooks/useFiscalInvoiceHistory"
+    },
+    {
+      "source": "src/components/app/fiscal/FiscalInvoiceHistory.tsx",
+      "target": "@/lib/central-rules"
+    },
+    {
+      "source": "src/components/app/fiscal/FiscalInvoiceHistory.tsx",
+      "target": "@/lib/fiscal-movement"
+    },
+    {
+      "source": "src/components/app/fiscal/FiscalInvoiceHistory.tsx",
+      "target": "@/lib/sefaz-xml"
+    },
+    {
+      "source": "src/components/app/fiscal/FiscalInvoiceHistory.tsx",
+      "target": "@/lib/utils"
     },
     {
       "source": "src/components/app/fiscal/FiscalMovementNotice.tsx",
@@ -36586,6 +36694,10 @@
     {
       "source": "src/pages/app/CentralSefaz.tsx",
       "target": "sonner"
+    },
+    {
+      "source": "src/pages/app/CentralSefaz.tsx",
+      "target": "@/lib/sefaz-xml"
     },
     {
       "source": "src/pages/app/CentralSefaz.tsx",

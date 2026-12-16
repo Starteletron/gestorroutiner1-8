@@ -135,3 +135,5 @@
 - [ ] Ainda não reconstruído: criar título à mão, importar títulos por planilha, receber com adiantamento do cliente e anexar comprovante em título de contrato — aguardando o usuário confirmar o que usava.
 - [x] Unificar recebíveis sem contrato apenas quando os serviços usados pertencem inequivocamente a um contrato; preservar avulsas (testes e prévia com dados simulados).
 - [x] Aplicar a confirmação: “Lavagem Geral Sec. Saúde” pertence à Secretaria; unificar sua exibição sem alterar valores ou levar avulsas junto (computador, celular e recebimentos testados).
+
+- [x] Contas a Receber: organizar a lateral em colunas, com detalhes visíveis sem expansão e ações de baixa e estorno preservadas; validado com dados simulados no computador e celular.

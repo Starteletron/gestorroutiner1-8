@@ -21,3 +21,5 @@ Persist every split Lava-Jato payment as an immutable snapshot on its order and 
 - Contas a Receber lists one row per contract (by contract title) or per client without contract, keyed by receivableGroupKey; clicking opens ReceivableClientSheet (local open state, because /cliente pages mount twice) with that row's washes/titles for receipt.
 - Missing receivable contract links are resolved for display by contractForServices using exact catalog IDs, all items and a unique same-company contract; preserve explicit sale/order/execution links and never infer from client/name/price, so avulsa washes remain separate. Open balances and receipts use the same rule without rewriting history.
 - Owner-confirmed legacy service memberships live in confirmedContractServices, scoped to company and existing contract; these affect receivable display only, never contract pricing or stored totals.
+
+- ReceivableClientSheet renders open notes and receipts as tables with always-visible details, so users can compare washes without expanding records.

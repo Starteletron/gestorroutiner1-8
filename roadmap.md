@@ -164,4 +164,4 @@
 
 ## PDV de vendas: busca de clientes
 - [x] Busca sem diferença de acento/maiúscula/pontuação, por palavras em qualquer ordem; lista completa (sem corte de 1000) e cadastros de nota de serviço incluídos; testado com dados simulados.
-- [ ] D S PEREIRA LTDA: 442 clientes importados em 15/08 foram desativados de uma vez em 14/10 e por isso não aparecem; aguardando o usuário dizer se devem ser reativados.
+- [x] D S PEREIRA LTDA: os 442 clientes desativados em 14/10 ficam desativados (removidos de propósito, confirmado pelo usuário).

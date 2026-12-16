@@ -12,6 +12,8 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { fetchAllPages } from "@/hooks/useOfficeCompanies";
+import { customerSearchText, matchesCustomerSearch, mergeCustomers } from "@/lib/customer-search";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { 
   Trash2, Plus, Minus, ShoppingCart, Search, Barcode, 
@@ -163,6 +165,8 @@ interface SelectedCustomer {
   endereco_cep: string | null;
   nivel_confianca: string | null;
   status_financeiro: string | null;
+  /** Cadastro de nota de serviço ainda sem cliente no PDV; vira cliente do PDV ao ser escolhido. */
+  _tomador?: Record<string, any>;
 }
 
 const PDVVendas = ({ scannerDetected = false, pendingScanCode, consumePendingScan }: PDVVendasProps) => {
@@ -225,24 +229,36 @@ const PDVVendas = ({ scannerDetected = false, pendingScanCode, consumePendingSca
           .sort((a: any, b: any) => String(a.nome).localeCompare(String(b.nome))) as SelectedCustomer[];
       }
 
-      let query = supabase
-        .from("pdv_customers")
-        .select(
-          "id, nome, telefone, email, cpf_cnpj, endereco_rua, endereco_numero, endereco_bairro, endereco_cidade, endereco_uf, endereco_cep, nivel_confianca, status_financeiro",
-        )
-        .eq("company_id", selectedCompany!.id)
-        .eq("ativo", true);
-
-      if (!isAdmin && currentMemberId) {
-        // vendedor vê seus clientes + clientes sem vendedor definido
-        query = query.or(`vendedor_id.eq.${currentMemberId},vendedor_id.is.null`);
-      }
+      // Monta a consulta a cada página, porque o construtor acumula ordenação e intervalo.
+      const buildQuery = () => {
+        let query = supabase
+          .from("pdv_customers")
+          .select(
+            "id, nome, telefone, email, cpf_cnpj, endereco_rua, endereco_numero, endereco_bairro, endereco_cidade, endereco_uf, endereco_cep, nivel_confianca, status_financeiro",
+          )
+          .eq("company_id", selectedCompany!.id)
+          .eq("ativo", true);
+        if (!isAdmin && currentMemberId) {
+          // vendedor vê seus clientes + clientes sem vendedor definido
+          query = query.or(`vendedor_id.eq.${currentMemberId},vendedor_id.is.null`);
+        }
+        return query;
+      };
 
       try {
-        const { data, error } = await query.order("nome");
-        if (error) throw error;
-        cacheCustomersLocally(selectedCompany!.id, data || []).catch(() => {});
-        return (data || []) as SelectedCustomer[];
+        // Lê todas as páginas: o limite de linhas da API não pode esconder clientes do fim da lista.
+        const data = await fetchAllPages<SelectedCustomer>((from, to) => buildQuery().order("nome").order("id").range(from, to));
+        cacheCustomersLocally(selectedCompany!.id, data).catch(() => {});
+        // Clientes cadastrados só para nota de serviço também aparecem na busca.
+        const { data: tomadores } = await supabase.from("tomadores").select("*")
+          .eq("company_id", selectedCompany!.id).eq("ativo", true).order("nome");
+        const extras: SelectedCustomer[] = ((tomadores as any[]) || []).map((t) => ({
+          id: `tomador_${t.id}`, nome: t.nome, telefone: t.telefone ?? null, email: t.email ?? null, cpf_cnpj: t.cpf_cnpj ?? null,
+          endereco_rua: t.endereco_rua ?? t.endereco ?? null, endereco_numero: t.endereco_numero ?? null,
+          endereco_bairro: t.endereco_bairro ?? null, endereco_cidade: t.endereco_cidade ?? null, endereco_uf: t.endereco_uf ?? null,
+          endereco_cep: t.endereco_cep ?? null, nivel_confianca: null, status_financeiro: null, _tomador: t,
+        }));
+        return mergeCustomers(data, extras);
       } catch (err) {
         const cached = await localDB.customers.where("company_id").equals(selectedCompany!.id).toArray();
         if (cached.length === 0) throw err;
@@ -460,6 +476,26 @@ const PDVVendas = ({ scannerDetected = false, pendingScanCode, consumePendingSca
   const [receiptFile, setReceiptFile] = useState<File | null>(null);
   const receiptInputRef = useRef<HTMLInputElement>(null);
   const [retroactiveDate, setRetroactiveDate] = useState<string>("");
+
+  // Escolher um cadastro de nota de serviço cria o cliente no PDV, porque a venda só aceita cliente do PDV.
+  const pickCustomer = async (c: SelectedCustomer) => {
+    setCustomerOpen(false);
+    if (!c._tomador) { setSelectedCustomerId(c.id); return; }
+    const t = c._tomador;
+    const { data, error } = await supabase.from("pdv_customers").insert({
+      company_id: selectedCompany!.id, nome: c.nome, cpf_cnpj: c.cpf_cnpj, telefone: c.telefone, email: c.email,
+      inscricao_estadual: t.inscricao_estadual ?? null, indicador_ie: t.indicador_ie ?? null,
+      endereco_rua: c.endereco_rua, endereco_numero: c.endereco_numero, endereco_complemento: t.endereco_complemento ?? null,
+      endereco_bairro: c.endereco_bairro, endereco_cidade: c.endereco_cidade, endereco_uf: c.endereco_uf, endereco_cep: c.endereco_cep,
+    } as any).select("id").single();
+    if (error || !data) { toast({ title: "Não foi possível usar este cliente no PDV.", variant: "destructive" }); return; }
+    queryClient.setQueryData<SelectedCustomer[]>(
+      ["pdv-seller-customers", selectedCompany?.id, isAdmin, currentMemberId, isOffline],
+      (old) => (old ?? []).map((x) => (x.id === c.id ? { ...c, id: data.id, _tomador: undefined } : x)),
+    );
+    setSelectedCustomerId(data.id);
+    queryClient.invalidateQueries({ queryKey: ["pdv-customers-unified"] });
+  };
 
   const selectedCustomer = useMemo(() => {
     if (!selectedCustomerId || selectedCustomerId === "__none__") return null;
@@ -2395,9 +2431,9 @@ const PDVVendas = ({ scannerDetected = false, pendingScanCode, consumePendingSca
                   >
                     <Command
                       className={isDark ? "bg-transparent" : ""}
-                      filter={(v, search) => {
-                        if (!search) return 1;
-                        return v.toLowerCase().includes(search.toLowerCase()) ? 1 : 0;
+                      filter={(v, search, keywords) => {
+                        if (!search.trim()) return 1;
+                        return matchesCustomerSearch(keywords?.length ? keywords.join(" ") : v, search) ? 1 : 0;
                       }}
                     >
                       <CommandInput
@@ -2418,16 +2454,15 @@ const PDVVendas = ({ scannerDetected = false, pendingScanCode, consumePendingSca
                             {t.none || "Nenhum"}
                           </CommandItem>
                           {sellerCustomers?.map((c) => {
-                            const docDigits = (c.cpf_cnpj || "").replace(/\D/g, "");
                             const cityUf = c.endereco_cidade
                               ? `${c.endereco_cidade}${c.endereco_uf ? `/${c.endereco_uf}` : ""}`
                               : "";
-                            const searchValue = `${c.nome} ${c.cpf_cnpj || ""} ${docDigits} ${cityUf} ${c.telefone || ""}`;
                             return (
                               <CommandItem
                                 key={c.id}
-                                value={searchValue}
-                                onSelect={() => { setSelectedCustomerId(c.id); setCustomerOpen(false); }}
+                                value={c.id}
+                                keywords={[customerSearchText(c)]}
+                                onSelect={() => { void pickCustomer(c); }}
                                 className={cn(isDark && "text-white aria-selected:bg-[#2a3a5c] aria-selected:text-white")}
                               >
                                 <Check className={cn("mr-2 h-4 w-4 shrink-0", selectedCustomerId === c.id ? "opacity-100" : "opacity-0")} />
@@ -2437,6 +2472,7 @@ const PDVVendas = ({ scannerDetected = false, pendingScanCode, consumePendingSca
                                     {c.cpf_cnpj || "Sem CNPJ/CPF"}
                                     {cityUf ? ` • ${cityUf}` : ""}
                                     {c.telefone ? ` • ${c.telefone}` : ""}
+                                    {c._tomador ? " • cadastro de nota de serviço" : ""}
                                   </span>
                                 </div>
                               </CommandItem>

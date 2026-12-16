@@ -161,3 +161,7 @@
 ## Fiscal: tela da empresa
 - [x] Aba “Mensagens ao Cliente” ao lado de Notas Fiscais (avisos diários até concluir) e aviso de movimentação de notas no topo, com quantidade por tipo; testado com dados simulados no computador e celular.
 - [ ] Conferir com a conta real do escritório se as quantidades batem com as notas de uma empresa conhecida.
+
+## PDV de vendas: busca de clientes
+- [x] Busca sem diferença de acento/maiúscula/pontuação, por palavras em qualquer ordem; lista completa (sem corte de 1000) e cadastros de nota de serviço incluídos; testado com dados simulados.
+- [ ] D S PEREIRA LTDA: 442 clientes importados em 15/08 foram desativados de uma vez em 14/10 e por isso não aparecem; aguardando o usuário dizer se devem ser reativados.

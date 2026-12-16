@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-16T00:41:57.097578+00:00",
+  "generated_at": "2026-12-16T12:23:19.907204+00:00",
   "files": [
     {
       "path": "tsconfig.node.json",
@@ -47,7 +47,7 @@
     },
     {
       "path": "roadmap.md",
-      "bytes": 14140
+      "bytes": 14317
     },
     {
       "path": "index.html",
@@ -59,7 +59,7 @@
     },
     {
       "path": "AGENTS.md",
-      "bytes": 4850
+      "bytes": 5072
     },
     {
       "path": "README.md",
@@ -3570,6 +3570,10 @@
       "bytes": 2378
     },
     {
+      "path": "src/lib/quote-pdf-rules.vitest.ts",
+      "bytes": 2045
+    },
+    {
       "path": "src/lib/pdf-worker.ts",
       "bytes": 272
     },
@@ -3723,7 +3727,7 @@
     },
     {
       "path": "src/lib/quote-pdf.ts",
-      "bytes": 12026
+      "bytes": 11677
     },
     {
       "path": "src/lib/financial-codes.ts",
@@ -3748,6 +3752,10 @@
     {
       "path": "src/lib/client-modules.ts",
       "bytes": 17301
+    },
+    {
+      "path": "src/lib/quote-pdf-rules.ts",
+      "bytes": 2236
     },
     {
       "path": "src/lib/payment-methods.ts",
@@ -5399,7 +5407,7 @@
     },
     {
       "path": "src/components/cliente/pdv/QuotesTab.tsx",
-      "bytes": 45528
+      "bytes": 45864
     },
     {
       "path": "src/components/cliente/pdv/QuoteSendDialog.tsx",
@@ -9360,6 +9368,14 @@
       "target": "lucide-react"
     },
     {
+      "source": "src/lib/quote-pdf-rules.vitest.ts",
+      "target": "vitest"
+    },
+    {
+      "source": "src/lib/quote-pdf-rules.vitest.ts",
+      "target": "./quote-pdf-rules"
+    },
+    {
       "source": "src/lib/pdf-worker.ts",
       "target": "pdfjs-dist"
     },
@@ -9484,6 +9500,10 @@
       "target": "@/lib/quotes"
     },
     {
+      "source": "src/lib/quote-pdf.ts",
+      "target": "@/lib/quote-pdf-rules"
+    },
+    {
       "source": "src/lib/financial-codes.ts",
       "target": "@/integrations/supabase/client"
     },
@@ -9514,6 +9534,10 @@
     {
       "source": "src/lib/lavajato-rules.ts",
       "target": "@/lib/payment-methods"
+    },
+    {
+      "source": "src/lib/quote-pdf-rules.ts",
+      "target": "@/lib/quotes"
     },
     {
       "source": "src/lib/smart-whatsapp.ts",

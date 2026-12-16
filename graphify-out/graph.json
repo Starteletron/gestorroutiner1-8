@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-16T00:17:15.521891+00:00",
+  "generated_at": "2026-12-16T00:30:12.875857+00:00",
   "files": [
     {
       "path": "tsconfig.node.json",
@@ -47,7 +47,7 @@
     },
     {
       "path": "roadmap.md",
-      "bytes": 13663
+      "bytes": 14027
     },
     {
       "path": "index.html",
@@ -59,7 +59,7 @@
     },
     {
       "path": "AGENTS.md",
-      "bytes": 4854
+      "bytes": 4850
     },
     {
       "path": "README.md",
@@ -3359,7 +3359,7 @@
     },
     {
       "path": "src/hooks/receivable-contract-data.ts",
-      "bytes": 950
+      "bytes": 825
     },
     {
       "path": "src/hooks/useSiteSubmoduleConfig.ts",
@@ -3607,7 +3607,7 @@
     },
     {
       "path": "src/lib/receivable-contracts.vitest.ts",
-      "bytes": 2183
+      "bytes": 1431
     },
     {
       "path": "src/lib/employee-import-template.ts",
@@ -3647,7 +3647,7 @@
     },
     {
       "path": "src/lib/receivable-contracts.ts",
-      "bytes": 1268
+      "bytes": 694
     },
     {
       "path": "src/lib/payroll-payments.ts",
@@ -8706,10 +8706,6 @@
     {
       "source": "src/hooks/receivable-contract-data.ts",
       "target": "@/integrations/supabase/client"
-    },
-    {
-      "source": "src/hooks/receivable-contract-data.ts",
-      "target": "@/lib/receivable-contracts"
     },
     {
       "source": "src/hooks/useSiteSubmoduleConfig.ts",

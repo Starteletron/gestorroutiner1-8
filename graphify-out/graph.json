@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-16T16:45:33.608882+00:00",
+  "generated_at": "2026-12-16T17:01:56.241955+00:00",
   "files": [
     {
       "path": "tsconfig.node.json",
@@ -3139,7 +3139,7 @@
     },
     {
       "path": "supabase/functions/login-2fa-request/index.ts",
-      "bytes": 9613
+      "bytes": 11051
     },
     {
       "path": "supabase/functions/delete-user/index.ts",
@@ -3182,8 +3182,16 @@
       "bytes": 3850
     },
     {
+      "path": "supabase/functions/_shared/trusted-device.ts",
+      "bytes": 875
+    },
+    {
       "path": "supabase/functions/_shared/spedy-settings-auth_test.ts",
       "bytes": 1139
+    },
+    {
+      "path": "supabase/functions/_shared/trusted-device_test.ts",
+      "bytes": 1058
     },
     {
       "path": "supabase/functions/_shared/spedy-settings-auth.ts",
@@ -3215,7 +3223,7 @@
     },
     {
       "path": "supabase/functions/login-2fa-verify/index.ts",
-      "bytes": 3836
+      "bytes": 4773
     },
     {
       "path": "supabase/functions/food-create-order/index.ts",
@@ -3287,7 +3295,7 @@
     },
     {
       "path": "src/pages/Auth.tsx",
-      "bytes": 19579
+      "bytes": 21809
     },
     {
       "path": "src/pages/Produtos.tsx",
@@ -3412,6 +3420,10 @@
     {
       "path": "src/hooks/useLavaJato.ts",
       "bytes": 41398
+    },
+    {
+      "path": "src/hooks/useOfficeDashboard.ts",
+      "bytes": 10501
     },
     {
       "path": "src/hooks/useNcmBase.ts",
@@ -3570,6 +3582,10 @@
       "bytes": 2688
     },
     {
+      "path": "src/lib/office-dashboard-rules.vitest.ts",
+      "bytes": 4754
+    },
+    {
       "path": "src/lib/import-template.ts",
       "bytes": 4264
     },
@@ -3600,6 +3616,10 @@
     {
       "path": "src/lib/client-mobile-rules.vitest.ts",
       "bytes": 1546
+    },
+    {
+      "path": "src/lib/trusted-device.ts",
+      "bytes": 718
     },
     {
       "path": "src/lib/saas-contract-template.ts",
@@ -3744,6 +3764,10 @@
     {
       "path": "src/lib/client-mobile-rules.ts",
       "bytes": 1921
+    },
+    {
+      "path": "src/lib/office-dashboard-rules.ts",
+      "bytes": 8890
     },
     {
       "path": "src/lib/query-keys.ts",
@@ -4964,6 +4988,10 @@
     {
       "path": "src/components/app/propostas/ServiceProposalGenerator.tsx",
       "bytes": 19796
+    },
+    {
+      "path": "src/components/app/dashboard/OfficeDashboard.tsx",
+      "bytes": 32324
     },
     {
       "path": "src/components/app/central/CompanyPicker.tsx",
@@ -6187,7 +6215,7 @@
     },
     {
       "path": "src/pages/app/AppDashboard.tsx",
-      "bytes": 36863
+      "bytes": 25661
     },
     {
       "path": "src/pages/app/FinanceiroContabil.tsx",
@@ -8044,6 +8072,10 @@
       "target": "https://esm.sh/@supabase/supabase-js@2"
     },
     {
+      "source": "supabase/functions/login-2fa-request/index.ts",
+      "target": "../_shared/trusted-device.ts"
+    },
+    {
       "source": "supabase/functions/delete-user/index.ts",
       "target": "https://esm.sh/@supabase/supabase-js@2"
     },
@@ -8136,6 +8168,14 @@
       "target": "./spedy-settings-auth.ts"
     },
     {
+      "source": "supabase/functions/_shared/trusted-device_test.ts",
+      "target": "https://deno.land/std@0.168.0/testing/asserts.ts"
+    },
+    {
+      "source": "supabase/functions/_shared/trusted-device_test.ts",
+      "target": "./trusted-device.ts"
+    },
+    {
       "source": "supabase/functions/_shared/spedy-key_test.ts",
       "target": "https://deno.land/std@0.168.0/testing/asserts.ts"
     },
@@ -8174,6 +8214,10 @@
     {
       "source": "supabase/functions/login-2fa-verify/index.ts",
       "target": "https://esm.sh/@supabase/supabase-js@2"
+    },
+    {
+      "source": "supabase/functions/login-2fa-verify/index.ts",
+      "target": "../_shared/trusted-device.ts"
     },
     {
       "source": "supabase/functions/food-create-order/index.ts",
@@ -8478,6 +8522,14 @@
     {
       "source": "src/pages/Auth.tsx",
       "target": "@/components/ui/label"
+    },
+    {
+      "source": "src/pages/Auth.tsx",
+      "target": "@/components/ui/checkbox"
+    },
+    {
+      "source": "src/pages/Auth.tsx",
+      "target": "@/lib/trusted-device"
     },
     {
       "source": "src/pages/Auth.tsx",
@@ -8966,6 +9018,34 @@
     {
       "source": "src/hooks/useLavaJato.ts",
       "target": "@/lib/sales-to-financeiro"
+    },
+    {
+      "source": "src/hooks/useOfficeDashboard.ts",
+      "target": "react"
+    },
+    {
+      "source": "src/hooks/useOfficeDashboard.ts",
+      "target": "@tanstack/react-query"
+    },
+    {
+      "source": "src/hooks/useOfficeDashboard.ts",
+      "target": "@/integrations/supabase/client"
+    },
+    {
+      "source": "src/hooks/useOfficeDashboard.ts",
+      "target": "@/contexts/AuthContext"
+    },
+    {
+      "source": "src/hooks/useOfficeDashboard.ts",
+      "target": "@/hooks/useOfficeCompanies"
+    },
+    {
+      "source": "src/hooks/useOfficeDashboard.ts",
+      "target": "@/lib/central-rules"
+    },
+    {
+      "source": "src/hooks/useOfficeDashboard.ts",
+      "target": "@/lib/office-dashboard-rules"
     },
     {
       "source": "src/hooks/useNcmBase.ts",
@@ -9482,6 +9562,14 @@
     {
       "source": "src/lib/payroll-activity.vitest.ts",
       "target": "./payroll-activity"
+    },
+    {
+      "source": "src/lib/office-dashboard-rules.vitest.ts",
+      "target": "vitest"
+    },
+    {
+      "source": "src/lib/office-dashboard-rules.vitest.ts",
+      "target": "./office-dashboard-rules"
     },
     {
       "source": "src/lib/category-icons.ts",
@@ -20546,6 +20634,74 @@
     {
       "source": "src/components/app/propostas/ServiceProposalGenerator.tsx",
       "target": "@/lib/saas-contract-template"
+    },
+    {
+      "source": "src/components/app/dashboard/OfficeDashboard.tsx",
+      "target": "react"
+    },
+    {
+      "source": "src/components/app/dashboard/OfficeDashboard.tsx",
+      "target": "react-router-dom"
+    },
+    {
+      "source": "src/components/app/dashboard/OfficeDashboard.tsx",
+      "target": "lucide-react"
+    },
+    {
+      "source": "src/components/app/dashboard/OfficeDashboard.tsx",
+      "target": "recharts"
+    },
+    {
+      "source": "src/components/app/dashboard/OfficeDashboard.tsx",
+      "target": "@/components/ui/avatar"
+    },
+    {
+      "source": "src/components/app/dashboard/OfficeDashboard.tsx",
+      "target": "@/components/ui/badge"
+    },
+    {
+      "source": "src/components/app/dashboard/OfficeDashboard.tsx",
+      "target": "@/components/ui/button"
+    },
+    {
+      "source": "src/components/app/dashboard/OfficeDashboard.tsx",
+      "target": "@/components/ui/card"
+    },
+    {
+      "source": "src/components/app/dashboard/OfficeDashboard.tsx",
+      "target": "@/components/ui/command"
+    },
+    {
+      "source": "src/components/app/dashboard/OfficeDashboard.tsx",
+      "target": "@/components/ui/progress"
+    },
+    {
+      "source": "src/components/app/dashboard/OfficeDashboard.tsx",
+      "target": "@/components/ui/select"
+    },
+    {
+      "source": "src/components/app/dashboard/OfficeDashboard.tsx",
+      "target": "@/components/ui/skeleton"
+    },
+    {
+      "source": "src/components/app/dashboard/OfficeDashboard.tsx",
+      "target": "@/components/ui/table"
+    },
+    {
+      "source": "src/components/app/dashboard/OfficeDashboard.tsx",
+      "target": "@/hooks/useOfficeDashboard"
+    },
+    {
+      "source": "src/components/app/dashboard/OfficeDashboard.tsx",
+      "target": "@/lib/central-rules"
+    },
+    {
+      "source": "src/components/app/dashboard/OfficeDashboard.tsx",
+      "target": "@/lib/office-dashboard-rules"
+    },
+    {
+      "source": "src/components/app/dashboard/OfficeDashboard.tsx",
+      "target": "@/lib/utils"
     },
     {
       "source": "src/components/app/central/CompanyPicker.tsx",
@@ -35229,7 +35385,11 @@
     },
     {
       "source": "src/pages/app/AppDashboard.tsx",
-      "target": "@/components/app/TeamManagementDashboard"
+      "target": "@/components/app/dashboard/OfficeDashboard"
+    },
+    {
+      "source": "src/pages/app/AppDashboard.tsx",
+      "target": "@/lib/office-dashboard-rules"
     },
     {
       "source": "src/pages/app/AppDashboard.tsx",

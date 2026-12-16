@@ -1,6 +1,6 @@
 # Design system
 
-Generated: 2026-12-16T16:45:33.608882+00:00
+Generated: 2026-12-16T17:01:56.241955+00:00
 
 ## Tokens
 - --background: 214 32% 93% (src/index.css)
@@ -245,6 +245,7 @@ Generated: 2026-12-16T16:45:33.608882+00:00
 - src/components/app/contabil/ChartAccountDialog.tsx
 - src/components/app/contabil/ChartLinksPanel.tsx
 - src/components/app/contabil/PlanoContasTab.tsx
+- src/components/app/dashboard/OfficeDashboard.tsx
 - src/components/app/demandas/DemandSubtasks.tsx
 - src/components/app/demandas/DemandasDashboard.tsx
 - src/components/app/dp/ContractsTab.tsx

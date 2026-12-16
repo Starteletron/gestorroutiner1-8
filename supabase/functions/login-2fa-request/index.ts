@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { deviceHash, isDeviceToken, isStillTrusted } from "../_shared/trusted-device.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -65,6 +66,7 @@ Deno.serve(async (req) => {
     const body = await req.json().catch(() => ({}));
     const email = typeof body?.email === "string" ? body.email.trim().toLowerCase() : "";
     const password = typeof body?.password === "string" ? body.password : "";
+    const deviceToken = isDeviceToken(body?.deviceToken) ? body.deviceToken : null;
 
     if (!email || !email.includes("@") || email.length > 255 || !password) {
       return json({ error: "E-mail ou senha inválidos." }, 400);
@@ -132,6 +134,31 @@ Deno.serve(async (req) => {
         return json({ error: "Não foi possível concluir o acesso." }, 500);
       }
       return json({ success: true, requiresTwoFactor: false, tokenHash });
+    }
+
+    // Máquina já autorizada por este usuário: a senha foi conferida acima, então dispensa o código.
+    if (deviceToken) {
+      const hash = await deviceHash(deviceToken);
+      const { data: trusted, error: trustedError } = await admin
+        .from("user_trusted_devices")
+        .select("id, expires_at")
+        .eq("email", email)
+        .eq("device_hash", hash)
+        .maybeSingle();
+      if (trustedError) console.error("trusted device lookup error:", trustedError.message);
+      if (trusted && isStillTrusted(trusted.expires_at)) {
+        const { data: link, error: linkError } = await admin.auth.admin.generateLink({ type: "magiclink", email });
+        const tokenHash = link?.properties?.hashed_token;
+        if (linkError || !tokenHash) {
+          console.error("generate trusted login link error:", linkError);
+          return json({ error: "Não foi possível concluir o acesso." }, 500);
+        }
+        await admin
+          .from("user_trusted_devices")
+          .update({ last_used_at: new Date().toISOString(), user_agent: req.headers.get("user-agent")?.slice(0, 400) ?? null })
+          .eq("id", trusted.id);
+        return json({ success: true, requiresTwoFactor: false, trustedDevice: true, tokenHash });
+      }
     }
 
     // 2) Rate limit simples: 1 código por minuto por e-mail

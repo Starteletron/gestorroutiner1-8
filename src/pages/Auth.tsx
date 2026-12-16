@@ -5,6 +5,8 @@ import startcLogo from "@/assets/startc-logo.png";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
+import { ensureDeviceToken, getDeviceToken } from "@/lib/trusted-device";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
@@ -25,6 +27,8 @@ const Auth = () => {
   const [step, setStep] = useState<"credentials" | "code" | "done">("credentials");
   const [otpCode, setOtpCode] = useState("");
   const [resendIn, setResendIn] = useState(0);
+  // Marcado por padrão quando esta máquina já foi autorizada antes.
+  const [rememberDevice, setRememberDevice] = useState(() => !!getDeviceToken());
 
   const { user, profile, roles, loading, isAdmin, isSuperAdmin, isInternalUser } = useAuth();
   const { toast } = useToast();
@@ -135,7 +139,8 @@ const Auth = () => {
   };
 
   const sendCode = async (email: string, password: string) => {
-    const result = await invokeFn("login-2fa-request", { email, password });
+    const deviceToken = rememberDevice ? getDeviceToken() : null;
+    const result = await invokeFn("login-2fa-request", { email, password, ...(deviceToken ? { deviceToken } : {}) });
     if (result.requiresTwoFactor !== false) setResendIn(60);
     return result;
   };
@@ -220,7 +225,12 @@ const Auth = () => {
     inFlight.current.verify = true;
     setIsLoading(true);
     try {
-      const result = await invokeFn("login-2fa-verify", { email: loginEmail.trim(), code });
+      const deviceToken = rememberDevice ? ensureDeviceToken() : null;
+      const result = await invokeFn("login-2fa-verify", {
+        email: loginEmail.trim(),
+        code,
+        ...(deviceToken ? { rememberDevice: true, deviceToken } : {}),
+      });
       const tokenHash = result?.tokenHash as string | undefined;
       if (!tokenHash) throw new Error("Não foi possível concluir o acesso.");
 
@@ -379,6 +389,19 @@ const Auth = () => {
                     </div>
                   </div>
 
+                  <div className="flex items-start gap-2.5 pt-1">
+                    <Checkbox
+                      id="remember-device-login"
+                      checked={rememberDevice}
+                      onCheckedChange={(v) => setRememberDevice(v === true)}
+                      className="mt-0.5 border-white/40 data-[state=checked]:bg-sky-500 data-[state=checked]:border-sky-500 data-[state=checked]:text-white"
+                    />
+                    <Label htmlFor="remember-device-login" className="text-white/70 text-xs leading-relaxed font-normal cursor-pointer">
+                      Manter conectado nesta máquina por 1 ano
+                      <span className="block text-white/40">Depois de confirmar o código uma vez, não pedimos de novo neste navegador.</span>
+                    </Label>
+                  </div>
+
                   <Button
                     type="submit"
                     className="w-full h-11 bg-sky-500 hover:bg-sky-400 text-white font-medium rounded-xl shadow-lg shadow-sky-500/20 transition-all hover:shadow-sky-400/30 mt-4"
@@ -425,6 +448,19 @@ const Auth = () => {
                       onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
                       autoFocus
                     />
+                  </div>
+
+                  <div className="flex items-start gap-2.5 pt-1">
+                    <Checkbox
+                      id="remember-device-code"
+                      checked={rememberDevice}
+                      onCheckedChange={(v) => setRememberDevice(v === true)}
+                      className="mt-0.5 border-white/40 data-[state=checked]:bg-sky-500 data-[state=checked]:border-sky-500 data-[state=checked]:text-white"
+                    />
+                    <Label htmlFor="remember-device-code" className="text-white/70 text-xs leading-relaxed font-normal cursor-pointer">
+                      Manter conectado nesta máquina por 1 ano
+                      <span className="block text-white/40">Esta máquina fica autorizada e não pede mais o código.</span>
+                    </Label>
                   </div>
 
                   <Button

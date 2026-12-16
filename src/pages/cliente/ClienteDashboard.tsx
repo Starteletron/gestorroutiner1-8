@@ -1,3 +1,6 @@
+import { ClientMobileMonth, ClientMobileMetric } from "@/components/cliente/ClientMobileOverview";
+import { ClientNotifications } from "@/components/cliente/ClientNotifications";
+import FinanceiroResumoEnxuto from "@/components/app/financeiro/FinanceiroResumoEnxuto";
 import { useState, useMemo, useRef, useCallback } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useClient } from "@/contexts/ClientContext";
@@ -15,6 +18,11 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { cn } from "@/lib/utils";
 import {
   Eye,
+  Menu,
+  BarChart3,
+  Coins,
+  Folder,
+  ClipboardCheck,
   EyeOff,
   Plus,
   MoreVertical,
@@ -60,7 +68,7 @@ type Lancamento = {
 };
 
 const ClienteDashboard = () => {
-  const { selectedCompany } = useClient();
+  const { selectedCompany, memberModules } = useClient();
   const { user } = useAuth();
   const { t, language } = useLanguage();
   const navigate = useNavigate();
@@ -268,7 +276,33 @@ const ClienteDashboard = () => {
   const openExpenseForm = () => navigate("/cliente/despesas?nova=1");
 
   return (
-    <div className="space-y-8">
+    <>
+    <div className="lg:hidden space-y-3">
+      <div className="client-mobile-banner">
+        <div className="mb-5 flex items-center justify-between gap-3">
+          <button aria-label="Menu da área do cliente" onClick={() => window.dispatchEvent(new Event("open-client-mobile-menu"))} className="flex h-10 w-10 items-center justify-center rounded-full bg-primary-foreground/10"><Menu className="h-5 w-5" /></button>
+          <div className="text-center"><p className="text-base font-extrabold tracking-wide">{companyName || "Área do cliente"}</p><p className="text-[9px] uppercase tracking-[0.2em] opacity-75">Gestão do seu negócio</p></div>
+          <ClientNotifications />
+        </div>
+        <h1 className="text-[22px] font-bold">Olá, {firstName}</h1>
+        <p className="mt-1 text-xs opacity-90">Acompanhe o resultado do seu negócio.</p>
+      </div>
+      <div className="relative !-mt-7"><ClientMobileMonth value={selectedMonth} onChange={setSelectedMonth} /></div>
+      <div className="space-y-2 pt-1">
+        <ClientMobileMetric label={labelReceived} value={displayReceived} icon={Coins} tone="income" hidden={!showBalance} onClick={() => navigate("/cliente/financeiro")} />
+        <ClientMobileMetric label={labelSpent} value={displaySpent} icon={Wallet} tone="expense" hidden={!showBalance} onClick={() => navigate("/cliente/despesas")} />
+        <ClientMobileMetric label="Saldo do Período" value={displaySaldo} icon={BarChart3} tone="balance" hidden={!showBalance} onClick={() => navigate("/cliente/financeiro")} />
+      </div>
+      {selectedCompany?.id && <FinanceiroResumoEnxuto companyId={selectedCompany.id} competencia={selectedMonth} mobileMode="chart" />}
+      <div className="client-mobile-panel !p-3">
+        <h2 className="mb-2 text-sm font-bold">Acessos Rápidos</h2>
+        <div className="grid grid-cols-3 gap-2">
+          {[{ label: "Guias de Impostos", icon: Receipt, module: "impostos", path: "/cliente/impostos" }, { label: "Documentos e Certidões", icon: Folder, module: "documentos", path: "/cliente/documentos" }, { label: "Minhas Solicitações", icon: ClipboardCheck, module: "solicitacoes", path: "/cliente/solicitacoes" }].filter(item => memberModules === null || memberModules.includes(item.module)).map(item => <button key={item.path} onClick={() => navigate(item.path)} className="flex min-h-20 flex-col items-center justify-center gap-2 rounded-xl border border-border bg-background px-1 py-2"><item.icon className="h-6 w-6 text-primary" /><span className="text-center text-[10px] leading-tight">{item.label}</span></button>)}
+        </div>
+      </div>
+      <button onClick={() => setShowBalance(!showBalance)} className="flex items-center gap-2 py-2 text-xs text-muted-foreground">{showBalance ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}{showBalance ? "Ocultar valores" : "Mostrar valores"}</button>
+    </div>
+    <div className="hidden lg:block space-y-8">
       {/* Top Header matching AppDashboard */}
       <div className="flex items-start justify-between gap-3 flex-wrap">
         <div>
@@ -567,6 +601,7 @@ const ClienteDashboard = () => {
         </div>
       </div>
     </div>
+    </>
   );
 };
 

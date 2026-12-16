@@ -141,3 +141,7 @@
 - [x] Contratos: criar PROJETA com os serviços "(Projeta)", renomear a Secretaria para Saúde, incluir "Lavagem Geral Sec. Saúde" e vincular os clientes; conferido por consulta aos dados reais.
 - [x] Correção: Geovane pertence ao MAX FROTA (11 lavagens "Sec. Saúde" dele vinculadas ao MAX FROTA) e "Lavagem Americana I.V G" incluída no Instituto Viver.
 - [x] Lavagens de moto e quadriciclo do Geovane (3, R$ 107,20) vinculadas ao MAX FROTA por confirmação do usuário.
+
+## Área do cliente mobile
+- [x] Adaptar início, financeiro, despesas e navegação inferior ao modelo enviado, preservando dados e acesso.
+- [x] Conferir telas e ações no celular e verificar que o computador mantém a apresentação atual (dados simulados).

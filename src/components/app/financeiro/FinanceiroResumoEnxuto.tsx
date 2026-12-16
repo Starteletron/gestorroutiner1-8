@@ -1,3 +1,5 @@
+import { ClientMobileMetric } from "@/components/cliente/ClientMobileOverview";
+import { useNavigate } from "react-router-dom";
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -29,6 +31,7 @@ import FinanceiroAnalises from "./FinanceiroAnalises";
 interface Props {
   companyId: string;
   competencia: string; // YYYY-MM
+  mobileMode?: "finance" | "chart";
 }
 
 const fmt = (v: number) =>
@@ -66,7 +69,8 @@ const PALETTE = [
   "hsl(220 15% 55%)",
 ];
 
-export default function FinanceiroResumoEnxuto({ companyId, competencia }: Props) {
+export default function FinanceiroResumoEnxuto({ companyId, competencia, mobileMode }: Props) {
+  const navigate = useNavigate();
   const last6Months = useMemo(() => {
     const base = parse(competencia, "yyyy-MM", new Date());
     return Array.from({ length: 6 }, (_, i) => format(subMonths(base, 5 - i), "yyyy-MM"));
@@ -337,7 +341,35 @@ export default function FinanceiroResumoEnxuto({ companyId, competencia }: Props
   }
 
   return (
-    <div className="space-y-5">
+    <>
+    <div className={cn("space-y-4 lg:hidden", !mobileMode && "hidden")}>
+      {mobileMode === "finance" && <div className="client-mobile-panel client-mobile-income flex items-center justify-between">
+        <div><h2 className="text-sm font-semibold text-foreground">Resultado do Período</h2><p className="mt-1 text-[28px] font-bold tabular-nums text-foreground">{fmt(resultado)}</p><p className="mt-1 text-xs text-muted-foreground">Competência {monthLabel(competencia)}</p></div><Wallet className="h-10 w-10" />
+      </div>}
+      <div className="client-mobile-panel">
+        <h2 className="mb-4 flex items-center gap-2 text-sm font-bold"><TrendingUp className="h-5 w-5 text-primary" />{mobileMode === "chart" ? "Evolução do Resultado" : "Receitas x Despesas"}</h2>
+        <div className="h-32 w-full" role="img" aria-label="Gráfico de receitas e despesas dos últimos três meses">
+          <ResponsiveContainer width="100%" height="100%">
+            <BarChart data={historico.slice(-3).map(h => ({ ...h, despesa: transactions.filter(t => t.competencia === h.competencia && t.tipo === "despesa" && !isNotaInvalida(t)).reduce((sum, t) => sum + Number(t.valor || 0), 0) }))} margin={{ top: 8, right: 0, left: -15, bottom: 0 }}>
+              <CartesianGrid vertical={false} stroke="hsl(var(--border))" />
+              <XAxis dataKey="mes" axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: "hsl(var(--foreground))" }} />
+              <YAxis width={55} axisLine={false} tickLine={false} tickFormatter={fmtCompact} tick={{ fontSize: 10, fill: "hsl(var(--muted-foreground))" }} />
+              <Tooltip formatter={(value: number) => fmt(value)} contentStyle={{ borderRadius: 12, background: "hsl(var(--card))", borderColor: "hsl(var(--border))", color: "hsl(var(--foreground))" }} />
+              <Bar name="Receitas" dataKey="receita" fill="hsl(var(--primary))" radius={[5, 5, 0, 0]} maxBarSize={36} />
+              <Bar name="Despesas" dataKey="despesa" fill="hsl(var(--destructive))" radius={[5, 5, 0, 0]} maxBarSize={24} />
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+        <div className="mt-2 flex justify-center gap-5 text-[11px]"><span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-primary" />Receitas</span><span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-destructive" />Despesas</span></div>
+      </div>
+      {mobileMode === "finance" && <div className="space-y-2">
+        <ClientMobileMetric label="Receitas" value={faturamento} icon={TrendingUp} tone="income" />
+        <ClientMobileMetric label="Despesas" value={despesas} icon={TrendingDown} tone="expense" />
+        <div className="client-mobile-panel flex items-center justify-between text-sm"><span>Saldo da conta</span><strong>{fmt(saldoConta)}</strong></div>
+        <button onClick={() => navigate("/cliente/financeiro?tab=producao")} className="client-mobile-panel flex w-full items-center justify-between text-sm"><span>Ver movimentações</span><ArrowUpRight className="h-4 w-4 text-primary" /></button>
+      </div>}
+    </div>
+    <div className={cn("space-y-5", mobileMode && "hidden lg:block")}>
       {/* KPIs */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         {kpis.map((k) => (
@@ -521,5 +553,6 @@ export default function FinanceiroResumoEnxuto({ companyId, competencia }: Props
 
       <FinanceiroAnalises companyId={companyId} competencia={competencia} />
     </div>
+    </>
   );
 }

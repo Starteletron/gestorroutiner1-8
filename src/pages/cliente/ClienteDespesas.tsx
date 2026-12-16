@@ -1,3 +1,4 @@
+import { ClientMobileMonth, ClientMobileMetric } from "@/components/cliente/ClientMobileOverview";
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useClient } from "@/contexts/ClientContext";
@@ -746,9 +747,18 @@ const ClienteDespesas = () => {
   const firstName = user?.user_metadata?.nome?.split(" ")[0] || user?.email?.split("@")[0] || "Usuário";
 
   return (
-    <div className="pb-4 max-w-4xl mx-auto -mt-2">
+    <div className="pb-4 max-w-4xl mx-auto lg:-mt-2">
+      <div className="lg:hidden space-y-4">
+        <div className="-mt-2 mb-5 flex h-12 items-center justify-between">
+          <Button variant="ghost" size="icon" aria-label="Voltar ao início" onClick={() => navigateRouter("/cliente")}><ArrowLeft className="h-5 w-5" /></Button>
+          <h1 className="text-base font-semibold">Despesas</h1>
+          <Button variant="ghost" size="icon" aria-label="Menu da área do cliente" onClick={() => window.dispatchEvent(new Event("open-client-mobile-menu"))}><Menu className="h-5 w-5" /></Button>
+        </div>
+        <ClientMobileMonth value={selectedMonth} onChange={setSelectedMonth} />
+        <ClientMobileMetric label="Total de Despesas" value={totalDespesas} icon={Wallet} tone="expense" hidden={!showBalance} />
+      </div>
       {/* ── HERO HEADER (Mercado Pago style) ── */}
-      <div className="bg-[#1e3a5f] -mx-4 -mt-4 px-5 pt-6 pb-8 rounded-b-[2rem] relative overflow-hidden">
+      <div className="hidden lg:block bg-[#1e3a5f] -mx-4 -mt-4 px-5 pt-6 pb-8 rounded-b-[2rem] relative overflow-hidden">
         {/* subtle decorative circles */}
         <div className="absolute -top-10 -right-10 w-40 h-40 rounded-full bg-white/5" />
         <div className="absolute -bottom-14 -left-14 w-52 h-52 rounded-full bg-white/5" />
@@ -839,7 +849,7 @@ const ClienteDespesas = () => {
       {/* ── CONTENT BELOW HEADER ── */}
       <div className="px-1 pt-5 space-y-4">
         {/* Month selector */}
-        <div className="flex items-center gap-2 overflow-x-auto pb-1 -mx-1 px-1 scrollbar-hide">
+        <div className="hidden lg:flex items-center gap-2 overflow-x-auto pb-1 -mx-1 px-1 scrollbar-hide">
           {monthOptions.map((opt) => (
             <button
               key={opt.value}
@@ -861,13 +871,13 @@ const ClienteDespesas = () => {
         {/* Section header + action */}
         <div className="flex items-center justify-between gap-2">
           <h2 className={cn("text-base font-bold", isDark ? "text-white" : "text-slate-900")}>
-            {t.entries}
+            {t.entries} ({expenses?.length || 0})
           </h2>
           <div className="flex items-center gap-2">
             <Button
               size="sm"
               onClick={() => setShowNewExpense(true)}
-              className="bg-[#1e3a5f] hover:bg-[#2a4f7f] text-white rounded-full px-4 gap-1.5 h-9"
+              className="rounded-full px-4 gap-1.5 h-9"
             >
               <Plus className="h-4 w-4" /> {t.newExpense}
             </Button>
@@ -955,14 +965,11 @@ const ClienteDespesas = () => {
 
         {/* Expenses List */}
         {(!expenses || expenses.length === 0) ? (
-          <div className={cn(
-            "rounded-2xl border p-8 text-center",
-            isDark ? "bg-[#0a0a0a] border-white/10" : "bg-white border-slate-200"
-          )}>
-            <Receipt className={cn("h-10 w-10 mx-auto mb-3", isDark ? "text-slate-600" : "text-slate-300")} />
-            <p className={cn("text-sm", isDark ? "text-slate-400" : "text-slate-500")}>
-              {t.noExpenses}
-            </p>
+          <div className="client-mobile-panel flex min-h-[360px] flex-col items-center justify-center px-5 py-10 text-center">
+            <div className="mb-6 flex h-24 w-24 items-center justify-center rounded-full bg-primary/5"><Receipt className="h-12 w-12 stroke-[1.3] text-muted-foreground/60" /></div>
+            <h2 className="text-base font-semibold">Nenhuma despesa neste mês</h2>
+            <p className="mt-2 max-w-64 text-sm text-muted-foreground">Clique em “Nova Despesa” para lançar um comprovante.</p>
+            <Button onClick={() => setShowNewExpense(true)} className="mt-7 h-11 w-60 rounded-full"><Plus className="mr-2 h-4 w-4" />Nova Despesa</Button>
           </div>
         ) : (
           <div className="space-y-2">

@@ -27,6 +27,7 @@ import { cn } from "@/lib/utils";
 
 import {
   Home,
+  ChevronLeft,
   DollarSign,
   FileText,
   ShoppingCart,
@@ -701,48 +702,13 @@ const ClientLayout = () => {
       </TooltipProvider>
 
       {/* Mobile Layout - Header + Bottom Nav */}
-      <div className="lg:hidden flex flex-col min-h-screen">
+      <div className="client-mobile-theme lg:hidden flex flex-col min-h-screen">
         {/* Mobile Header - hidden on despesas page which has its own hero */}
-        <header className={cn("sticky top-0 z-50", headerBg, headerText, (location.pathname === "/cliente/despesas" || location.pathname === "/cliente" || location.pathname === "/cliente/perfil") && "hidden")}>
-          <div className="flex items-center justify-between px-4 py-3">
-            {/* Left - Company Info */}
-            <div className="flex items-center gap-3 flex-1 min-w-0">
-              <div className="h-9 w-9 rounded-xl bg-sidebar-primary/20 text-sidebar-primary border border-sidebar-primary/30 flex items-center justify-center font-bold font-display text-xs shrink-0">
-                GR
-              </div>
-              <div className="min-w-0">
-                <div className="flex items-center gap-1.5">
-                  <p className={cn("text-[11px] font-medium tracking-wide uppercase truncate", isDark ? "text-[#5b9bd5]" : "text-[#1e3a5f]")}>
-                    {t.welcomeUser}{profile?.full_name ? `, ${profile.full_name.split(" ")[0]}` : ""}
-                  </p>
-                  {!isPdvOnly && <ClientNotifications />}
-                </div>
-              </div>
-            </div>
-
-
-            {/* Right - Actions */}
-            <div className="flex items-center gap-1">
-              <button
-                onClick={handleSignOut}
-                className={cn(
-                  "flex h-9 w-9 items-center justify-center rounded-lg text-red-400 transition-colors",
-                  isDark ? "hover:bg-white/10" : "hover:bg-slate-100"
-                )}
-                aria-label="Sair"
-              >
-                <LogOut className="h-4 w-4" />
-              </button>
-              
-              <Button
-                variant="ghost"
-                size="icon"
-                className={cn("h-9 w-9", isDark ? "text-white hover:bg-white/10" : "text-foreground hover:bg-slate-100")}
-                onClick={() => setMobileMenuOpen(true)}
-              >
-                <Menu className="h-4 w-4" />
-              </Button>
-            </div>
+        <header className={cn("sticky top-0 z-40 border-b border-border/60 bg-background/95 backdrop-blur-xl", (location.pathname === "/cliente/despesas" || location.pathname === "/cliente" || location.pathname === "/cliente/perfil") && "hidden")}>
+          <div className="flex h-16 items-center justify-between px-4">
+            <Button variant="ghost" size="icon" aria-label="Voltar ao início" onClick={() => navigate("/cliente")}><ChevronLeft className="h-6 w-6" /></Button>
+            <h1 className="text-base font-semibold">{menuItems.find(item => item.path === location.pathname)?.title || "Área do cliente"}</h1>
+            <Button variant="ghost" size="icon" aria-label="Menu da área do cliente" onClick={() => setMobileMenuOpen(true)}><Menu className="h-5 w-5" /></Button>
           </div>
         </header>
 
@@ -834,7 +800,7 @@ const ClientLayout = () => {
 
         {/* Mobile Main Content */}
         <main className={cn(
-          "flex-1 min-h-0", location.pathname === "/cliente" ? "bg-background" : mainBg,
+          "flex-1 min-h-0 bg-background",
           location.pathname.startsWith("/cliente/relatorio-gerencial")
             ? "p-0"
             : location.pathname.startsWith("/cliente/pdv/estoque") || location.pathname.startsWith("/cliente/pdv/produtos")
@@ -846,13 +812,13 @@ const ClientLayout = () => {
       </div>
 
       {/* Bottom Navigation - Mobile Only */}
-      <nav className={cn("lg:hidden fixed bottom-0 left-0 right-0 z-50 safe-bottom", bottomNavBg)}>
-        <div className="flex items-end justify-around py-2 px-2 relative">
+      <nav aria-label="Navegação do aplicativo" className="client-mobile-theme lg:hidden fixed bottom-0 left-0 right-0 z-50 safe-bottom rounded-t-2xl border-t border-border bg-card/95 backdrop-blur-xl shadow-sm">
+        <div className="grid grid-cols-5 items-center py-2 px-2 relative">
           {/* Left side items */}
           <Link
             to="/cliente"
             className={cn(
-              "flex flex-col items-center gap-1 p-2 min-w-[60px]",
+              "flex flex-col items-center gap-1 rounded-xl p-2 text-muted-foreground",
               isActive("/cliente") && location.pathname === "/cliente"
                 ? "text-primary"
                 : (isDark ? "text-slate-400" : "text-slate-500")
@@ -862,8 +828,10 @@ const ClientLayout = () => {
             <span className="text-[10px]">Início</span>
           </Link>
 
+          {menuItems.some(item => item.path === "/cliente/financeiro") ? <Link to="/cliente/financeiro" className={cn("flex flex-col items-center gap-1 rounded-xl p-2 text-muted-foreground", location.pathname.startsWith("/cliente/financeiro") && "bg-primary/5 text-primary")}><BarChart3 className="h-5 w-5" /><span className="text-[10px]">Financeiro</span></Link> : <button aria-label="Todos os módulos" onClick={() => setMobileMenuOpen(true)} className="flex flex-col items-center gap-1 p-2 text-muted-foreground"><Menu className="h-5 w-5" /><span className="text-[10px]">Menu</span></button>}
+
           {/* Center floating button - contextual action + fan with app access */}
-          <div className="relative flex flex-col items-center -mt-6">
+          <div className="relative flex flex-col items-center -mt-4">
             {(() => {
               const path = location.pathname;
               let action: () => void;
@@ -933,9 +901,10 @@ const ClientLayout = () => {
                     </>
                   )}
                   <button
+                    aria-label={`Novo: ${label}`}
                     onClick={() => (hasFan ? setAppDialOpen((v) => !v) : action())}
                     className={cn(
-                      "relative z-50 flex h-14 w-14 items-center justify-center rounded-full bg-[#1e3a5f] text-white shadow-lg hover:bg-[#162e4d] transition-transform duration-200",
+                      "client-mobile-plus relative z-50 transition-transform duration-200",
                       appDialOpen && hasFan && "rotate-45"
                     )}
                   >
@@ -947,26 +916,8 @@ const ClientLayout = () => {
             })()}
           </div>
 
-          {/* Right side item */}
-          <button
-            onClick={() => setChatOpen(true)}
-            className={cn(
-              "flex flex-col items-center gap-1 p-2 min-w-[60px] relative",
-              chatOpen
-                ? (isDark ? "text-[#5b9bd5]" : "text-[#1e3a5f]")
-                : (isDark ? "text-slate-400" : "text-slate-500")
-            )}
-          >
-            <div className="relative">
-              <MessageSquare className="h-5 w-5" />
-              {unreadCount > 0 && (
-                <span className="absolute -top-1.5 -right-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-red-500 text-[10px] font-bold text-white">
-                  {unreadCount > 9 ? "9+" : unreadCount}
-                </span>
-              )}
-            </div>
-            <span className="text-[10px]">Chat</span>
-          </button>
+          {location.pathname.startsWith("/cliente/despesas") ? <Link to="/cliente/despesas" className="flex flex-col items-center gap-1 rounded-xl bg-primary/5 p-2 text-primary"><Wallet className="h-5 w-5" /><span className="text-[10px]">Despesas</span></Link> : menuItems.some(item => item.path === "/cliente/solicitacoes") ? <Link to="/cliente/solicitacoes" className={cn("relative flex flex-col items-center gap-1 rounded-xl p-2 text-muted-foreground", location.pathname.startsWith("/cliente/solicitacoes") && "bg-primary/5 text-primary")}><ClipboardList className="h-5 w-5" /><span className="text-[10px]">Solicitações</span>{unreadSolicitacoes > 0 && <span className="absolute right-2 top-0 h-2 w-2 rounded-full bg-destructive" />}</Link> : <button onClick={() => setChatOpen(true)} className="flex flex-col items-center gap-1 p-2 text-muted-foreground"><MessageSquare className="h-5 w-5" /><span className="text-[10px]">Chat</span></button>}
+          <Link to="/cliente/perfil" className={cn("flex flex-col items-center gap-1 rounded-xl p-2 text-muted-foreground", location.pathname.startsWith("/cliente/perfil") && "bg-primary/5 text-primary")}><User className="h-5 w-5" /><span className="text-[10px]">Perfil</span></Link>
         </div>
       </nav>
 

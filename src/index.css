@@ -136,6 +136,65 @@
 }
 
 @layer components {
+  .client-mobile-theme {
+    --background: 220 60% 98%;
+    --card: 220 60% 99%;
+    --foreground: 225 36% 13%;
+    --card-foreground: 225 36% 13%;
+    --primary: 218 100% 48%;
+    --primary-foreground: 0 0% 100%;
+    --muted: 219 40% 94%;
+    --muted-foreground: 222 20% 42%;
+    --border: 220 42% 90%;
+    --success: 151 85% 29%;
+    --destructive: 349 84% 46%;
+    --client-banner: 216 92% 20%;
+    --client-banner-end: 213 90% 30%;
+    --client-banner-foreground: 0 0% 100%;
+    background: hsl(var(--background));
+    color: hsl(var(--foreground));
+  }
+
+  .dark .client-mobile-theme {
+    --primary: 215 100% 65%;
+    --background: 222 36% 8%;
+    --card: 222 30% 12%;
+    --foreground: 220 40% 96%;
+    --card-foreground: 220 40% 96%;
+    --muted: 222 25% 17%;
+    --muted-foreground: 220 20% 70%;
+    --border: 222 24% 23%;
+    --success: 151 65% 58%;
+    --destructive: 349 86% 68%;
+  }
+
+  .client-mobile-banner {
+    color: hsl(var(--client-banner-foreground));
+    background: radial-gradient(ellipse at 95% 10%, hsl(var(--client-banner-end)) 0%, transparent 65%), linear-gradient(135deg, hsl(var(--client-banner-end)), hsl(var(--client-banner)));
+    @apply -mx-4 -mt-4 rounded-b-[24px] px-5 pb-10 pt-6;
+  }
+
+  .client-mobile-banner button { color: inherit; }
+
+  .client-mobile-panel {
+    @apply rounded-2xl border border-border bg-card p-4;
+    box-shadow: 0 4px 18px hsl(var(--primary) / 0.035);
+  }
+
+  .client-mobile-month {
+    @apply relative flex min-h-16 items-center gap-4 rounded-2xl border border-border bg-card px-4 py-3 text-foreground shadow-sm;
+  }
+
+  .client-mobile-metric {
+    @apply flex min-h-[72px] w-full items-center gap-4 rounded-2xl px-4 py-3;
+  }
+
+  .client-mobile-income { color: hsl(var(--success)); background: linear-gradient(110deg, hsl(var(--success) / 0.09), hsl(var(--success) / 0.14)); }
+  .client-mobile-expense { color: hsl(var(--destructive)); background: linear-gradient(110deg, hsl(var(--destructive) / 0.07), hsl(var(--destructive) / 0.12)); }
+  .client-mobile-balance { color: hsl(var(--primary)); background: linear-gradient(110deg, hsl(var(--primary) / 0.08), hsl(var(--primary) / 0.15)); }
+  .client-mobile-metric-icon { @apply flex h-11 w-11 shrink-0 items-center justify-center rounded-full; background: currentColor; background: color-mix(in srgb, currentColor 10%, transparent); }
+  .client-mobile-plus { @apply flex h-12 w-12 items-center justify-center rounded-full bg-primary text-primary-foreground; background: linear-gradient(180deg, hsl(var(--primary)), hsl(var(--primary) / 0.85)); box-shadow: 0 5px 12px hsl(var(--primary) / 0.28); }
+
   .client-home-theme {
     --background: 211 57% 96%;
     --foreground: 216 64% 22%;

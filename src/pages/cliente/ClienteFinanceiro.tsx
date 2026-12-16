@@ -1,6 +1,6 @@
 import { useEffect, useState, useMemo } from "react";
 import { ReorderableTabsList } from "@/components/ui/reorderable-tabs-list";
-import { useSearchParams } from "react-router-dom";
+import { useSearchParams, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useClient } from "@/contexts/ClientContext";
@@ -70,6 +70,7 @@ import {
 } from "recharts";
 
 const ClienteFinanceiro = () => {
+  const navigate = useNavigate();
   const { isDark, theme } = useClientThemeClasses();
   const { t } = useLanguage();
   const { selectedCompany, moduleConfig, memberModules } = useClient();
@@ -261,8 +262,15 @@ const ClienteFinanceiro = () => {
   };
 
   return (
-    <div className={cn("space-y-3", isDark && "dark text-white")}>
+    <div className="space-y-3">
       <Tabs value={activeFinTab} onValueChange={setActiveFinTab} className="w-full">
+        <div className="lg:hidden space-y-4">
+          <div className="flex rounded-full border border-border bg-muted/60 p-1">
+            {finTabs.resumo && <button onClick={() => { setActiveFinTab("resumo"); setSearchParams(prev => { prev.set("tab", "resumo"); return prev; }); }} className={cn("flex-1 rounded-full py-2.5 text-xs font-medium", activeFinTab === "resumo" && "bg-primary text-primary-foreground shadow-sm")}>Resumo</button>}
+            {finTabs.producao && <button onClick={() => { setActiveFinTab("producao"); setSearchParams(prev => { prev.set("tab", "producao"); return prev; }); }} className={cn("flex-1 rounded-full py-2.5 text-xs font-medium", activeFinTab === "producao" && "bg-primary text-primary-foreground shadow-sm")}>Movimentações</button>}
+            <button onClick={() => navigate("/cliente/despesas")} className="flex-1 rounded-full py-2.5 text-xs font-medium">Despesas</button>
+          </div>
+        </div>
         <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
           <div className="-mx-1 overflow-x-auto scrollbar-thin">
             <TooltipProvider delayDuration={300}>
@@ -345,6 +353,7 @@ const ClienteFinanceiro = () => {
 
             {selectedCompany?.id && (
               <FinanceiroResumoEnxuto
+                mobileMode="finance"
                 companyId={selectedCompany.id}
                 competencia={selectedMonth}
               />
@@ -463,19 +472,17 @@ const FinTabTrigger = ({ value, icon: Icon, label, isDark, activeTab }: FinTabTr
         <TabsTrigger
           value={value}
           className={cn(
-            "relative flex items-center justify-center gap-2 rounded-none px-3 py-2.5 transition-all duration-200",
+            "relative flex items-center justify-center gap-2 rounded-full lg:rounded-none px-3 py-2.5 transition-all duration-200 text-muted-foreground data-[state=active]:text-primary",
             "data-[state=active]:shadow-none data-[state=active]:bg-transparent",
-            isDark
-              ? "text-white hover:text-white data-[state=active]:text-white"
-              : "text-slate-500 hover:text-[#1e3a5f] data-[state=active]:text-[#1e3a5f]"
+
           )}
         >
           <Icon className="h-4 w-4 shrink-0" />
-          <span className="hidden lg:inline text-xs font-medium">{label}</span>
+          <span className="text-xs font-medium whitespace-nowrap">{label}</span>
           {isActive && (
             <span className={cn(
               "absolute bottom-0 left-1/2 -translate-x-1/2 h-0.5 w-3/4 rounded-full",
-              isDark ? "bg-[#5b9bd5]" : "bg-[#1e3a5f]"
+              "bg-primary"
             )} />
           )}
         </TabsTrigger>

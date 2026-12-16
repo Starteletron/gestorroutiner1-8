@@ -230,13 +230,11 @@ const AppLayoutContent = () => {
           {/* Logo */}
           <div className="p-4 border-b border-sidebar-border">
             <Link to="/app" className="flex items-center gap-2.5">
-              {officeLogo ? (
-                <img src={officeLogo} alt="Logo" className="h-10 w-10 object-contain rounded-lg" />
-              ) : (
-                <div className="h-10 w-10 rounded-xl bg-sidebar-primary/20 text-sidebar-primary border border-sidebar-primary/30 flex items-center justify-center font-bold font-display text-base shrink-0">
-                  GR
-                </div>
-              )}
+              <img
+                src={officeLogo || "/logo-transparent.png"}
+                alt="Gestor Routiner"
+                className="h-10 w-10 object-contain shrink-0"
+              />
               {!sidebarCollapsed && (
                 <div>
                   <h1 className="font-display text-lg font-bold leading-tight">Gestor Routiner</h1>
@@ -434,13 +432,11 @@ const AppLayoutContent = () => {
       )}>
         <div className="p-4 border-b border-sidebar-border flex items-center justify-between">
           <Link to="/app" className="flex items-center gap-2.5" onClick={() => setSidebarOpen(false)}>
-            {officeLogo ? (
-              <img src={officeLogo} alt="Logo" className="h-10 w-10 object-contain rounded-lg" />
-            ) : (
-              <div className="h-10 w-10 rounded-xl bg-sidebar-primary/20 text-sidebar-primary border border-sidebar-primary/30 flex items-center justify-center font-bold font-display text-base shrink-0">
-                GR
-              </div>
-            )}
+            <img
+              src={officeLogo || "/logo-transparent.png"}
+              alt="Gestor Routiner"
+              className="h-10 w-10 object-contain shrink-0"
+            />
             <div>
               <h1 className="font-display text-lg font-bold leading-tight">Gestor Routiner</h1>
               <p className="text-xs text-sidebar-foreground/60">Gestão Contábil</p>
@@ -490,13 +486,11 @@ const AppLayoutContent = () => {
               <Menu className="h-5 w-5" />
             </Button>
             <Link to="/app" className="flex items-center gap-2">
-              {officeLogo ? (
-                <img src={officeLogo} alt="Logo" className="h-8 w-8 object-contain rounded-md" />
-              ) : (
-                <div className="h-8 w-8 rounded-lg bg-sidebar-primary/20 text-sidebar-primary border border-sidebar-primary/30 flex items-center justify-center font-bold font-display text-xs shrink-0">
-                  GR
-                </div>
-              )}
+              <img
+                src={officeLogo || "/logo-transparent.png"}
+                alt="Gestor Routiner"
+                className="h-8 w-8 object-contain shrink-0"
+              />
               <span className="font-display font-bold">Gestor Routiner</span>
             </Link>
             <Button variant="ghost" size="icon" onClick={handleSignOut} className="text-sidebar-foreground">

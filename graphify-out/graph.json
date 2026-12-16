@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-16T12:23:19.907204+00:00",
+  "generated_at": "2026-12-16T13:07:57.250351+00:00",
   "files": [
     {
       "path": "tsconfig.node.json",
@@ -47,7 +47,7 @@
     },
     {
       "path": "roadmap.md",
-      "bytes": 14317
+      "bytes": 14580
     },
     {
       "path": "index.html",
@@ -59,7 +59,7 @@
     },
     {
       "path": "AGENTS.md",
-      "bytes": 5072
+      "bytes": 5419
     },
     {
       "path": "README.md",
@@ -123,7 +123,7 @@
     },
     {
       "path": "src/index.css",
-      "bytes": 11712
+      "bytes": 14316
     },
     {
       "path": "src/App.tsx",
@@ -4331,7 +4331,7 @@
     },
     {
       "path": "src/components/cliente/ClientLayout.tsx",
-      "bytes": 45147
+      "bytes": 44991
     },
     {
       "path": "src/components/cliente/ClientInstallmentsView.tsx",
@@ -4528,6 +4528,10 @@
     {
       "path": "src/components/cliente/BarcodeScanner.tsx",
       "bytes": 16092
+    },
+    {
+      "path": "src/components/cliente/ClientMobileOverview.tsx",
+      "bytes": 1940
     },
     {
       "path": "src/components/cliente/DispatchConfirmationDialog.tsx",
@@ -5051,7 +5055,7 @@
     },
     {
       "path": "src/components/app/financeiro/FinanceiroResumoEnxuto.tsx",
-      "bytes": 20759
+      "bytes": 24161
     },
     {
       "path": "src/components/app/financeiro/ClientesTab.tsx",
@@ -5999,7 +6003,7 @@
     },
     {
       "path": "src/pages/cliente/ClienteDashboard.tsx",
-      "bytes": 25177
+      "bytes": 28452
     },
     {
       "path": "src/pages/cliente/ClienteServicos.tsx",
@@ -6019,11 +6023,11 @@
     },
     {
       "path": "src/pages/cliente/ClienteDespesas.tsx",
-      "bytes": 59454
+      "bytes": 60606
     },
     {
       "path": "src/pages/cliente/ClienteFinanceiro.tsx",
-      "bytes": 20391
+      "bytes": 21251
     },
     {
       "path": "src/pages/cliente/ClienteRelatorioGerencial.tsx",
@@ -15892,6 +15896,22 @@
       "target": "@zxing/browser"
     },
     {
+      "source": "src/components/cliente/ClientMobileOverview.tsx",
+      "target": "lucide-react"
+    },
+    {
+      "source": "src/components/cliente/ClientMobileOverview.tsx",
+      "target": "date-fns"
+    },
+    {
+      "source": "src/components/cliente/ClientMobileOverview.tsx",
+      "target": "date-fns/locale"
+    },
+    {
+      "source": "src/components/cliente/ClientMobileOverview.tsx",
+      "target": "@/lib/utils"
+    },
+    {
       "source": "src/components/cliente/DispatchConfirmationDialog.tsx",
       "target": "react"
     },
@@ -22066,6 +22086,14 @@
     {
       "source": "src/components/app/financeiro/ROISimulator.tsx",
       "target": "lucide-react"
+    },
+    {
+      "source": "src/components/app/financeiro/FinanceiroResumoEnxuto.tsx",
+      "target": "@/components/cliente/ClientMobileOverview"
+    },
+    {
+      "source": "src/components/app/financeiro/FinanceiroResumoEnxuto.tsx",
+      "target": "react-router-dom"
     },
     {
       "source": "src/components/app/financeiro/FinanceiroResumoEnxuto.tsx",
@@ -32453,6 +32481,18 @@
     },
     {
       "source": "src/pages/cliente/ClienteDashboard.tsx",
+      "target": "@/components/cliente/ClientMobileOverview"
+    },
+    {
+      "source": "src/pages/cliente/ClienteDashboard.tsx",
+      "target": "@/components/cliente/ClientNotifications"
+    },
+    {
+      "source": "src/pages/cliente/ClienteDashboard.tsx",
+      "target": "@/components/app/financeiro/FinanceiroResumoEnxuto"
+    },
+    {
+      "source": "src/pages/cliente/ClienteDashboard.tsx",
       "target": "react"
     },
     {
@@ -32714,6 +32754,10 @@
     {
       "source": "src/pages/cliente/ClienteRescisao.tsx",
       "target": "@/components/cliente/contabilidade/rescisao/RescisaoHome"
+    },
+    {
+      "source": "src/pages/cliente/ClienteDespesas.tsx",
+      "target": "@/components/cliente/ClientMobileOverview"
     },
     {
       "source": "src/pages/cliente/ClienteDespesas.tsx",

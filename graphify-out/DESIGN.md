@@ -1,6 +1,6 @@
 # Design system
 
-Generated: 2026-12-16T12:23:19.907204+00:00
+Generated: 2026-12-16T13:07:57.250351+00:00
 
 ## Tokens
 - --background: 214 32% 93% (src/index.css)
@@ -74,6 +74,30 @@ Generated: 2026-12-16T12:23:19.907204+00:00
 - --scrollbar-thumb: 0 0% 20% (src/index.css)
 - --scrollbar-thumb-hover: 213 60% 45% (src/index.css)
 - --scrollbar-track: 0 0% 6% (src/index.css)
+- --background: 220 60% 98% (src/index.css)
+- --card: 220 60% 99% (src/index.css)
+- --foreground: 225 36% 13% (src/index.css)
+- --card-foreground: 225 36% 13% (src/index.css)
+- --primary: 218 100% 48% (src/index.css)
+- --primary-foreground: 0 0% 100% (src/index.css)
+- --muted: 219 40% 94% (src/index.css)
+- --muted-foreground: 222 20% 42% (src/index.css)
+- --border: 220 42% 90% (src/index.css)
+- --success: 151 85% 29% (src/index.css)
+- --destructive: 349 84% 46% (src/index.css)
+- --client-banner: 216 92% 20% (src/index.css)
+- --client-banner-end: 213 90% 30% (src/index.css)
+- --client-banner-foreground: 0 0% 100% (src/index.css)
+- --primary: 215 100% 65% (src/index.css)
+- --background: 222 36% 8% (src/index.css)
+- --card: 222 30% 12% (src/index.css)
+- --foreground: 220 40% 96% (src/index.css)
+- --card-foreground: 220 40% 96% (src/index.css)
+- --muted: 222 25% 17% (src/index.css)
+- --muted-foreground: 220 20% 70% (src/index.css)
+- --border: 222 24% 23% (src/index.css)
+- --success: 151 65% 58% (src/index.css)
+- --destructive: 349 86% 68% (src/index.css)
 - --background: 211 57% 96% (src/index.css)
 - --foreground: 216 64% 22% (src/index.css)
 - --card: 210 50% 99% (src/index.css)
@@ -369,6 +393,7 @@ Generated: 2026-12-16T12:23:19.907204+00:00
 - src/components/cliente/ClientFinancialTransactionsView.tsx
 - src/components/cliente/ClientInstallmentsView.tsx
 - src/components/cliente/ClientLayout.tsx
+- src/components/cliente/ClientMobileOverview.tsx
 - src/components/cliente/ClientNotasEmitidasView.tsx
 - src/components/cliente/ClientNotifications.tsx
 - src/components/cliente/ClientPendenciesReport.tsx

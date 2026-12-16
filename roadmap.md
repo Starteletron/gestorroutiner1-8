@@ -137,3 +137,5 @@
 - [x] Aplicar a confirmação: “Lavagem Geral Sec. Saúde” pertence à Secretaria; unificar sua exibição sem alterar valores ou levar avulsas junto (computador, celular e recebimentos testados).
 
 - [x] Contas a Receber: organizar a lateral em colunas, com detalhes visíveis sem expansão e ações de baixa e estorno preservadas; validado com dados simulados no computador e celular.
+- [x] Contratos: criar PROJETA com os serviços "(Projeta)", renomear a Secretaria para Saúde, incluir "Lavagem Geral Sec. Saúde" e vincular os clientes; conferido por consulta aos dados reais.
+- [ ] As 7 ordens de lavagem do Geovane ainda mostram MAX FROTA no histórico do Lava-Jato (só a venda foi movida para a Secretaria, para não recalcular comissões).

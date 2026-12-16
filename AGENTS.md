@@ -20,6 +20,6 @@ Persist every split Lava-Jato payment as an immutable snapshot on its order and 
 - A partial receipt of a financial title inserts a paid copy whose description ends with " (recebimento parcial)" and lowers the open title; reversals go through reverse_receivable_payment, which undoes exactly that shape.
 - Contas a Receber lists one row per contract (by contract title) or per client without contract, keyed by receivableGroupKey; clicking opens ReceivableClientSheet (local open state, because /cliente pages mount twice) with that row's washes/titles for receipt.
 - Missing receivable contract links are resolved for display by contractForServices using exact catalog IDs, all items and a unique same-company contract; preserve explicit sale/order/execution links and never infer from client/name/price, so avulsa washes remain separate. Open balances and receipts use the same rule without rewriting history.
-- Owner-confirmed legacy service memberships live in confirmedContractServices, scoped to company and existing contract; these affect receivable display only, never contract pricing or stored totals.
+- A service the owner confirms as belonging to a contract is added as a real contract item in the database, never hardcoded in the frontend, so receivables, pricing and the contract screen agree.
 
 - ReceivableClientSheet renders open notes and receipts as tables with always-visible details, so users can compare washes without expanding records.

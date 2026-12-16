@@ -1,5 +1,4 @@
 import { supabase } from "@/integrations/supabase/client";
-import { confirmedContractServices } from "@/lib/receivable-contracts";
 
 /** Company-scoped, paginated catalog for display-only recovery of missing links. */
 export async function readReceivableContracts(companyIds: string[]) {
@@ -17,5 +16,5 @@ export async function readReceivableContracts(companyIds: string[]) {
       if (!data || data.length < 500) break;
     }
   }
-  return { contracts, items: [...items, ...confirmedContractServices(contracts)] };
+  return { contracts, items };
 }

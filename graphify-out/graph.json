@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-16T13:21:41.951608+00:00",
+  "generated_at": "2026-12-16T14:32:39.493746+00:00",
   "files": [
     {
       "path": "tsconfig.node.json",
@@ -47,7 +47,7 @@
     },
     {
       "path": "roadmap.md",
-      "bytes": 14840
+      "bytes": 15028
     },
     {
       "path": "index.html",
@@ -59,7 +59,7 @@
     },
     {
       "path": "AGENTS.md",
-      "bytes": 5968
+      "bytes": 6185
     },
     {
       "path": "README.md",
@@ -6067,7 +6067,7 @@
     },
     {
       "path": "src/pages/lavajato/LavaJatoPDV.tsx",
-      "bytes": 20775
+      "bytes": 20986
     },
     {
       "path": "src/pages/lavajato/LavaJatoFila.tsx",
@@ -6219,7 +6219,7 @@
     },
     {
       "path": "src/pages/lavajato/app/LavaJatoApp.tsx",
-      "bytes": 81141
+      "bytes": 81575
     },
     {
       "path": "src/pages/cliente/pdv/PDVAnalytics.tsx",

@@ -138,4 +138,5 @@
 
 - [x] Contas a Receber: organizar a lateral em colunas, com detalhes visíveis sem expansão e ações de baixa e estorno preservadas; validado com dados simulados no computador e celular.
 - [x] Contratos: criar PROJETA com os serviços "(Projeta)", renomear a Secretaria para Saúde, incluir "Lavagem Geral Sec. Saúde" e vincular os clientes; conferido por consulta aos dados reais.
-- [ ] As 7 ordens de lavagem do Geovane ainda mostram MAX FROTA no histórico do Lava-Jato (só a venda foi movida para a Secretaria, para não recalcular comissões).
+- [x] Correção: Geovane pertence ao MAX FROTA (11 lavagens "Sec. Saúde" dele vinculadas ao MAX FROTA) e "Lavagem Americana I.V G" incluída no Instituto Viver.
+- [ ] Lavagens de moto e quadriciclo do Geovane (3, R$ 107,20) seguem avulsas — aguardando o usuário dizer se vão para o MAX FROTA.

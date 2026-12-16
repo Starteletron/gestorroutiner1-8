@@ -58,3 +58,55 @@ export function movementSummary(notes: MovementNote[]): MovementSummary {
   }
   return { total, value, byKind };
 }
+
+// ---------- Histórico de notas da empresa (aba Notas Fiscais do Fiscal) ----------
+
+export type InvoiceSource = "sefaz" | "recebida" | "emitida" | "anexada";
+export interface InvoiceRow {
+  id: string; source: InvoiceSource; kind: MovementKind; date: string | null; number: string | null;
+  /** NF-e, NFC-e, NFS-e ou Anexo. */
+  doc: string; party: string | null; key: string | null; value: number;
+  /** Arquivo guardado: caminho do XML da SEFAZ ou endereço do PDF/anexo. */
+  file: string | null;
+}
+
+export type InvoiceKindFilter = "" | "compras" | "vendas" | "servicos";
+export const INVOICE_KIND_FILTERS: { value: InvoiceKindFilter; label: string }[] = [
+  { value: "", label: "Todas" }, { value: "compras", label: "Compras" },
+  { value: "vendas", label: "Vendas" }, { value: "servicos", label: "Serviços" },
+];
+export const kindLabel = (k: MovementKind) => MOVEMENT_KINDS.find((m) => m.kind === k)?.label ?? k;
+
+/** Período em meses (AAAA-MM), aceitando os dois invertidos; `endExclusive` é o primeiro dia do mês seguinte. */
+export function monthRange(from: string, to: string) {
+  const [a, b] = from <= to ? [from, to] : [to, from];
+  return { from: a, to: b, startDate: `${a}-01`, endExclusive: monthBounds(b).end.slice(0, 10), start: monthBounds(a).start, end: monthBounds(b).end };
+}
+
+/** Junta as fontes sem repetir a mesma chave de acesso (vale a primeira) e ordena da mais recente para a mais antiga. */
+export function mergeInvoiceRows(rows: InvoiceRow[]): InvoiceRow[] {
+  const seen = new Set<string>();
+  const out = rows.filter((r) => {
+    const key = (r.key ?? "").replace(/\D/g, "");
+    if (key.length !== 44) return true;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+  return out.sort((a, b) => (b.date ?? "").localeCompare(a.date ?? "") || (b.number ?? "").localeCompare(a.number ?? "", undefined, { numeric: true }));
+}
+
+const foldText = (s?: string | null) => (s ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
+export function filterInvoiceRows(rows: InvoiceRow[], f: { kind?: InvoiceKindFilter; q?: string }) {
+  const q = foldText(f.q).trim();
+  const qDigits = q.replace(/\D/g, "");
+  return rows.filter((r) => {
+    if (f.kind === "compras" && r.kind !== "compras") return false;
+    if (f.kind === "vendas" && r.kind !== "vendas") return false;
+    if (f.kind === "servicos" && r.kind !== "servicos_prestados" && r.kind !== "servicos_tomados") return false;
+    if (!q) return true;
+    if (foldText(`${r.number ?? ""} ${r.party ?? ""} ${r.doc}`).includes(q)) return true;
+    return qDigits.length >= 3 && (r.key ?? "").replace(/\D/g, "").includes(qDigits);
+  });
+}

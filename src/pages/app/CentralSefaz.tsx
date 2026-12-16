@@ -3,6 +3,7 @@ import { useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowDownLeft, ArrowUpRight, Building2, Download, Eye, FileText, History, Landmark, Loader2, RefreshCw, Search } from "lucide-react";
 import { toast } from "sonner";
+import { downloadSefazXml } from "@/lib/sefaz-xml";
 import { supabase } from "@/integrations/supabase/client";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -141,18 +142,7 @@ export default function CentralSefaz() {
     if (!d.xml_path) { toast.error("Esta nota não tem o arquivo XML guardado."); return; }
     setDownloading(d.id);
     try {
-      const path = d.xml_path.replace(/^\/+/, "").replace(/^sefaz-xmls\//, "");
-      const name = `${d.access_key || `nota-${d.invoice_number || d.id}`}.xml`;
-      const { data, error } = await supabase.storage.from("sefaz-xmls").createSignedUrl(path, 60);
-      if (error || !data?.signedUrl) throw new Error(error?.message || "Arquivo não encontrado");
-      // Baixa o conteúdo antes de salvar, para a tela nunca sair da Central.
-      const res = await fetch(data.signedUrl);
-      if (!res.ok) throw new Error("Arquivo não encontrado");
-      const url = URL.createObjectURL(new Blob([await res.blob()], { type: "application/xml" }));
-      const a = document.createElement("a");
-      a.href = url; a.download = name;
-      document.body.appendChild(a); a.click(); a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 10_000);
+      await downloadSefazXml(d.xml_path, `${d.access_key || `nota-${d.invoice_number || d.id}`}.xml`);
     } catch (e) {
       toast.error(`Não foi possível baixar o XML: ${(e as Error).message}`);
     } finally { setDownloading(null); }

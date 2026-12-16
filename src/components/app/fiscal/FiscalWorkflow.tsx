@@ -23,6 +23,7 @@ import { FiscalPendenciesStage } from "./FiscalPendenciesStage";
 import { StoreOrdersList } from "./StoreOrdersList";
 import { UnsolicitedInvoicesTab } from "./UnsolicitedInvoicesTab";
 import { FileText, MessageSquareWarning } from "lucide-react";
+import { FiscalInvoiceHistory } from "./FiscalInvoiceHistory";
 import { FiscalClientNoticesTab, useOpenClientNotices } from "./FiscalClientNoticesTab";
 interface Company {
   id: string;
@@ -1036,6 +1037,7 @@ export function FiscalWorkflow({ company, competenceId, competenceAnoMes, onBack
             competenceAnoMes={competenceAnoMes}
             company={company}
           />
+          <FiscalInvoiceHistory companyId={company.id} competenceAnoMes={competenceAnoMes} />
         </TabsContent>
 
         <TabsContent value="mensagens">

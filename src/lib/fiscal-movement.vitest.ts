@@ -45,3 +45,41 @@ describe("Movimentação de notas da empresa", () => {
     expect(monthBounds("2026-02").end).toBe("2026-03-01T00:00:00-03:00");
   });
 });
+
+import { filterInvoiceRows, mergeInvoiceRows, monthRange, type InvoiceRow } from "./fiscal-movement";
+
+const row = (p: Partial<InvoiceRow>): InvoiceRow => ({
+  id: "x", source: "sefaz", kind: "compras", date: "2026-10-05", number: "1", doc: "NF-e", party: null, key: null, value: 0, file: null, ...p,
+});
+
+describe("Histórico de notas da empresa", () => {
+  it("monta o período em meses, mesmo com as datas invertidas", () => {
+    expect(monthRange("2026-10", "2026-12")).toMatchObject({ startDate: "2026-10-01", endExclusive: "2027-01-01" });
+    expect(monthRange("2026-12", "2026-10")).toMatchObject({ from: "2026-10", to: "2026-12" });
+  });
+
+  it("não repete a mesma nota vinda de duas fontes e mostra a mais recente primeiro", () => {
+    const merged = mergeInvoiceRows([
+      row({ id: "a", key: K(1), date: "2026-10-05" }),
+      row({ id: "b", key: K(1), source: "recebida", date: "2026-10-05" }),
+      row({ id: "c", key: null, source: "anexada", kind: "servicos_prestados", date: "2026-12-11" }),
+    ]);
+    expect(merged.map((r) => r.id)).toEqual(["c", "a"]);
+  });
+
+  it("filtra por compras, vendas, serviços e busca por nome, número ou chave", () => {
+    const rows = [
+      row({ id: "a", kind: "compras", party: "ARMAZÉM MATEUS", number: "209415", key: K(77) }),
+      row({ id: "b", kind: "vendas", party: "João", number: "53" }),
+      row({ id: "c", kind: "servicos_prestados", party: "Prefeitura", number: "14", doc: "NFS-e" }),
+      row({ id: "d", kind: "servicos_tomados", party: "Contador", number: "9" }),
+    ];
+    expect(filterInvoiceRows(rows, { kind: "compras" }).map((r) => r.id)).toEqual(["a"]);
+    expect(filterInvoiceRows(rows, { kind: "vendas" }).map((r) => r.id)).toEqual(["b"]);
+    expect(filterInvoiceRows(rows, { kind: "servicos" }).map((r) => r.id)).toEqual(["c", "d"]);
+    expect(filterInvoiceRows(rows, { q: "armazem" }).map((r) => r.id)).toEqual(["a"]);
+    expect(filterInvoiceRows(rows, { q: "joao" }).map((r) => r.id)).toEqual(["b"]);
+    expect(filterInvoiceRows(rows, { q: "209415" }).map((r) => r.id)).toEqual(["a"]);
+    expect(filterInvoiceRows(rows, { q: "0077" }).map((r) => r.id)).toEqual(["a"]);
+  });
+});

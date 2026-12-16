@@ -389,7 +389,7 @@ export function UnsolicitedInvoicesTab({
     </Card>
 
     <Card className="border-none bg-background/50 backdrop-blur-sm shadow-none">
-      <CardHeader className="flex flex-row items-center justify-between pb-4 border-b border-border/40">
+      <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3 pb-4 border-b border-border/40">
         <div className="space-y-1">
           <CardTitle className="text-lg font-semibold flex items-center gap-2 text-foreground">
             <FileText className="h-5 w-5 text-primary" />
@@ -399,7 +399,7 @@ export function UnsolicitedInvoicesTab({
             Notas emitidas durante o mês — visíveis ao cliente como "não solicitadas"
           </CardDescription>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Button
             size="sm"
             variant="outline"

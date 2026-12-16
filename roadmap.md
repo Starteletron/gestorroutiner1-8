@@ -133,3 +133,5 @@
 - [x] Lista mostra só o nome do contrato (lavagens de vários clientes juntas); clique abre a lateral com as lavagens efetuadas (validado com dados simulados).
 - [ ] Conferir com a conta real (sessão autenticada não disponível nos testes).
 - [ ] Ainda não reconstruído: criar título à mão, importar títulos por planilha, receber com adiantamento do cliente e anexar comprovante em título de contrato — aguardando o usuário confirmar o que usava.
+- [x] Unificar recebíveis sem contrato apenas quando os serviços usados pertencem inequivocamente a um contrato; preservar avulsas (testes e prévia com dados simulados).
+- [x] Aplicar a confirmação: “Lavagem Geral Sec. Saúde” pertence à Secretaria; unificar sua exibição sem alterar valores ou levar avulsas junto (computador, celular e recebimentos testados).

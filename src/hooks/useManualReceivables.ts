@@ -2,6 +2,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { PARTIAL_SUFFIX, manualReceiptPlan, money, partialKey } from "@/lib/receivables";
+import { contractForServices } from "@/lib/receivable-contracts";
+import { readReceivableContracts } from "./receivable-contract-data";
 
 const db = supabase as any;
 
@@ -155,9 +157,33 @@ export const useReceivedReceipts = (companyIds: string[], de: string, ate: strin
             .order("data_pagamento", { ascending: false }).order("id", { ascending: true }).range(from, to)),
       ]);
       const [sales, customers] = await Promise.all([
-        readByIds("sales", "id, customer_name, sale_number, contract_id, is_service_sale", unique(salePayments.map((p) => p.sale_id))),
+        readByIds("sales", "id, company_id, customer_name, sale_number, contract_id, is_service_sale", unique(salePayments.map((p) => p.sale_id))),
         readByIds("pdv_customers", "id, nome", unique(manual.map((t) => t.customer_id))),
       ]);
+      const saleItems: any[] = [];
+      const linkedOrders: any[] = [];
+      const linkedExecutions: any[] = [];
+      const saleIds = unique(sales.map((s) => s.id));
+      for (let i = 0; i < saleIds.length; i += 100) {
+        const ids = saleIds.slice(i, i + 100);
+        const [items, orders, executions] = await Promise.all([
+          readAll((from, to) => db.from("sale_items").select("id, sale_id, service_catalog_id").in("sale_id", ids).order("id").range(from, to)),
+          readAll((from, to) => db.from("lavajato_orders").select("id, sale_id, contract_id").in("sale_id", ids).order("id").range(from, to)),
+          readAll((from, to) => db.from("company_contract_executions").select("id, sale_id, contract_id").in("sale_id", ids).order("id").range(from, to)),
+        ]);
+        saleItems.push(...items);
+        linkedOrders.push(...orders);
+        linkedExecutions.push(...executions);
+      }
+      const catalog = sales.length ? await readReceivableContracts(companyIds) : { contracts: [], items: [] };
+      sales.forEach((sale) => {
+        sale.contract_id ||= linkedExecutions.find((e) => e.sale_id === sale.id)?.contract_id
+          || linkedOrders.find((o) => o.sale_id === sale.id)?.contract_id;
+        if (sale.contract_id) return;
+        const companyContracts = new Set(catalog.contracts.filter((c) => c.company_id === sale.company_id).map((c) => c.id));
+        sale.contract_id = contractForServices(saleItems.filter((item) => item.sale_id === sale.id).map((item) => item.service_catalog_id),
+          catalog.items.filter((item) => companyContracts.has(item.contract_id)));
+      });
       const list: ReceivedReceipt[] = [
         ...salePayments.map((p) => {
           const sale = sales.find((s) => s.id === p.sale_id);

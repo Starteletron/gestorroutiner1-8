@@ -3,6 +3,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { registerSalePayment } from "@/lib/sales-to-financeiro";
 import { resolvePaymentLabel, toDbPaymentMethod } from "@/lib/payment-methods";
+import { contractForServices } from "@/lib/receivable-contracts";
+import { readReceivableContracts } from "./receivable-contract-data";
 
 const db = supabase as any;
 
@@ -120,7 +122,6 @@ export const useSaleReceivables = (companyIds: string[]) => {
       let customers: any[] = [];
       let companies: any[] = [];
       if (ids.length) {
-        const contractIds = [...new Set((sales || []).map((sale: any) => sale.contract_id).filter(Boolean))] as string[];
         const customerIds = [...new Set((sales || []).map((sale: any) => sale.customer_id).filter(Boolean))] as string[];
         const [paysRes, itemsRes, ordersRes, contractsRes, executionsRes, customersRes, companiesRes] = await Promise.all([
           db
@@ -136,9 +137,7 @@ export const useSaleReceivables = (companyIds: string[]) => {
             .from("lavajato_orders")
             .select("id, sale_id, numero, placa, contract_id")
             .in("sale_id", ids),
-          contractIds.length
-            ? db.from("company_commercial_contracts").select("id, contract_number, title, contract_type, status, start_date, end_date, payment_term_days, expected_payment_method, payment_condition, installments, subtotal, discount, surcharge, total, responsible_name, notes, document_name").in("id", contractIds)
-            : Promise.resolve({ data: [] }),
+          readReceivableContracts(companyIds),
           db.from("company_contract_executions").select("id, sale_id, contract_id, operation_key, performed_at, due_date, description, subtotal, discount, surcharge, total, installments").in("sale_id", ids),
           customerIds.length
             ? db.from("pdv_customers").select("id, telefone, email").in("id", customerIds)
@@ -148,7 +147,16 @@ export const useSaleReceivables = (companyIds: string[]) => {
         payments = paysRes.data || [];
         items = itemsRes.data || [];
         orders = ordersRes.data || [];
-        contracts = contractsRes.data || [];
+        contracts = contractsRes.contracts;
+        for (const sale of sales || []) {
+          if (!sale.contract_id && !orders.some((o) => o.sale_id === sale.id && o.contract_id)
+            && !executionsRes.data?.some((e: any) => e.sale_id === sale.id && e.contract_id)) {
+            const saleItems = items.filter((item) => item.sale_id === sale.id);
+            const companyContractIds = new Set(contracts.filter((c) => c.company_id === sale.company_id).map((c) => c.id));
+            sale.contract_id = contractForServices(saleItems.map((item) => item.service_catalog_id),
+              contractsRes.items.filter((item) => companyContractIds.has(item.contract_id)));
+          }
+        }
         executions = executionsRes.data || [];
         customers = customersRes.data || [];
         companies = companiesRes.data || [];

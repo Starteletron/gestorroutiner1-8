@@ -30,7 +30,13 @@ interface Draft { id?: string; company_id: string; mensagem: string; enviar_what
 const EMPTY: Draft = { company_id: "", mensagem: "", enviar_whatsapp: true, enviar_email: true };
 const KEY = ["fiscal-client-messages"];
 
-export function ClientNoticesTab({ company, status, q, set }: { company: string; status: string; q: string; set: (p: Record<string, string | null>) => void }) {
+interface Props {
+  company: string; status: string; q: string; set: (p: Record<string, string | null>) => void;
+  /** Tela de uma empresa só: sem seletor de empresa nem coluna Empresa. */
+  lockedCompany?: boolean;
+}
+
+export function ClientNoticesTab({ company, status, q, set, lockedCompany }: Props) {
   const qc = useQueryClient();
   const { user } = useAuth();
   const { companies, nameOf } = useOfficeCompanies();
@@ -109,9 +115,11 @@ export function ClientNoticesTab({ company, status, q, set }: { company: string;
           <p className="flex-1 text-sm text-muted-foreground">
             Avisos de pendência enviados ao cliente todos os dias, até você marcar como concluído.
           </p>
-          <div className="lg:w-[260px]">
-            <CompanyPicker companies={companies} value={company} allLabel="Todas as empresas" onChange={(id) => set({ empresa: id || null })} />
-          </div>
+          {!lockedCompany && (
+            <div className="lg:w-[260px]">
+              <CompanyPicker companies={companies} value={company} allLabel="Todas as empresas" onChange={(id) => set({ empresa: id || null })} />
+            </div>
+          )}
           <Select value={status || "all"} onValueChange={(v) => set({ aviso: v === "all" ? null : v })}>
             <SelectTrigger className="lg:w-[170px]" aria-label="Situação do aviso"><SelectValue /></SelectTrigger>
             <SelectContent>
@@ -133,16 +141,20 @@ export function ClientNoticesTab({ company, status, q, set }: { company: string;
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Empresa</TableHead><TableHead>Aviso</TableHead><TableHead>Canais</TableHead>
+                    {!lockedCompany && <TableHead>Empresa</TableHead>}<TableHead>Aviso</TableHead><TableHead>Canais</TableHead>
                     <TableHead>Envios</TableHead><TableHead>Situação</TableHead><TableHead className="text-right">Ações</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {rows.map((n) => (
                     <TableRow key={n.id}>
-                      <TableCell className="max-w-[220px]"><span className="block truncate font-medium">{nameOf(n.company_id)}</span>
-                        <span className="block text-xs text-muted-foreground">Criado em {dateTimeBR(n.created_at)}</span></TableCell>
-                      <TableCell className="min-w-[260px] max-w-[420px] whitespace-pre-wrap text-sm">{n.mensagem}</TableCell>
+                      {!lockedCompany && (
+                        <TableCell className="max-w-[220px]"><span className="block truncate font-medium">{nameOf(n.company_id)}</span>
+                          <span className="block text-xs text-muted-foreground">Criado em {dateTimeBR(n.created_at)}</span></TableCell>
+                      )}
+                      <TableCell className="min-w-[260px] max-w-[420px] whitespace-pre-wrap text-sm">{n.mensagem}
+                        {lockedCompany && <span className="block text-xs text-muted-foreground">Criado em {dateTimeBR(n.created_at)}</span>}
+                      </TableCell>
                       <TableCell className="whitespace-nowrap text-sm">
                         {n.enviar_whatsapp && <span className="flex items-center gap-1"><MessageCircle className="h-3.5 w-3.5" />WhatsApp{n.last_whatsapp_status ? `: ${n.last_whatsapp_status}` : ""}</span>}
                         {n.enviar_email && <span className="flex items-center gap-1"><Mail className="h-3.5 w-3.5" />E-mail{n.last_email_status ? `: ${n.last_email_status}` : ""}</span>}
@@ -179,10 +191,12 @@ export function ClientNoticesTab({ company, status, q, set }: { company: string;
           </DialogHeader>
           {draft && (
             <div className="space-y-4">
-              <div className="space-y-1.5">
-                <Label htmlFor="aviso-empresa">Empresa</Label>
-                <CompanyPicker id="aviso-empresa" companies={companies} value={draft.company_id} onChange={(id) => setDraft({ ...draft, company_id: id })} />
-              </div>
+              {!lockedCompany && (
+                <div className="space-y-1.5">
+                  <Label htmlFor="aviso-empresa">Empresa</Label>
+                  <CompanyPicker id="aviso-empresa" companies={companies} value={draft.company_id} onChange={(id) => setDraft({ ...draft, company_id: id })} />
+                </div>
+              )}
               <div className="space-y-1.5">
                 <Label htmlFor="aviso-mensagem">Mensagem</Label>
                 <Textarea id="aviso-mensagem" rows={5} maxLength={2000} value={draft.mensagem} onChange={(e) => setDraft({ ...draft, mensagem: e.target.value })} />

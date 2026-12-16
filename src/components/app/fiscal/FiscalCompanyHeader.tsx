@@ -35,6 +35,7 @@ import {
 import { toast } from "sonner";
 import { format, differenceInDays, parseISO } from "date-fns";
 import { ptBR } from "date-fns/locale";
+import { FiscalMovementNotice } from "./FiscalMovementNotice";
 
 interface GovAccess {
   prefeitura_login?: string;
@@ -88,12 +89,17 @@ interface Installment {
   observacao: string | null;
 }
 
+const govAccessOf = (c: Company) => c.configuracoes?.gov_access;
+
 interface FiscalCompanyHeaderProps {
   company: Company;
   competenceAnoMes: string;
+  /** Abre a aba Notas Fiscais a partir do aviso de movimentação. */
+  onOpenNotes?: () => void;
 }
 
-export function FiscalCompanyHeader({ company, competenceAnoMes }: FiscalCompanyHeaderProps) {
+export function FiscalCompanyHeader({ company, competenceAnoMes, onOpenNotes }: FiscalCompanyHeaderProps) {
+  const hasGovAccess = !!(govAccessOf(company)?.prefeitura_login || govAccessOf(company)?.estado_login || govAccessOf(company)?.receita_login);
   const queryClient = useQueryClient();
   const [isEditingIE, setIsEditingIE] = useState(false);
   const [inscricaoEstadual, setInscricaoEstadual] = useState("");
@@ -780,8 +786,9 @@ export function FiscalCompanyHeader({ company, competenceAnoMes }: FiscalCompany
         </div>
 
         {/* Acessos Governamentais */}
-        {govAccess && (govAccess.prefeitura_login || govAccess.estado_login || govAccess.receita_login) && (
-          <div className="mt-4 pt-4 border-t border-primary/20">
+        <div className="mt-4 flex flex-col gap-4 border-t border-primary/20 pt-4 lg:flex-row lg:items-start">
+        {govAccess && hasGovAccess && (
+          <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2 mb-3">
               <KeyRound className="h-4 w-4 text-primary" />
               <span className="text-sm font-medium">Acessos Governamentais</span>
@@ -962,6 +969,13 @@ export function FiscalCompanyHeader({ company, competenceAnoMes }: FiscalCompany
             </div>
           </div>
         )}
+          <FiscalMovementNotice
+            companyId={company.id}
+            competenceAnoMes={competenceAnoMes}
+            onOpen={onOpenNotes}
+            className="w-full lg:ml-auto lg:w-[400px] lg:shrink-0"
+          />
+        </div>
       </CardContent>
     </Card>
   );

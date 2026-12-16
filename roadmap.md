@@ -157,3 +157,7 @@
 - [ ] Central SEFAZ: botão para pedir nova consulta e ligar/desligar a consulta automática — a parte do servidor que conversa com a SEFAZ não está no código recuperado; precisa do código original ou de ser refeita.
 - [ ] Conferir as duas centrais com a conta real do escritório (sessão autenticada não disponível nos testes).
 - [ ] Ainda não reconstruído: apuração do Simples Nacional, adiantamentos de clientes e assinaturas/planos (tabelas existem no banco).
+
+## Fiscal: tela da empresa
+- [x] Aba “Mensagens ao Cliente” ao lado de Notas Fiscais (avisos diários até concluir) e aviso de movimentação de notas no topo, com quantidade por tipo; testado com dados simulados no computador e celular.
+- [ ] Conferir com a conta real do escritório se as quantidades batem com as notas de uma empresa conhecida.

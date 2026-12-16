@@ -22,7 +22,8 @@ import { MeiAnnualDeclarationStage } from "./MeiAnnualDeclarationStage";
 import { FiscalPendenciesStage } from "./FiscalPendenciesStage";
 import { StoreOrdersList } from "./StoreOrdersList";
 import { UnsolicitedInvoicesTab } from "./UnsolicitedInvoicesTab";
-import { FileText } from "lucide-react";
+import { FileText, MessageSquareWarning } from "lucide-react";
+import { FiscalClientNoticesTab, useOpenClientNotices } from "./FiscalClientNoticesTab";
 interface Company {
   id: string;
   razao_social: string;
@@ -113,6 +114,7 @@ type InstallmentDocProgressRow = {
 export function FiscalWorkflow({ company, competenceId, competenceAnoMes, onBack }: FiscalWorkflowProps) {
   const queryClient = useQueryClient();
   const [activeTab, setActiveTab] = useState("rotina");
+  const { data: openNotices = 0 } = useOpenClientNotices(company.id);
 
   // Fetch workflow stages
   const { data: stages, isLoading: isLoadingStages } = useQuery({
@@ -817,7 +819,7 @@ export function FiscalWorkflow({ company, competenceId, competenceAnoMes, onBack
       </div>
 
       {/* Company Header */}
-      <FiscalCompanyHeader company={company} competenceAnoMes={competenceAnoMes} />
+      <FiscalCompanyHeader company={company} competenceAnoMes={competenceAnoMes} onOpenNotes={() => setActiveTab("notas-fiscais")} />
 
       {/* MEI Annual Declaration - only for MEI companies in January */}
       {company.regime_tributario?.toLowerCase() === "mei" && (
@@ -832,7 +834,7 @@ export function FiscalWorkflow({ company, competenceId, competenceAnoMes, onBack
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <TabsList>
+          <TabsList className="h-auto max-w-full flex-wrap justify-start">
             <TabsTrigger value="rotina" className="gap-2">
               <ClipboardList className="h-4 w-4" />
               Rotina Fiscal
@@ -849,6 +851,13 @@ export function FiscalWorkflow({ company, competenceId, competenceAnoMes, onBack
             <TabsTrigger value="notas-fiscais" className="gap-2">
               <FileText className="h-4 w-4" />
               Notas Fiscais
+            </TabsTrigger>
+            <TabsTrigger value="mensagens" className="gap-2">
+              <MessageSquareWarning className="h-4 w-4" />
+              Mensagens ao Cliente
+              {openNotices > 0 && (
+                <Badge variant="destructive" className="ml-1 h-5 px-1.5 text-xs">{openNotices}</Badge>
+              )}
             </TabsTrigger>
             <TabsTrigger value="simulador" className="gap-2">
               <Calculator className="h-4 w-4" />
@@ -1027,6 +1036,10 @@ export function FiscalWorkflow({ company, competenceId, competenceAnoMes, onBack
             competenceAnoMes={competenceAnoMes}
             company={company}
           />
+        </TabsContent>
+
+        <TabsContent value="mensagens">
+          <FiscalClientNoticesTab companyId={company.id} />
         </TabsContent>
 
         <TabsContent value="simulador">

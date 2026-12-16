@@ -147,3 +147,6 @@
 - [x] Conferir telas e ações no celular e verificar que o computador mantém a apresentação atual (dados simulados).
 - [x] Notas Fiscais, Impostos e Gestão de Armazém no celular seguindo as referências enviadas; conferido com dados simulados.
 - [ ] Botão “Novo Imposto” na tela de Impostos: aguardando o usuário dizer o que ele deve fazer (por enquanto não aparece).
+
+## Abertura da lavagem: pagamento
+- [x] Forma de pagamento em destaque no começo da abertura; seleção, validação e gravação conferidas no celular e computador com dados simulados.

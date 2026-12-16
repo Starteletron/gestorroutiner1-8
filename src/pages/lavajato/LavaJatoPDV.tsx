@@ -2,7 +2,7 @@ import { expectedPaymentCode, contractServicePrice, contractDiscount, contractSe
 import { toDbPaymentMethod } from "@/lib/payment-methods";
 import LavaJatoContractSelect from "@/components/lavajato/LavaJatoContractSelect";
 import { useLavaJatoPaymentMethods } from "@/hooks/useLavaJatoApp";
-import { useMemo, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -26,6 +26,7 @@ interface Props { companyId: string }
 
 export default function LavaJatoPDV({ companyId }: Props) {
   const qc = useQueryClient();
+  const expectedPaymentId = useId();
   const [placa, setPlaca] = useState("");
   const [busca, setBusca] = useState("");
   const { data: vehicles = [] } = useLavaJatoVehicles(companyId);
@@ -123,7 +124,12 @@ export default function LavaJatoPDV({ companyId }: Props) {
     if (!veiculo) return toast.error("Selecione ou cadastre o veículo");
     if (!selectedServices.length) return toast.error("Selecione ao menos um serviço");
     const expected = formas.find((f) => f.value === expectedMethod);
-    if (!expected) return toast.error("Informe a forma de pagamento prevista.");
+    if (!expected) {
+      const field = document.getElementById(expectedPaymentId);
+      field?.scrollIntoView({ block: "center" });
+      field?.focus({ preventScroll: true });
+      return toast.error("Informe a forma de pagamento prevista.");
+    }
     const cliente = customers.find((c: any) => c.id === veiculo.customer_id);
     await createOrder.mutateAsync({
       vehicle_id: veiculo.id,
@@ -304,6 +310,7 @@ export default function LavaJatoPDV({ companyId }: Props) {
         <Card className="lg:sticky lg:top-4">
           <CardHeader className="pb-3"><CardTitle className="text-base">Abertura da ordem</CardTitle></CardHeader>
           <CardContent className="space-y-3">
+            <div className="space-y-1.5"><Label htmlFor={expectedPaymentId}>Forma de pagamento prevista *</Label><Select value={expectedMethod} onValueChange={(v) => { setExpectedMethod(v); if (toDbPaymentMethod(v) !== "fiado") setContract(null); }}><SelectTrigger id={expectedPaymentId}><SelectValue placeholder="Selecione antes de abrir a lavagem" /></SelectTrigger><SelectContent>{formas.map((f) => <SelectItem key={f.value} value={f.value}>{f.label}</SelectItem>)}</SelectContent></Select><p className="text-xs text-muted-foreground">O lavador será informado ao iniciar a lavagem.</p></div>
             <div>
               <Label>Motorista / operador</Label>
               <Select value={driverId} onValueChange={setDriverId}>
@@ -341,7 +348,6 @@ export default function LavaJatoPDV({ companyId }: Props) {
             <div><Label>Observações</Label><Textarea value={obs} onChange={(e) => setObs(e.target.value)} rows={2} /></div>
 
             {fiadoOption && <LavaJatoContractSelect id="contract-pdv" companyId={companyId} customerId={veiculo?.customer_id} value={contract} onChange={(c) => { setContract(c); if (c) setExpectedMethod(fiadoOption.value); }} />}
-            <div className="space-y-1.5"><Label htmlFor="expected-payment-pdv">Forma de pagamento prevista *</Label><Select value={expectedMethod} onValueChange={(v) => { setExpectedMethod(v); if (toDbPaymentMethod(v) !== "fiado") setContract(null); }}><SelectTrigger id="expected-payment-pdv"><SelectValue placeholder="Selecione antes de abrir a lavagem" /></SelectTrigger><SelectContent>{formas.map((f) => <SelectItem key={f.value} value={f.value}>{f.label}</SelectItem>)}</SelectContent></Select><p className="text-xs text-muted-foreground">O lavador será informado ao iniciar a lavagem.</p></div>
             <Separator />
             <div className="space-y-1 text-sm">
               {selectedServices.map((i: any) => (

@@ -1049,6 +1049,10 @@ function ServicosScreen({ companyId, placa, vehicle, customer, contract, onBack,
   const { data: drivers = [] } = useLavaJatoDrivers(companyId);
   const createOrder = useCreateOrder(companyId);
 
+  useEffect(() => {
+    window.scrollTo({ top: 0 });
+  }, []);
+
   const { data: formas = [] } = useLavaJatoPaymentMethods(companyId);
   const [chosenMethod, setExpectedMethod] = useState("");
   const fiadoOption = formas.find((f) => toDbPaymentMethod(f.value) === "fiado");
@@ -1098,7 +1102,12 @@ function ServicosScreen({ companyId, placa, vehicle, customer, contract, onBack,
   const criar = () => {
     if (!selServices.length) return toast.error("Selecione ao menos um serviço");
     const expected = formas.find((f) => f.value === expectedMethod);
-    if (!expected) return toast.error("Informe a forma de pagamento prevista.");
+    if (!expected) {
+      const field = document.getElementById("expected-payment-app");
+      field?.scrollIntoView({ block: "center" });
+      field?.focus({ preventScroll: true });
+      return toast.error("Informe a forma de pagamento prevista.");
+    }
     createOrder.mutate(
       {
         vehicle_id: vehicle?.id || null,
@@ -1161,6 +1170,17 @@ function ServicosScreen({ companyId, placa, vehicle, customer, contract, onBack,
         </Panel>
       )}
 
+      <Panel className="space-y-2 border-primary/30 bg-primary/5">
+        <Label htmlFor="expected-payment-app" className="flex items-center gap-2 text-sm font-semibold">
+          <CreditCard className="h-4 w-4 text-primary" /> Forma de pagamento prevista *
+        </Label>
+        <Select value={expectedMethod} onValueChange={setExpectedMethod} disabled={!!contract}>
+          <SelectTrigger id="expected-payment-app" className={cn(appInput, "h-12")}><SelectValue placeholder="Selecione antes de abrir a lavagem" /></SelectTrigger>
+          <SelectContent>{formas.map((f) => <SelectItem key={f.value} value={f.value}>{f.label}</SelectItem>)}</SelectContent>
+        </Select>
+        <p className="text-xs text-muted-foreground">{contract ? "Definida pelo contrato. Para mudar, volte e prossiga sem contrato." : "Informe agora como o cliente pretende pagar. Se pagar depois, selecione A Prazo. A baixa será feita no pagamento."}</p>
+      </Panel>
+
       {defaultService && suggestionApplied && (
         <Panel className="flex items-center gap-3 border-primary/25 bg-primary/10 p-3">
           <Check className="h-5 w-5 shrink-0 text-primary" />
@@ -1210,11 +1230,6 @@ function ServicosScreen({ companyId, placa, vehicle, customer, contract, onBack,
         </div>
       )}
 
-      <div className="space-y-1.5">
-        <Label htmlFor="expected-payment-app" className="text-foreground/80 text-xs">Forma de pagamento prevista *</Label>
-        <Select value={expectedMethod} onValueChange={setExpectedMethod} disabled={!!contract}><SelectTrigger id="expected-payment-app" className={appInput}><SelectValue placeholder="Selecione antes de abrir a lavagem" /></SelectTrigger><SelectContent>{formas.map((f) => <SelectItem key={f.value} value={f.value}>{f.label}</SelectItem>)}</SelectContent></Select>
-        <p className="text-xs text-muted-foreground">{contract ? "Definida pelo contrato. Para mudar, volte e prossiga sem contrato." : "Selecione A Prazo se o cliente vai pagar depois. O lavador será informado ao iniciar."}</p>
-      </div>
       <div className="space-y-1.5">
         <Label className="text-foreground/80 text-xs">Desconto (R$)</Label>
         <Input value={desconto} onChange={(e) => setDesconto(e.target.value)} inputMode="decimal" className={appInput} />

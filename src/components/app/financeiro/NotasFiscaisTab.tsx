@@ -27,14 +27,18 @@ import { toast } from "sonner";
 import {
   FileText, RefreshCw, Search, Download, ExternalLink, DollarSign, Receipt,
   TrendingUp, AlertCircle, CheckCircle2, Clock, XCircle, Send, Printer, X, Ban, Calendar as CalendarIcon,
-  CircleDollarSign,
+  CircleDollarSign, Upload, QrCode, Filter, ChevronRight, ChevronDown, CalendarDays, Plus, FilePlus2,
 } from "lucide-react";
+import { useSearchParams } from "react-router-dom";
+import { cn } from "@/lib/utils";
+import { ClientMobileHeader, ClientMobileStat, ClientMobileTile, clientMobileTone, type ClientMobileTone } from "@/components/cliente/ClientMobileOverview";
+import { invoiceStatusGroup, type InvoiceStatusGroup } from "@/lib/client-mobile-rules";
 
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
 
 
-interface Props { companyId: string; competencia: string }
+interface Props { companyId: string; competencia: string; mobileMode?: boolean; onEmit?: () => void; onBack?: () => void }
 
 const fmtCurrency = (v: number) =>
   new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(v || 0);
@@ -181,8 +185,10 @@ const JsonBlock = ({ data }: { data: any }) => (
   </pre>
 );
 
-export default function NotasFiscaisTab({ companyId, competencia }: Props) {
+export default function NotasFiscaisTab({ companyId, competencia, mobileMode = false, onEmit, onBack }: Props) {
   const qc = useQueryClient();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [mobilePanel, setMobilePanel] = useState<"search" | "filter" | "period" | null>(null);
   const { openMedia } = useMediaViewer();
 
   const [year, month] = competencia.split("-").map(Number);
@@ -685,6 +691,34 @@ export default function NotasFiscaisTab({ companyId, competencia }: Props) {
   }), [filtered]);
 
 
+  const mobileScope = searchParams.get("nf_tipo") || "all";
+  const mobileStatus = searchParams.get("nf_sit") || "all";
+  const setMobileParam = (key: string, value: string | null) => setSearchParams(prev => {
+    const next = new URLSearchParams(prev);
+    if (value) next.set(key, value); else next.delete(key);
+    return next;
+  }, { replace: true });
+  const mobileBase = useMemo(() => !mobileMode ? [] : invoices.filter((inv: any) => {
+    if (mobileScope === "venda" && getInvoiceDirection(inv) !== "venda") return false;
+    if (mobileScope === "compra" && getInvoiceDirection(inv) !== "compra") return false;
+    if (mobileScope === "servico" && normalizeInvoiceType(inv.invoice_type, inv.receiver_name) !== "nfse") return false;
+    if (paymentFilter === "paid" && inv.payment_status !== "paid") return false;
+    if (paymentFilter === "unpaid" && inv.payment_status === "paid") return false;
+    if (customerFilter && !(inv.receiver_name || "").toLowerCase().includes(customerFilter.toLowerCase())) return false;
+    return true;
+  }), [mobileMode, invoices, mobileScope, paymentFilter, customerFilter]);
+  const mobileCounts = useMemo(() => {
+    const counts: Record<InvoiceStatusGroup, number> = { authorized: 0, pending: 0, canceled: 0 };
+    mobileBase.forEach((inv: any) => { counts[invoiceStatusGroup(inv.status)]++; });
+    return counts;
+  }, [mobileBase]);
+  const mobileList = useMemo(() => mobileStatus === "all" ? mobileBase : mobileBase.filter((inv: any) => invoiceStatusGroup(inv.status) === mobileStatus), [mobileBase, mobileStatus]);
+  const mobileStatusMeta: Record<InvoiceStatusGroup, { label: string; tone: ClientMobileTone; icon: any }> = {
+    authorized: { label: "Autorizada", tone: "success", icon: CheckCircle2 },
+    pending: { label: "Pendente", tone: "warning", icon: Clock },
+    canceled: { label: "Cancelada", tone: "danger", icon: XCircle },
+  };
+
   const handleSync = async () => {
     setSyncing(true);
     try {
@@ -755,6 +789,134 @@ export default function NotasFiscaisTab({ companyId, competencia }: Props) {
 
   return (
     <div className="space-y-6">
+      {mobileMode && (
+        <div className="space-y-3 lg:hidden">
+          <ClientMobileHeader
+            banner
+            title="Notas Fiscais"
+            subtitle="Emissão, recebimento e controle"
+            onBack={() => onBack?.()}
+            actions={<>
+              <button type="button" aria-label="Buscar nota" aria-pressed={mobilePanel === "search"} onClick={() => setMobilePanel(v => v === "search" ? null : "search")} className="flex h-10 w-10 items-center justify-center rounded-full"><Search className="h-5 w-5" /></button>
+              <button type="button" aria-label="Filtrar notas" aria-pressed={mobilePanel === "filter"} onClick={() => setMobilePanel(v => v === "filter" ? null : "filter")} className="flex h-10 w-10 items-center justify-center rounded-full"><Filter className="h-5 w-5" /></button>
+            </>}
+          >
+            <div className={cn("mt-5 grid gap-2", onEmit ? "grid-cols-4" : "grid-cols-3")}>
+              {onEmit && <ClientMobileTile label="Emitir NF" icon={FilePlus2} active onClick={onEmit} />}
+              <ClientMobileTile label="Recebidas" icon={Download} active={mobileScope === "compra"} onClick={() => setMobileParam("nf_tipo", "compra")} />
+              <ClientMobileTile label="Emitidas" icon={Upload} active={mobileScope === "venda"} onClick={() => setMobileParam("nf_tipo", "venda")} />
+              <ClientMobileTile label="NFS-e" icon={QrCode} active={mobileScope === "servico"} onClick={() => setMobileParam("nf_tipo", "servico")} />
+            </div>
+          </ClientMobileHeader>
+
+          <div className="relative !-mt-6 space-y-3">
+            {mobilePanel === "search" && (
+              <label className="flex h-12 items-center gap-3 rounded-2xl border border-border bg-card px-4 shadow-sm">
+                <Search className="h-5 w-5 shrink-0 text-muted-foreground" />
+                <input autoFocus aria-label="Buscar por cliente" value={customerFilter} onChange={e => setCustomerFilter(e.target.value)} placeholder="Buscar por cliente..." className="w-full bg-transparent text-sm outline-none placeholder:text-muted-foreground" />
+              </label>
+            )}
+            {mobilePanel === "filter" && (
+              <div className="client-mobile-panel flex items-end gap-2">
+                <div className="flex-1">
+                  <span className="mb-1 block text-[11px] text-muted-foreground">Pagamento</span>
+                  <Select value={paymentFilter} onValueChange={setPaymentFilter}>
+                    <SelectTrigger aria-label="Pagamento" className="h-10"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">Todas</SelectItem>
+                      <SelectItem value="paid">Pagas</SelectItem>
+                      <SelectItem value="unpaid">Não pagas</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <Button onClick={handleSync} disabled={syncing} variant="outline" className="h-10"><RefreshCw className={cn("mr-2 h-4 w-4", syncing && "animate-spin")} />Sincronizar</Button>
+              </div>
+            )}
+            <div className="client-mobile-month !block">
+              <button type="button" aria-expanded={mobilePanel === "period"} onClick={() => setMobilePanel(v => v === "period" ? null : "period")} className="flex w-full items-center gap-4 text-left">
+                <CalendarDays className="h-6 w-6 shrink-0" />
+                <span className="flex-1"><span className="block text-[11px] text-muted-foreground">Período</span><span className="block text-sm font-semibold tabular-nums">{format(parseISO(startDate), "dd/MM/yyyy")} – {format(parseISO(endDate), "dd/MM/yyyy")}</span></span>
+                <ChevronDown className={cn("h-4 w-4 transition-transform", mobilePanel === "period" && "rotate-180")} />
+              </button>
+              {mobilePanel === "period" && (
+                <div className="mt-3 grid grid-cols-2 gap-2 border-t border-border pt-3">
+                  <label className="text-[11px] text-muted-foreground">Data inicial<Input type="date" value={startDate} max={endDate} onChange={e => e.target.value && setStartDate(e.target.value)} className="mt-1 h-10 text-sm text-foreground" /></label>
+                  <label className="text-[11px] text-muted-foreground">Data final<Input type="date" value={endDate} min={startDate} onChange={e => e.target.value && setEndDate(e.target.value)} className="mt-1 h-10 text-sm text-foreground" /></label>
+                </div>
+              )}
+            </div>
+
+            <div className="grid grid-cols-4 gap-2">
+              <ClientMobileStat label="Autorizadas" value={mobileCounts.authorized} icon={CheckCircle2} tone="success" active={mobileStatus === "authorized"} onClick={() => setMobileParam("nf_sit", mobileStatus === "authorized" ? null : "authorized")} />
+              <ClientMobileStat label="Pendentes" value={mobileCounts.pending} icon={Clock} tone="warning" active={mobileStatus === "pending"} onClick={() => setMobileParam("nf_sit", mobileStatus === "pending" ? null : "pending")} />
+              <ClientMobileStat label="Canceladas" value={mobileCounts.canceled} icon={XCircle} tone="danger" active={mobileStatus === "canceled"} onClick={() => setMobileParam("nf_sit", mobileStatus === "canceled" ? null : "canceled")} />
+              <ClientMobileStat label="Total" value={mobileBase.length} icon={FileText} tone="info" onClick={() => setMobileParam("nf_sit", null)} />
+            </div>
+
+            <div className="client-mobile-segment">
+              {[["all", "Todas"], ["venda", "Vendas"], ["compra", "Compras"], ["servico", "Serviços"]].map(([value, label]) => (
+                <button key={value} type="button" data-active={mobileScope === value} onClick={() => setMobileParam("nf_tipo", value === "all" ? null : value)}>{label}</button>
+              ))}
+            </div>
+
+            {isLoading ? (
+              <p className="py-8 text-center text-sm text-muted-foreground">Carregando notas...</p>
+            ) : mobileList.length === 0 ? (
+              <div className="client-mobile-panel py-10 text-center">
+                <Receipt className="mx-auto mb-3 h-10 w-10 text-muted-foreground/40" />
+                <p className="text-sm text-muted-foreground">Nenhuma nota encontrada neste período.</p>
+              </div>
+            ) : (
+              <ul className="space-y-2">
+                {mobileList.map((inv: any) => {
+                  const st = String(inv.status || "").toLowerCase();
+                  const group = invoiceStatusGroup(st);
+                  const meta = mobileStatusMeta[group];
+                  const MetaIcon = meta.icon;
+                  const direction = getInvoiceDirection(inv);
+                  const type = normalizeInvoiceType(inv.invoice_type, inv.receiver_name);
+                  const when = inv.authorized_at || inv.issued_on || inv.created_at;
+                  const paymentRef = getInvoicePaymentReference(inv);
+                  return (
+                    <li key={inv.id} className="client-mobile-row !items-start">
+                      <span className={cn("flex h-11 w-11 shrink-0 items-center justify-center rounded-xl", clientMobileTone(meta.tone))}><FileText className="h-5 w-5" /></span>
+                      <div className="min-w-0 flex-1">
+                        <button type="button" aria-label={`Abrir nota ${inv.invoice_number ?? ""} de ${inv.receiver_name || "cliente"}`} onClick={() => setSelectedInvoice(inv)} className="flex w-full items-start gap-2 text-left">
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate text-sm font-bold uppercase">{inv.receiver_name || "-"}</span>
+                            {inv.receiver_document && <span className="block truncate text-xs text-muted-foreground">CNPJ: {inv.receiver_document}</span>}
+                            <span className="block text-xs text-muted-foreground">Nº {inv.invoice_number ?? "-"}</span>
+                          </span>
+                          <span className="shrink-0 text-right">
+                            <strong className="block text-sm tabular-nums text-primary">{fmtCurrency(Number(inv.amount || 0))}</strong>
+                            <span className="block text-[11px] text-muted-foreground">{when ? format(parseISO(when), "dd/MM/yyyy HH:mm", { locale: ptBR }) : "-"}</span>
+                          </span>
+                          <ChevronRight className="mt-2 h-4 w-4 shrink-0 text-muted-foreground" />
+                        </button>
+                        <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                          <span className={cn("client-mobile-chip", clientMobileTone(meta.tone))}><MetaIcon className="h-3 w-3" />{meta.label}</span>
+                          <span className={cn("client-mobile-chip", clientMobileTone(direction === "compra" ? "violet" : "info"))}>{direction === "compra" ? "Compra" : "Venda"}</span>
+                          {type !== "other" && <span className={cn("client-mobile-chip", clientMobileTone("info"))}>{TYPE_META[type].label}</span>}
+                          {group === "authorized" && <span className={cn("client-mobile-chip", clientMobileTone(inv.payment_status === "paid" ? "success" : "danger"))}>{inv.payment_status === "paid" ? "Paga" : "Não paga"}</span>}
+                          <span className="ml-auto flex items-center">
+                            {inv.pdf_url && <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => openDanfe(inv)} aria-label="Visualizar DANFE"><Printer className="h-4 w-4" /></Button>}
+                            {inv.xml_url && <Button size="icon" variant="ghost" className="h-8 w-8" asChild aria-label="Baixar XML"><a href={inv.xml_url} download target="_blank" rel="noreferrer"><Download className="h-4 w-4" /></a></Button>}
+                            {group === "authorized" && <Button size="icon" variant="ghost" className={cn("h-8 w-8", inv.payment_status === "paid" ? "text-success" : "text-destructive")} disabled={payingId === inv.id} onClick={() => handleTogglePaid(inv)} aria-label={inv.payment_status === "paid" ? "Desfazer pagamento" : "Marcar como paga"}><CircleDollarSign className="h-4 w-4" /></Button>}
+                            {group === "authorized" && paymentRef?.isFiscalInvoice && <Button size="icon" variant="ghost" className="h-8 w-8 text-destructive" onClick={() => setCancelTarget(inv)} aria-label="Cancelar nota"><Ban className="h-4 w-4" /></Button>}
+                            {group === "pending" && <Button size="icon" variant="ghost" className="h-8 w-8 text-primary" disabled={resending} onClick={() => handleResend(inv)} aria-label="Reenviar nota"><Send className="h-4 w-4" /></Button>}
+                          </span>
+                        </div>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </div>
+          {onEmit && <button type="button" aria-label="Emitir nota fiscal" onClick={onEmit} className="client-mobile-plus fixed bottom-24 right-4 z-40 !h-14 !w-14"><Plus className="h-7 w-7" /></button>}
+        </div>
+      )}
+      <div className={cn("space-y-6", mobileMode && "hidden lg:block")}>
       <div className="hidden md:grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
@@ -1122,6 +1284,7 @@ export default function NotasFiscaisTab({ companyId, competencia }: Props) {
           )}
         </div>
 
+      </div>
       </div>
 
 

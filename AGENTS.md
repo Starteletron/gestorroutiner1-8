@@ -27,3 +27,5 @@ Persist every split Lava-Jato payment as an immutable snapshot on its order and 
 
 - ClientMobileOverview owns presentational month and financial cards; scope client mobile tokens to ClientLayout mobile and its bottom navigation to preserve desktop and internal screens.
 - FinanceiroResumoEnxuto opts into client mobile presentation through mobileMode; keep its existing calculations and default internal presentation unchanged.
+- Client mobile screens (Notas Fiscais, Impostos, Armazém) reuse ClientMobileHeader/Stat/Tile and the client-mobile-* tone classes; their grouping rules live in src/lib/client-mobile-rules.ts and each screen keeps its desktop markup behind lg, so the computer layout and existing actions stay untouched.
+- Screens with their own mobile header are listed in ClientLayout's hidden-header condition; the bottom navigation's fourth slot is contextual (Despesas, Impostos, Armazém) and Notas Fiscais takes the centre slot, to avoid duplicated headers.

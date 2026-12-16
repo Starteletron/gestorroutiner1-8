@@ -261,17 +261,23 @@ const ClienteFinanceiro = () => {
     }).format(value);
   };
 
+  const changeFinTab = (tab: string) => {
+    setActiveFinTab(tab);
+    setSearchParams(prev => { const next = new URLSearchParams(prev); next.set("tab", tab); return next; });
+  };
+  const isNotasTab = activeFinTab === "notas-fiscais";
+
   return (
     <div className="space-y-3">
-      <Tabs value={activeFinTab} onValueChange={setActiveFinTab} className="w-full">
-        <div className="lg:hidden space-y-4">
+      <Tabs value={activeFinTab} onValueChange={changeFinTab} className="w-full">
+        <div className={cn("lg:hidden space-y-4", isNotasTab && "hidden")}>
           <div className="flex rounded-full border border-border bg-muted/60 p-1">
             {finTabs.resumo && <button onClick={() => { setActiveFinTab("resumo"); setSearchParams(prev => { prev.set("tab", "resumo"); return prev; }); }} className={cn("flex-1 rounded-full py-2.5 text-xs font-medium", activeFinTab === "resumo" && "bg-primary text-primary-foreground shadow-sm")}>Resumo</button>}
             {finTabs.producao && <button onClick={() => { setActiveFinTab("producao"); setSearchParams(prev => { prev.set("tab", "producao"); return prev; }); }} className={cn("flex-1 rounded-full py-2.5 text-xs font-medium", activeFinTab === "producao" && "bg-primary text-primary-foreground shadow-sm")}>Movimentações</button>}
             <button onClick={() => navigate("/cliente/despesas")} className="flex-1 rounded-full py-2.5 text-xs font-medium">Despesas</button>
           </div>
         </div>
-        <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
+        <div className={cn("flex-col gap-2 lg:flex-row lg:items-center lg:justify-between", isNotasTab ? "hidden lg:flex" : "flex")}>
           <div className="-mx-1 overflow-x-auto scrollbar-thin">
             <TooltipProvider delayDuration={300}>
               <ReorderableTabsList groupKey="ClienteFinanceiro" className="inline-flex w-max gap-1 bg-transparent h-auto p-0 px-1">
@@ -405,9 +411,15 @@ const ClienteFinanceiro = () => {
         )}
 
 
-        <TabsContent value="notas-fiscais" className="mt-4">
+        <TabsContent value="notas-fiscais" className="mt-0 lg:mt-4">
           {selectedCompany?.id && (
-            <NotasFiscaisTab companyId={selectedCompany.id} competencia={selectedMonth} />
+            <NotasFiscaisTab
+              mobileMode
+              companyId={selectedCompany.id}
+              competencia={selectedMonth}
+              onBack={() => changeFinTab(defaultFinTab)}
+              onEmit={finTabs.emissaoNfe ? () => changeFinTab("emissao-nfe") : undefined}
+            />
           )}
         </TabsContent>
 

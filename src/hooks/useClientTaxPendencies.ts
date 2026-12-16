@@ -13,6 +13,7 @@ export interface TaxPendency {
   daysOverdue: number;
   daysUntilDue: number;
   anoMes: string;
+  amount: number;
 }
 
 export function useClientTaxPendencies(companyId: string | undefined, year: string) {
@@ -96,6 +97,7 @@ export function useClientTaxPendencies(companyId: string | undefined, year: stri
           daysOverdue: isOverdue ? Math.abs(daysDiff) : 0,
           daysUntilDue: !isOverdue ? daysDiff : 0,
           anoMes,
+          amount: Number((doc as any).valor_apurado) || 0,
         };
       })
       .filter(Boolean) as TaxPendency[];
@@ -114,5 +116,7 @@ export function useClientTaxPendencies(companyId: string | undefined, year: stri
     };
   }, [pendencies]);
 
-  return { pendencies, stats };
+  const paidCount = useMemo(() => (taxDocs || []).filter(doc => doc.pago || doc.client_informed_payment).length, [taxDocs]);
+
+  return { pendencies, stats, paidCount };
 }

@@ -145,3 +145,5 @@
 ## Área do cliente mobile
 - [x] Adaptar início, financeiro, despesas e navegação inferior ao modelo enviado, preservando dados e acesso.
 - [x] Conferir telas e ações no celular e verificar que o computador mantém a apresentação atual (dados simulados).
+- [x] Notas Fiscais, Impostos e Gestão de Armazém no celular seguindo as referências enviadas; conferido com dados simulados.
+- [ ] Botão “Novo Imposto” na tela de Impostos: aguardando o usuário dizer o que ele deve fazer (por enquanto não aparece).

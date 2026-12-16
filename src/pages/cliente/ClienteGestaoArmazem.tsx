@@ -22,7 +22,18 @@ import {
   GitBranch,
   PackageOpen,
   Settings,
+  ShoppingCart,
+  Warehouse,
+  Download,
+  CheckCircle2,
+  ChevronRight,
+  History,
 } from "lucide-react";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import { format } from "date-fns";
+import { ClientNotifications } from "@/components/cliente/ClientNotifications";
+import { ClientMobileHeader, ClientMobileStat, ClientMobileTile, clientMobileTone } from "@/components/cliente/ClientMobileOverview";
+import { stockBreakdown } from "@/lib/client-mobile-rules";
 import OverviewSubTabs from "@/components/cliente/armazem/OverviewSubTabs";
 import ExpeditionSettingsTab from "@/components/cliente/armazem/ExpeditionSettingsTab";
 import WarehouseDeliveryList from "@/components/cliente/armazem/WarehouseDeliveryList";
@@ -89,6 +100,9 @@ const ClienteGestaoArmazem = () => {
   const { selectedCompany, companies, setSelectedCompany, memberModules } = useClient();
   const { theme, isDark } = useClientThemeClasses();
   const { t } = useLanguage();
+  const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [showOverviewDetail, setShowOverviewDetail] = useState(false);
   const [activeTab, setActiveTab] = useState(() => {
     // Restaurar aba do sessionStorage se existir
     const savedTab = sessionStorage.getItem("armazem_active_tab");
@@ -481,8 +495,47 @@ const ClienteGestaoArmazem = () => {
     });
   }, [estoqueBranches, branchProducts, branchDeliveries, branchDamages, serialNumbers, kits]);
 
+  const mobileUnit = searchParams.get("unidade") || "matriz";
+  const unitBranch = branchStats.find((b) => b.branchId === mobileUnit);
+  const unitProducts = unitBranch ? branchProducts.filter((p: any) => p.company_id === unitBranch.branchId) : allProducts;
+  const unitStats = unitBranch
+    ? { transit: unitBranch.inTransitCount, delivered: unitBranch.deliveredCount, damages: unitBranch.openDamagesCount }
+    : { transit: inTransitDeliveries.length, delivered: deliveredDeliveries.length, damages: openDamages.length };
+  const stock = stockBreakdown(unitProducts);
+  const stockRows = [
+    { label: "Em estoque", value: stock.inStock, color: "hsl(var(--primary))" },
+    { label: "Estoque baixo", value: stock.low, color: "hsl(var(--primary) / 0.45)" },
+    { label: "Sem estoque", value: stock.out, color: "hsl(var(--client-amber))" },
+    { label: "Outros", value: stock.other, color: "hsl(var(--muted-foreground) / 0.35)" },
+  ];
+  let stockOffset = 0;
+  const stockGradient = stock.total === 0 ? "hsl(var(--muted))" : `conic-gradient(${stockRows.map((row) => {
+    const start = stockOffset;
+    stockOffset += (row.value / stock.total) * 100;
+    return `${row.color} ${start}% ${stockOffset}%`;
+  }).join(", ")})`;
+  const deliveryStatusLabel: Record<string, string> = { pendente: "Entrega pendente", em_transito: "Entrega em trânsito", a_caminho: "Entrega a caminho", entregue: "Entrega concluída" };
+  const recentDeliveries = deliveries.slice(0, 3);
+  const mobileTiles = [
+    canViewOverview && { id: "overview", label: "Visão Geral", icon: BarChart3 },
+    canViewEstoque && { id: "estoque", label: t.stock, icon: Package, alert: outOfStockProducts.length > 0 },
+    canViewEstoque && { id: "materias-primas", label: "Matérias-Primas", icon: Boxes },
+    canViewCompras && { id: "compras", label: t.purchases, icon: ShoppingCart },
+    canViewArmazens && { id: "armazens", label: t.warehouses, icon: Warehouse },
+    canViewRecebimento && { id: "recebimento", label: "Recebimento", icon: Download },
+    canViewExpedicao && { id: "expedicao", label: "Expedição", icon: Truck, alert: pendingDeliveries.length > 0 },
+    canViewDelivered && { id: "delivered", label: "Entregas", icon: PackageCheck },
+    ...estoqueBranches.map((branch) => ({ id: `estoque-${branch.branchId}`, label: branch.branchName, icon: GitBranch })),
+  ].filter(Boolean) as Array<{ id: string; label: string; icon: any; alert?: boolean }>;
+
   return (
     <div className="space-y-3">
+      <div className="lg:hidden">
+        <ClientMobileHeader banner title="Gestão de Armazém" subtitle="Controle de estoque, compras e movimentações" icon={Warehouse} onBack={() => navigate("/cliente")} actions={<ClientNotifications />} />
+        <div className="client-mobile-panel relative -mt-6 grid grid-cols-4 gap-2 !p-3">
+          {mobileTiles.map((tile) => <ClientMobileTile key={tile.id} label={tile.label} icon={tile.icon} alert={tile.alert} active={safeActiveTab === tile.id} onClick={() => setActiveTab(tile.id)} />)}
+        </div>
+      </div>
       {companies.length > 1 && (
         <div className="flex justify-end">
           <Select
@@ -511,7 +564,7 @@ const ClienteGestaoArmazem = () => {
         </div>
       )}
       <Tabs value={safeActiveTab} onValueChange={setActiveTab}>
-        <div className="p-1.5">
+        <div className="hidden p-1.5 lg:block">
           <ReorderableTabsList groupKey="armazem" className={cn("w-full max-w-full flex-wrap justify-start gap-1 bg-transparent h-auto p-0")}>
             {canViewOverview && (
               <TabIconTrigger 
@@ -567,11 +620,79 @@ const ClienteGestaoArmazem = () => {
             ))}
           </ReorderableTabsList>
         </div>
-        <div className="border-b" style={{ borderColor: "hsl(var(--border))" }} />
+        <div className="hidden border-b lg:block" style={{ borderColor: "hsl(var(--border))" }} />
 
 
         {canViewOverview && (
           <TabsContent value="overview" className="mt-3">
+            <div className="space-y-3 lg:hidden">
+              <section className="client-mobile-panel space-y-3">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <h2 className="text-base font-bold">Resumo do Estoque</h2>
+                    {branchStats.length > 0 ? (
+                      <Select value={unitBranch ? unitBranch.branchId : "matriz"} onValueChange={(value) => setSearchParams((prev) => { const next = new URLSearchParams(prev); if (value === "matriz") next.delete("unidade"); else next.set("unidade", value); return next; }, { replace: true })}>
+                        <SelectTrigger aria-label="Unidade" className="h-7 w-auto gap-1 border-0 bg-transparent px-0 text-sm shadow-none"><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="matriz">Matriz</SelectItem>
+                          {branchStats.map((branch) => <SelectItem key={branch.branchId} value={branch.branchId}>{branch.branchName}</SelectItem>)}
+                        </SelectContent>
+                      </Select>
+                    ) : <p className="text-sm text-muted-foreground">Matriz</p>}
+                  </div>
+                  {canViewEstoque && <button type="button" onClick={() => setActiveTab(unitBranch ? `estoque-${unitBranch.branchId}` : "estoque")} className="flex shrink-0 items-center gap-2 rounded-xl bg-primary/10 px-3 py-2 text-sm font-medium text-primary"><Package className="h-4 w-4" />Produtos<ChevronRight className="h-4 w-4" /></button>}
+                </div>
+                <div className="grid grid-cols-4 gap-2">
+                  <ClientMobileStat inline label="Em trânsito" value={unitStats.transit} icon={Truck} tone="info" />
+                  <ClientMobileStat inline label="Entregues" value={unitStats.delivered} icon={CheckCircle2} tone="success" />
+                  <ClientMobileStat inline label="Avarias" value={unitStats.damages} icon={AlertTriangle} tone="warning" />
+                  <ClientMobileStat inline label="Sem estoque" value={stock.out} icon={Package} tone="danger" />
+                </div>
+              </section>
+
+              <section className="client-mobile-panel">
+                <h2 className="mb-3 flex items-center gap-2 text-base font-bold"><BarChart3 className="h-5 w-5" />Indicadores</h2>
+                <div className="flex items-center gap-4">
+                  <div role="img" aria-label={`${stock.total} itens cadastrados`} className="relative flex h-28 w-28 shrink-0 items-center justify-center rounded-full" style={{ background: stockGradient }}>
+                    <div className="flex h-[76px] w-[76px] flex-col items-center justify-center rounded-full bg-card"><strong className="text-xl leading-none tabular-nums">{stock.total}</strong><span className="text-[11px] text-muted-foreground">Itens</span></div>
+                  </div>
+                  <ul className="min-w-0 flex-1 divide-y divide-border text-sm">
+                    {stockRows.map((row) => (
+                      <li key={row.label} className="flex items-center gap-2 py-1.5">
+                        <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: row.color }} />
+                        <span className="flex-1 truncate">{row.label}</span>
+                        <strong className="tabular-nums">{row.value}</strong>
+                        <span className="w-9 text-right text-xs tabular-nums text-muted-foreground">{stock.total ? Math.round((row.value / stock.total) * 100) : 0}%</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </section>
+
+              <section className="client-mobile-panel">
+                <div className="mb-3 flex items-center justify-between gap-3">
+                  <h2 className="flex items-center gap-2 text-base font-bold"><History className="h-5 w-5" />Atividades Recentes</h2>
+                  <button type="button" aria-expanded={showOverviewDetail} onClick={() => setShowOverviewDetail((v) => !v)} className="flex items-center gap-1 text-sm font-medium text-primary">{showOverviewDetail ? "Ocultar" : "Ver todas"}<ChevronRight className={cn("h-4 w-4 transition-transform", showOverviewDetail && "rotate-90")} /></button>
+                </div>
+                {recentDeliveries.length === 0 ? (
+                  <p className="py-4 text-center text-sm text-muted-foreground">Nenhuma movimentação registrada ainda.</p>
+                ) : (
+                  <ul className="space-y-2">
+                    {recentDeliveries.map((delivery: any) => (
+                      <li key={delivery.id} className="flex items-center gap-3 rounded-xl bg-muted/50 p-3">
+                        <span className={cn("flex h-10 w-10 shrink-0 items-center justify-center rounded-xl", clientMobileTone(delivery.status === "entregue" ? "success" : delivery.status === "pendente" ? "warning" : "info"))}><Truck className="h-5 w-5" /></span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-sm font-semibold">{deliveryStatusLabel[delivery.status] || "Entrega"}</span>
+                          <span className="block truncate text-xs text-muted-foreground">{[delivery.sales?.sale_number ? `Venda nº ${delivery.sales.sale_number}` : null, delivery.sales?.pdv_customers?.nome || delivery.sales?.customer_name].filter(Boolean).join(" · ") || "Sem venda vinculada"}</span>
+                        </span>
+                        {delivery.created_at && <span className="shrink-0 text-xs tabular-nums text-muted-foreground">{format(new Date(delivery.created_at), "dd/MM HH:mm")}</span>}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+            </div>
+            <div className={cn(!showOverviewDetail && "hidden lg:block", showOverviewDetail && "mt-3 lg:mt-0")}>
             <OverviewSubTabs
               isDark={isDark}
               theme={theme}
@@ -586,6 +707,7 @@ const ClienteGestaoArmazem = () => {
               productsWithLocationCount={productsWithLocationCount}
               serialStats={serialStats}
             />
+            </div>
           </TabsContent>
         )}
 

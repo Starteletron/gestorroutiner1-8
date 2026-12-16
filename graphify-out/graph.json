@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-16T17:39:24.477819+00:00",
+  "generated_at": "2026-12-16T17:46:13.322186+00:00",
   "files": [
     {
       "path": "tsconfig.node.json",
@@ -59,7 +59,7 @@
     },
     {
       "path": "AGENTS.md",
-      "bytes": 8486
+      "bytes": 8715
     },
     {
       "path": "README.md",
@@ -3839,7 +3839,7 @@
     },
     {
       "path": "src/lib/smart-whatsapp.ts",
-      "bytes": 2052
+      "bytes": 2600
     },
     {
       "path": "src/lib/fiscal-movement.ts",

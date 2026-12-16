@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-16T17:18:20.847431+00:00",
+  "generated_at": "2026-12-16T17:30:09.219264+00:00",
   "files": [
     {
       "path": "tsconfig.node.json",
@@ -47,7 +47,7 @@
     },
     {
       "path": "roadmap.md",
-      "bytes": 16287
+      "bytes": 16699
     },
     {
       "path": "index.html",
@@ -59,7 +59,7 @@
     },
     {
       "path": "AGENTS.md",
-      "bytes": 7787
+      "bytes": 8146
     },
     {
       "path": "README.md",
@@ -3558,6 +3558,10 @@
       "bytes": 1023
     },
     {
+      "path": "src/lib/customer-search.ts",
+      "bytes": 2107
+    },
+    {
       "path": "src/lib/quote-xlsx.ts",
       "bytes": 9279
     },
@@ -3792,6 +3796,10 @@
     {
       "path": "src/lib/installment-status.ts",
       "bytes": 5282
+    },
+    {
+      "path": "src/lib/customer-search.vitest.ts",
+      "bytes": 2095
     },
     {
       "path": "src/lib/internal-modules.ts",
@@ -6371,7 +6379,7 @@
     },
     {
       "path": "src/pages/cliente/pdv/PDVVendas.tsx",
-      "bytes": 133107
+      "bytes": 135855
     },
     {
       "path": "src/pages/cliente/pdv/PDVSincronizacao.tsx",
@@ -9786,6 +9794,14 @@
     {
       "source": "src/lib/installment-status.ts",
       "target": "@tanstack/react-query"
+    },
+    {
+      "source": "src/lib/customer-search.vitest.ts",
+      "target": "vitest"
+    },
+    {
+      "source": "src/lib/customer-search.vitest.ts",
+      "target": "./customer-search"
     },
     {
       "source": "src/lib/internal-modules.ts",
@@ -38342,6 +38358,14 @@
     {
       "source": "src/pages/cliente/pdv/PDVVendas.tsx",
       "target": "@/components/ui/popover"
+    },
+    {
+      "source": "src/pages/cliente/pdv/PDVVendas.tsx",
+      "target": "@/hooks/useOfficeCompanies"
+    },
+    {
+      "source": "src/pages/cliente/pdv/PDVVendas.tsx",
+      "target": "@/lib/customer-search"
     },
     {
       "source": "src/pages/cliente/pdv/PDVVendas.tsx",

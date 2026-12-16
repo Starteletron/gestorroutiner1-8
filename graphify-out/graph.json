@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-16T00:14:08.108509+00:00",
+  "generated_at": "2026-12-16T00:17:15.521891+00:00",
   "files": [
     {
       "path": "tsconfig.node.json",
@@ -47,7 +47,7 @@
     },
     {
       "path": "roadmap.md",
-      "bytes": 13473
+      "bytes": 13663
     },
     {
       "path": "index.html",
@@ -59,7 +59,7 @@
     },
     {
       "path": "AGENTS.md",
-      "bytes": 4703
+      "bytes": 4854
     },
     {
       "path": "README.md",
@@ -5155,7 +5155,7 @@
     },
     {
       "path": "src/components/app/financeiro/ReceivableClientSheet.tsx",
-      "bytes": 15291
+      "bytes": 15781
     },
     {
       "path": "src/components/app/fiscal/PendenciesDashboard.tsx",
@@ -23862,6 +23862,10 @@
     {
       "source": "src/components/app/financeiro/ReceivableClientSheet.tsx",
       "target": "@/components/ui/button"
+    },
+    {
+      "source": "src/components/app/financeiro/ReceivableClientSheet.tsx",
+      "target": "@/components/ui/table"
     },
     {
       "source": "src/components/app/financeiro/ReceivableClientSheet.tsx",

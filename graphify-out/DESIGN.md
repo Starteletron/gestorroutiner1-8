@@ -1,6 +1,6 @@
 # Design system
 
-Generated: 2026-12-16T17:12:22.313027+00:00
+Generated: 2026-12-16T17:18:20.847431+00:00
 
 ## Tokens
 - --background: 214 32% 93% (src/index.css)
@@ -370,8 +370,10 @@ Generated: 2026-12-16T17:12:22.313027+00:00
 - src/components/app/financeiro/TransacoesTab.tsx
 - src/components/app/fiscal/ConferirExtratoSubstage.tsx
 - src/components/app/fiscal/FileUploadButton.tsx
+- src/components/app/fiscal/FiscalClientNoticesTab.tsx
 - src/components/app/fiscal/FiscalCompanyHeader.tsx
 - src/components/app/fiscal/FiscalInstallmentsStage.tsx
+- src/components/app/fiscal/FiscalMovementNotice.tsx
 - src/components/app/fiscal/FiscalObligationsStage.tsx
 - src/components/app/fiscal/FiscalPendenciesStage.tsx
 - src/components/app/fiscal/FiscalTaxesStage.tsx

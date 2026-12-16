@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-16T17:12:22.313027+00:00",
+  "generated_at": "2026-12-16T17:18:20.847431+00:00",
   "files": [
     {
       "path": "tsconfig.node.json",
@@ -47,7 +47,7 @@
     },
     {
       "path": "roadmap.md",
-      "bytes": 15933
+      "bytes": 16287
     },
     {
       "path": "index.html",
@@ -59,7 +59,7 @@
     },
     {
       "path": "AGENTS.md",
-      "bytes": 7440
+      "bytes": 7787
     },
     {
       "path": "README.md",
@@ -3398,6 +3398,10 @@
       "bytes": 2346
     },
     {
+      "path": "src/hooks/useFiscalMovement.ts",
+      "bytes": 3102
+    },
+    {
       "path": "src/hooks/useLavaJatoOperations.ts",
       "bytes": 5006
     },
@@ -3622,6 +3626,10 @@
       "bytes": 718
     },
     {
+      "path": "src/lib/fiscal-movement.vitest.ts",
+      "bytes": 2197
+    },
+    {
       "path": "src/lib/saas-contract-template.ts",
       "bytes": 39010
     },
@@ -3816,6 +3824,10 @@
     {
       "path": "src/lib/smart-whatsapp.ts",
       "bytes": 2052
+    },
+    {
+      "path": "src/lib/fiscal-movement.ts",
+      "bytes": 2993
     },
     {
       "path": "src/lib/auth-routing.ts",
@@ -4819,7 +4831,7 @@
     },
     {
       "path": "src/components/app/mensagens/ClientNoticesTab.tsx",
-      "bytes": 12841
+      "bytes": 13352
     },
     {
       "path": "src/components/app/mensagens/EmailHistoryTab.tsx",
@@ -5266,6 +5278,10 @@
       "bytes": 11071
     },
     {
+      "path": "src/components/app/fiscal/FiscalClientNoticesTab.tsx",
+      "bytes": 1373
+    },
+    {
       "path": "src/components/app/fiscal/FiscalInstallmentsStage.tsx",
       "bytes": 63861
     },
@@ -5287,7 +5303,7 @@
     },
     {
       "path": "src/components/app/fiscal/FiscalCompanyHeader.tsx",
-      "bytes": 40337
+      "bytes": 40984
     },
     {
       "path": "src/components/app/fiscal/UnsolicitedInvoicesTab.tsx",
@@ -5319,7 +5335,11 @@
     },
     {
       "path": "src/components/app/fiscal/FiscalWorkflow.tsx",
-      "bytes": 38623
+      "bytes": 39371
+    },
+    {
+      "path": "src/components/app/fiscal/FiscalMovementNotice.tsx",
+      "bytes": 3154
     },
     {
       "path": "src/components/app/financeiro/__tests__/extrato-auto-link.test.ts",
@@ -8952,6 +8972,26 @@
       "target": "@/contexts/AuthContext"
     },
     {
+      "source": "src/hooks/useFiscalMovement.ts",
+      "target": "@tanstack/react-query"
+    },
+    {
+      "source": "src/hooks/useFiscalMovement.ts",
+      "target": "@/integrations/supabase/client"
+    },
+    {
+      "source": "src/hooks/useFiscalMovement.ts",
+      "target": "@/hooks/useOfficeCompanies"
+    },
+    {
+      "source": "src/hooks/useFiscalMovement.ts",
+      "target": "@/lib/central-rules"
+    },
+    {
+      "source": "src/hooks/useFiscalMovement.ts",
+      "target": "@/lib/fiscal-movement"
+    },
+    {
       "source": "src/hooks/useLavaJatoOperations.ts",
       "target": "@tanstack/react-query"
     },
@@ -9610,6 +9650,14 @@
     {
       "source": "src/lib/client-mobile-rules.vitest.ts",
       "target": "./client-mobile-rules"
+    },
+    {
+      "source": "src/lib/fiscal-movement.vitest.ts",
+      "target": "vitest"
+    },
+    {
+      "source": "src/lib/fiscal-movement.vitest.ts",
+      "target": "./fiscal-movement"
     },
     {
       "source": "src/lib/saas-contract-template.ts",
@@ -24696,6 +24744,22 @@
       "target": "date-fns"
     },
     {
+      "source": "src/components/app/fiscal/FiscalClientNoticesTab.tsx",
+      "target": "@tanstack/react-query"
+    },
+    {
+      "source": "src/components/app/fiscal/FiscalClientNoticesTab.tsx",
+      "target": "react-router-dom"
+    },
+    {
+      "source": "src/components/app/fiscal/FiscalClientNoticesTab.tsx",
+      "target": "@/integrations/supabase/client"
+    },
+    {
+      "source": "src/components/app/fiscal/FiscalClientNoticesTab.tsx",
+      "target": "@/components/app/mensagens/ClientNoticesTab"
+    },
+    {
       "source": "src/components/app/fiscal/FiscalInstallmentsStage.tsx",
       "target": "react"
     },
@@ -25098,6 +25162,10 @@
     {
       "source": "src/components/app/fiscal/FiscalCompanyHeader.tsx",
       "target": "date-fns/locale"
+    },
+    {
+      "source": "src/components/app/fiscal/FiscalCompanyHeader.tsx",
+      "target": "./FiscalMovementNotice"
     },
     {
       "source": "src/components/app/fiscal/UnsolicitedInvoicesTab.tsx",
@@ -25570,6 +25638,30 @@
     {
       "source": "src/components/app/fiscal/FiscalWorkflow.tsx",
       "target": "lucide-react"
+    },
+    {
+      "source": "src/components/app/fiscal/FiscalWorkflow.tsx",
+      "target": "./FiscalClientNoticesTab"
+    },
+    {
+      "source": "src/components/app/fiscal/FiscalMovementNotice.tsx",
+      "target": "lucide-react"
+    },
+    {
+      "source": "src/components/app/fiscal/FiscalMovementNotice.tsx",
+      "target": "@/hooks/useFiscalMovement"
+    },
+    {
+      "source": "src/components/app/fiscal/FiscalMovementNotice.tsx",
+      "target": "@/lib/central-rules"
+    },
+    {
+      "source": "src/components/app/fiscal/FiscalMovementNotice.tsx",
+      "target": "@/lib/fiscal-movement"
+    },
+    {
+      "source": "src/components/app/fiscal/FiscalMovementNotice.tsx",
+      "target": "@/lib/utils"
     },
     {
       "source": "src/components/app/financeiro/__tests__/extrato-auto-link.test.ts",

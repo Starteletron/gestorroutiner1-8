@@ -1,6 +1,6 @@
 # Design system
 
-Generated: 2026-12-16T16:24:43.926555+00:00
+Generated: 2026-12-16T16:45:33.608882+00:00
 
 ## Tokens
 - --background: 214 32% 93% (src/index.css)
@@ -228,6 +228,7 @@ Generated: 2026-12-16T16:24:43.926555+00:00
 - src/components/app/SolicitacoesAlert.tsx
 - src/components/app/TeamManagementDashboard.tsx
 - src/components/app/agenda/EventFormDialog.tsx
+- src/components/app/central/CompanyPicker.tsx
 - src/components/app/config/AccessLogsReport.tsx
 - src/components/app/config/ApiDocsSection.tsx
 - src/components/app/config/ApiKeysManagement.tsx
@@ -383,6 +384,11 @@ Generated: 2026-12-16T16:24:43.926555+00:00
 - src/components/app/fiscal/StoreOrdersList.tsx
 - src/components/app/fiscal/UnsolicitedInvoicesTab.tsx
 - src/components/app/fiscal/VerificarComprasSubstage.tsx
+- src/components/app/mensagens/ClientNoticesTab.tsx
+- src/components/app/mensagens/EmailHistoryTab.tsx
+- src/components/app/mensagens/TemplatesTab.tsx
+- src/components/app/mensagens/WhatsAppHistoryTab.tsx
+- src/components/app/mensagens/shared.tsx
 - src/components/app/processual/PendingDocumentsList.tsx
 - src/components/app/processual/ProcessCard.tsx
 - src/components/app/processual/ProcessDetailSheet.tsx

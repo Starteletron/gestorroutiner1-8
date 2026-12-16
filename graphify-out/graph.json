@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-16T16:24:43.926555+00:00",
+  "generated_at": "2026-12-16T16:45:33.608882+00:00",
   "files": [
     {
       "path": "tsconfig.node.json",
@@ -47,7 +47,7 @@
     },
     {
       "path": "roadmap.md",
-      "bytes": 15028
+      "bytes": 15933
     },
     {
       "path": "index.html",
@@ -59,7 +59,7 @@
     },
     {
       "path": "AGENTS.md",
-      "bytes": 6694
+      "bytes": 7440
     },
     {
       "path": "README.md",
@@ -127,7 +127,7 @@
     },
     {
       "path": "src/App.tsx",
-      "bytes": 19098
+      "bytes": 19488
     },
     {
       "path": "supabase/migrations/20260128120803_edca1ef4-1a1f-4819-bacc-b0f71801a3d3.sql",
@@ -3378,6 +3378,10 @@
       "bytes": 510
     },
     {
+      "path": "src/hooks/useOfficeCompanies.ts",
+      "bytes": 1597
+    },
+    {
       "path": "src/hooks/useFiscalToFinanceiro.ts",
       "bytes": 8871
     },
@@ -3540,6 +3544,10 @@
     {
       "path": "src/lib/quote-xlsx.ts",
       "bytes": 9279
+    },
+    {
+      "path": "src/lib/central-rules.ts",
+      "bytes": 8384
     },
     {
       "path": "src/lib/process-import-template.ts",
@@ -3755,7 +3763,7 @@
     },
     {
       "path": "src/lib/internal-modules.ts",
-      "bytes": 4488
+      "bytes": 4781
     },
     {
       "path": "src/lib/payroll-payments.vitest.ts",
@@ -3772,6 +3780,10 @@
     {
       "path": "src/lib/quote-pdf-rules.ts",
       "bytes": 2236
+    },
+    {
+      "path": "src/lib/central-rules.vitest.ts",
+      "bytes": 3354
     },
     {
       "path": "src/lib/payment-methods.ts",
@@ -4782,6 +4794,26 @@
       "bytes": 25703
     },
     {
+      "path": "src/components/app/mensagens/ClientNoticesTab.tsx",
+      "bytes": 12841
+    },
+    {
+      "path": "src/components/app/mensagens/EmailHistoryTab.tsx",
+      "bytes": 3825
+    },
+    {
+      "path": "src/components/app/mensagens/shared.tsx",
+      "bytes": 752
+    },
+    {
+      "path": "src/components/app/mensagens/TemplatesTab.tsx",
+      "bytes": 9336
+    },
+    {
+      "path": "src/components/app/mensagens/WhatsAppHistoryTab.tsx",
+      "bytes": 17491
+    },
+    {
       "path": "src/components/app/empresas/CreatePFAccessDialog.tsx",
       "bytes": 7977
     },
@@ -4932,6 +4964,10 @@
     {
       "path": "src/components/app/propostas/ServiceProposalGenerator.tsx",
       "bytes": 19796
+    },
+    {
+      "path": "src/components/app/central/CompanyPicker.tsx",
+      "bytes": 2745
     },
     {
       "path": "src/components/app/dp/EmployeeFormDialog.tsx",
@@ -6166,6 +6202,10 @@
       "bytes": 17307
     },
     {
+      "path": "src/pages/app/CentralMensagens.tsx",
+      "bytes": 4976
+    },
+    {
       "path": "src/pages/app/Empresas.tsx",
       "bytes": 24663
     },
@@ -6204,6 +6244,10 @@
     {
       "path": "src/pages/app/EmpresaDetalhe.tsx",
       "bytes": 33300
+    },
+    {
+      "path": "src/pages/app/CentralSefaz.tsx",
+      "bytes": 31041
     },
     {
       "path": "src/pages/app/DP.tsx",
@@ -7613,6 +7657,14 @@
     },
     {
       "source": "src/App.tsx",
+      "target": "./pages/app/CentralSefaz"
+    },
+    {
+      "source": "src/App.tsx",
+      "target": "./pages/app/CentralMensagens"
+    },
+    {
+      "source": "src/App.tsx",
       "target": "./pages/app/viabilidade/ViabilidadeList"
     },
     {
@@ -8808,6 +8860,18 @@
       "target": "react"
     },
     {
+      "source": "src/hooks/useOfficeCompanies.ts",
+      "target": "react"
+    },
+    {
+      "source": "src/hooks/useOfficeCompanies.ts",
+      "target": "@tanstack/react-query"
+    },
+    {
+      "source": "src/hooks/useOfficeCompanies.ts",
+      "target": "@/integrations/supabase/client"
+    },
+    {
       "source": "src/hooks/useFiscalToFinanceiro.ts",
       "target": "@tanstack/react-query"
     },
@@ -9610,6 +9674,14 @@
     {
       "source": "src/lib/quote-pdf-rules.ts",
       "target": "@/lib/quotes"
+    },
+    {
+      "source": "src/lib/central-rules.vitest.ts",
+      "target": "vitest"
+    },
+    {
+      "source": "src/lib/central-rules.vitest.ts",
+      "target": "./central-rules"
     },
     {
       "source": "src/lib/smart-whatsapp.ts",
@@ -18320,6 +18392,274 @@
       "target": "@/lib/chart-accounts-xlsx"
     },
     {
+      "source": "src/components/app/mensagens/ClientNoticesTab.tsx",
+      "target": "react"
+    },
+    {
+      "source": "src/components/app/mensagens/ClientNoticesTab.tsx",
+      "target": "@tanstack/react-query"
+    },
+    {
+      "source": "src/components/app/mensagens/ClientNoticesTab.tsx",
+      "target": "lucide-react"
+    },
+    {
+      "source": "src/components/app/mensagens/ClientNoticesTab.tsx",
+      "target": "sonner"
+    },
+    {
+      "source": "src/components/app/mensagens/ClientNoticesTab.tsx",
+      "target": "@/integrations/supabase/client"
+    },
+    {
+      "source": "src/components/app/mensagens/ClientNoticesTab.tsx",
+      "target": "@/contexts/AuthContext"
+    },
+    {
+      "source": "src/components/app/mensagens/ClientNoticesTab.tsx",
+      "target": "@/components/ui/alert-dialog"
+    },
+    {
+      "source": "src/components/app/mensagens/ClientNoticesTab.tsx",
+      "target": "@/components/ui/badge"
+    },
+    {
+      "source": "src/components/app/mensagens/ClientNoticesTab.tsx",
+      "target": "@/components/ui/button"
+    },
+    {
+      "source": "src/components/app/mensagens/ClientNoticesTab.tsx",
+      "target": "@/components/ui/card"
+    },
+    {
+      "source": "src/components/app/mensagens/ClientNoticesTab.tsx",
+      "target": "@/components/ui/checkbox"
+    },
+    {
+      "source": "src/components/app/mensagens/ClientNoticesTab.tsx",
+      "target": "@/components/ui/dialog"
+    },
+    {
+      "source": "src/components/app/mensagens/ClientNoticesTab.tsx",
+      "target": "@/components/ui/label"
+    },
+    {
+      "source": "src/components/app/mensagens/ClientNoticesTab.tsx",
+      "target": "@/components/ui/select"
+    },
+    {
+      "source": "src/components/app/mensagens/ClientNoticesTab.tsx",
+      "target": "@/components/ui/table"
+    },
+    {
+      "source": "src/components/app/mensagens/ClientNoticesTab.tsx",
+      "target": "@/components/ui/textarea"
+    },
+    {
+      "source": "src/components/app/mensagens/ClientNoticesTab.tsx",
+      "target": "@/components/app/central/CompanyPicker"
+    },
+    {
+      "source": "src/components/app/mensagens/ClientNoticesTab.tsx",
+      "target": "@/hooks/useOfficeCompanies"
+    },
+    {
+      "source": "src/components/app/mensagens/ClientNoticesTab.tsx",
+      "target": "@/lib/central-rules"
+    },
+    {
+      "source": "src/components/app/mensagens/ClientNoticesTab.tsx",
+      "target": "./shared"
+    },
+    {
+      "source": "src/components/app/mensagens/EmailHistoryTab.tsx",
+      "target": "react"
+    },
+    {
+      "source": "src/components/app/mensagens/EmailHistoryTab.tsx",
+      "target": "@tanstack/react-query"
+    },
+    {
+      "source": "src/components/app/mensagens/EmailHistoryTab.tsx",
+      "target": "@/integrations/supabase/client"
+    },
+    {
+      "source": "src/components/app/mensagens/EmailHistoryTab.tsx",
+      "target": "@/components/ui/card"
+    },
+    {
+      "source": "src/components/app/mensagens/EmailHistoryTab.tsx",
+      "target": "@/components/ui/table"
+    },
+    {
+      "source": "src/components/app/mensagens/EmailHistoryTab.tsx",
+      "target": "@/hooks/useOfficeCompanies"
+    },
+    {
+      "source": "src/components/app/mensagens/EmailHistoryTab.tsx",
+      "target": "@/lib/central-rules"
+    },
+    {
+      "source": "src/components/app/mensagens/EmailHistoryTab.tsx",
+      "target": "./shared"
+    },
+    {
+      "source": "src/components/app/mensagens/shared.tsx",
+      "target": "lucide-react"
+    },
+    {
+      "source": "src/components/app/mensagens/TemplatesTab.tsx",
+      "target": "react"
+    },
+    {
+      "source": "src/components/app/mensagens/TemplatesTab.tsx",
+      "target": "@tanstack/react-query"
+    },
+    {
+      "source": "src/components/app/mensagens/TemplatesTab.tsx",
+      "target": "lucide-react"
+    },
+    {
+      "source": "src/components/app/mensagens/TemplatesTab.tsx",
+      "target": "sonner"
+    },
+    {
+      "source": "src/components/app/mensagens/TemplatesTab.tsx",
+      "target": "@/integrations/supabase/client"
+    },
+    {
+      "source": "src/components/app/mensagens/TemplatesTab.tsx",
+      "target": "@/contexts/AuthContext"
+    },
+    {
+      "source": "src/components/app/mensagens/TemplatesTab.tsx",
+      "target": "@/contexts/TenantContext"
+    },
+    {
+      "source": "src/components/app/mensagens/TemplatesTab.tsx",
+      "target": "@/components/ui/alert-dialog"
+    },
+    {
+      "source": "src/components/app/mensagens/TemplatesTab.tsx",
+      "target": "@/components/ui/badge"
+    },
+    {
+      "source": "src/components/app/mensagens/TemplatesTab.tsx",
+      "target": "@/components/ui/button"
+    },
+    {
+      "source": "src/components/app/mensagens/TemplatesTab.tsx",
+      "target": "@/components/ui/card"
+    },
+    {
+      "source": "src/components/app/mensagens/TemplatesTab.tsx",
+      "target": "@/components/ui/dialog"
+    },
+    {
+      "source": "src/components/app/mensagens/TemplatesTab.tsx",
+      "target": "@/components/ui/input"
+    },
+    {
+      "source": "src/components/app/mensagens/TemplatesTab.tsx",
+      "target": "@/components/ui/label"
+    },
+    {
+      "source": "src/components/app/mensagens/TemplatesTab.tsx",
+      "target": "@/components/ui/select"
+    },
+    {
+      "source": "src/components/app/mensagens/TemplatesTab.tsx",
+      "target": "@/components/ui/textarea"
+    },
+    {
+      "source": "src/components/app/mensagens/TemplatesTab.tsx",
+      "target": "@/lib/central-rules"
+    },
+    {
+      "source": "src/components/app/mensagens/TemplatesTab.tsx",
+      "target": "./shared"
+    },
+    {
+      "source": "src/components/app/mensagens/WhatsAppHistoryTab.tsx",
+      "target": "react"
+    },
+    {
+      "source": "src/components/app/mensagens/WhatsAppHistoryTab.tsx",
+      "target": "@tanstack/react-query"
+    },
+    {
+      "source": "src/components/app/mensagens/WhatsAppHistoryTab.tsx",
+      "target": "lucide-react"
+    },
+    {
+      "source": "src/components/app/mensagens/WhatsAppHistoryTab.tsx",
+      "target": "sonner"
+    },
+    {
+      "source": "src/components/app/mensagens/WhatsAppHistoryTab.tsx",
+      "target": "@/integrations/supabase/client"
+    },
+    {
+      "source": "src/components/app/mensagens/WhatsAppHistoryTab.tsx",
+      "target": "@/components/ui/badge"
+    },
+    {
+      "source": "src/components/app/mensagens/WhatsAppHistoryTab.tsx",
+      "target": "@/components/ui/button"
+    },
+    {
+      "source": "src/components/app/mensagens/WhatsAppHistoryTab.tsx",
+      "target": "@/components/ui/card"
+    },
+    {
+      "source": "src/components/app/mensagens/WhatsAppHistoryTab.tsx",
+      "target": "@/components/ui/dialog"
+    },
+    {
+      "source": "src/components/app/mensagens/WhatsAppHistoryTab.tsx",
+      "target": "@/components/ui/input"
+    },
+    {
+      "source": "src/components/app/mensagens/WhatsAppHistoryTab.tsx",
+      "target": "@/components/ui/label"
+    },
+    {
+      "source": "src/components/app/mensagens/WhatsAppHistoryTab.tsx",
+      "target": "@/components/ui/select"
+    },
+    {
+      "source": "src/components/app/mensagens/WhatsAppHistoryTab.tsx",
+      "target": "@/components/ui/sheet"
+    },
+    {
+      "source": "src/components/app/mensagens/WhatsAppHistoryTab.tsx",
+      "target": "@/components/ui/table"
+    },
+    {
+      "source": "src/components/app/mensagens/WhatsAppHistoryTab.tsx",
+      "target": "@/components/ui/textarea"
+    },
+    {
+      "source": "src/components/app/mensagens/WhatsAppHistoryTab.tsx",
+      "target": "@/components/whatsapp/WhatsAppConnectionCard"
+    },
+    {
+      "source": "src/components/app/mensagens/WhatsAppHistoryTab.tsx",
+      "target": "@/components/app/central/CompanyPicker"
+    },
+    {
+      "source": "src/components/app/mensagens/WhatsAppHistoryTab.tsx",
+      "target": "@/hooks/useOfficeCompanies"
+    },
+    {
+      "source": "src/components/app/mensagens/WhatsAppHistoryTab.tsx",
+      "target": "@/lib/central-rules"
+    },
+    {
+      "source": "src/components/app/mensagens/WhatsAppHistoryTab.tsx",
+      "target": "./shared"
+    },
+    {
       "source": "src/components/app/empresas/CreatePFAccessDialog.tsx",
       "target": "react"
     },
@@ -20206,6 +20546,38 @@
     {
       "source": "src/components/app/propostas/ServiceProposalGenerator.tsx",
       "target": "@/lib/saas-contract-template"
+    },
+    {
+      "source": "src/components/app/central/CompanyPicker.tsx",
+      "target": "react"
+    },
+    {
+      "source": "src/components/app/central/CompanyPicker.tsx",
+      "target": "lucide-react"
+    },
+    {
+      "source": "src/components/app/central/CompanyPicker.tsx",
+      "target": "@/components/ui/button"
+    },
+    {
+      "source": "src/components/app/central/CompanyPicker.tsx",
+      "target": "@/components/ui/command"
+    },
+    {
+      "source": "src/components/app/central/CompanyPicker.tsx",
+      "target": "@/components/ui/popover"
+    },
+    {
+      "source": "src/components/app/central/CompanyPicker.tsx",
+      "target": "@/lib/utils"
+    },
+    {
+      "source": "src/components/app/central/CompanyPicker.tsx",
+      "target": "@/lib/central-rules"
+    },
+    {
+      "source": "src/components/app/central/CompanyPicker.tsx",
+      "target": "@/hooks/useOfficeCompanies"
     },
     {
       "source": "src/components/app/dp/EmployeeFormDialog.tsx",
@@ -35032,6 +35404,58 @@
       "target": "@/lib/internal-modules"
     },
     {
+      "source": "src/pages/app/CentralMensagens.tsx",
+      "target": "react-router-dom"
+    },
+    {
+      "source": "src/pages/app/CentralMensagens.tsx",
+      "target": "lucide-react"
+    },
+    {
+      "source": "src/pages/app/CentralMensagens.tsx",
+      "target": "@/components/ui/card"
+    },
+    {
+      "source": "src/pages/app/CentralMensagens.tsx",
+      "target": "@/components/ui/input"
+    },
+    {
+      "source": "src/pages/app/CentralMensagens.tsx",
+      "target": "@/components/ui/label"
+    },
+    {
+      "source": "src/pages/app/CentralMensagens.tsx",
+      "target": "@/components/ui/tabs"
+    },
+    {
+      "source": "src/pages/app/CentralMensagens.tsx",
+      "target": "@/components/app/central/CompanyPicker"
+    },
+    {
+      "source": "src/pages/app/CentralMensagens.tsx",
+      "target": "@/components/app/mensagens/WhatsAppHistoryTab"
+    },
+    {
+      "source": "src/pages/app/CentralMensagens.tsx",
+      "target": "@/components/app/mensagens/EmailHistoryTab"
+    },
+    {
+      "source": "src/pages/app/CentralMensagens.tsx",
+      "target": "@/components/app/mensagens/ClientNoticesTab"
+    },
+    {
+      "source": "src/pages/app/CentralMensagens.tsx",
+      "target": "@/components/app/mensagens/TemplatesTab"
+    },
+    {
+      "source": "src/pages/app/CentralMensagens.tsx",
+      "target": "@/hooks/useOfficeCompanies"
+    },
+    {
+      "source": "src/pages/app/CentralMensagens.tsx",
+      "target": "@/lib/central-rules"
+    },
+    {
       "source": "src/pages/app/Empresas.tsx",
       "target": "@/hooks/usePersistentFilter"
     },
@@ -35874,6 +36298,82 @@
     {
       "source": "src/pages/app/EmpresaDetalhe.tsx",
       "target": "@/components/ui/reorderable-tabs-list"
+    },
+    {
+      "source": "src/pages/app/CentralSefaz.tsx",
+      "target": "react"
+    },
+    {
+      "source": "src/pages/app/CentralSefaz.tsx",
+      "target": "react-router-dom"
+    },
+    {
+      "source": "src/pages/app/CentralSefaz.tsx",
+      "target": "@tanstack/react-query"
+    },
+    {
+      "source": "src/pages/app/CentralSefaz.tsx",
+      "target": "lucide-react"
+    },
+    {
+      "source": "src/pages/app/CentralSefaz.tsx",
+      "target": "sonner"
+    },
+    {
+      "source": "src/pages/app/CentralSefaz.tsx",
+      "target": "@/integrations/supabase/client"
+    },
+    {
+      "source": "src/pages/app/CentralSefaz.tsx",
+      "target": "@/components/ui/badge"
+    },
+    {
+      "source": "src/pages/app/CentralSefaz.tsx",
+      "target": "@/components/ui/button"
+    },
+    {
+      "source": "src/pages/app/CentralSefaz.tsx",
+      "target": "@/components/ui/card"
+    },
+    {
+      "source": "src/pages/app/CentralSefaz.tsx",
+      "target": "@/components/ui/input"
+    },
+    {
+      "source": "src/pages/app/CentralSefaz.tsx",
+      "target": "@/components/ui/label"
+    },
+    {
+      "source": "src/pages/app/CentralSefaz.tsx",
+      "target": "@/components/ui/select"
+    },
+    {
+      "source": "src/pages/app/CentralSefaz.tsx",
+      "target": "@/components/ui/sheet"
+    },
+    {
+      "source": "src/pages/app/CentralSefaz.tsx",
+      "target": "@/components/ui/table"
+    },
+    {
+      "source": "src/pages/app/CentralSefaz.tsx",
+      "target": "@/components/ui/tabs"
+    },
+    {
+      "source": "src/pages/app/CentralSefaz.tsx",
+      "target": "@/components/app/central/CompanyPicker"
+    },
+    {
+      "source": "src/pages/app/CentralSefaz.tsx",
+      "target": "@/hooks/useOfficeCompanies"
+    },
+    {
+      "source": "src/pages/app/CentralSefaz.tsx",
+      "target": "@/lib/central-rules"
+    },
+    {
+      "source": "src/pages/app/CentralSefaz.tsx",
+      "target": "@/lib/utils"
     },
     {
       "source": "src/pages/app/DP.tsx",

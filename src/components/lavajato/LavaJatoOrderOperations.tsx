@@ -8,7 +8,9 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { Label } from "@/components/ui/label";
-import { Play, Check, ClipboardCheck } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
+import { Play, Check, ClipboardCheck, ArrowLeftRight } from "lucide-react";
 import LavaJatoInspectionDialog from "./LavaJatoInspectionDialog";
 
 const brl = (n: number) => Number(n || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
@@ -17,12 +19,18 @@ const brl = (n: number) => Number(n || 0).toLocaleString("pt-BR", { style: "curr
 export default function LavaJatoOrderOperations({ order, readonly = false }: { order: LavaJatoOrder; readonly?: boolean }) {
   const { data: settings } = useLavaJatoSettings(order.company_id);
   const { data: washers = [], isError: washersError } = useLavaJatoWashers(order.company_id);
-  const { data: services = [] } = useLavaJatoServices(order.company_id);
+  const { data: services = [], isLoading: servicesLoading, isError: servicesError } = useLavaJatoServices(order.company_id);
   const ops = useLavaJatoOperations(order.company_id);
   const { data: contractNames = {} } = useLavaJatoContractNames(order.company_id, !!order.contract_id);
   const [executors, setExecutors] = useState<Record<string, string>>({});
   const [inspection, setInspection] = useState(false);
+  const [changingItemId, setChangingItemId] = useState<string | null>(null);
+  const [newServiceId, setNewServiceId] = useState("");
+  const [serviceSearch, setServiceSearch] = useState("");
   const items = order.lavajato_order_items || [];
+  const changingItem = items.find((i) => i.id === changingItemId);
+  const searchText = (value: string) => (value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase().trim();
+  const matchingServices = services.filter((s) => s.ativo && searchText(s.nome).includes(searchText(serviceSearch)));
   const running = runningStage(items);
   const active = ["aguardando", "em_lavagem", "pausada"].includes(order.status) && !order.sale_id;
   const stages = settings?.etapas_por_lavador;
@@ -50,12 +58,39 @@ export default function LavaJatoOrderOperations({ order, readonly = false }: { o
         </div>}
         {canChange && stages && <Button size="sm" className="w-full" disabled={!executor || ops.startStage.isPending || i.etapa_status === "em_execucao"} onClick={() => ops.startStage.mutate({ orderId: order.id, itemId: i.id, employeeId: executor })}><Play className="mr-1 h-3.5 w-3.5" />{running && running.id !== i.id ? "Concluir atual e iniciar esta etapa" : "Iniciar etapa"}</Button>}
         {i.id === running?.id && active && stages && !readonly && <Button size="sm" variant="outline" className="w-full" disabled={ops.completeStage.isPending} onClick={() => ops.completeStage.mutate(order.id)}><Check className="mr-1 h-3.5 w-3.5" />Concluir etapa</Button>}
-        {canChange && i.tipo === "servico" && <Select value={i.service_id || ""} onValueChange={(serviceId) => ops.changeService.mutate({ orderId: order.id, itemId: i.id, serviceId })} disabled={ops.changeService.isPending}><SelectTrigger aria-label={`Trocar serviço ${i.nome}`} className="h-auto min-h-9 text-xs"><SelectValue placeholder="Trocar serviço" /></SelectTrigger><SelectContent>{services.filter((s) => s.ativo).map((s) => <SelectItem key={s.id} value={s.id}>{s.nome} · {brl(Number(s.preco))}</SelectItem>)}</SelectContent></Select>}
+        {canChange && i.tipo === "servico" && <Button variant="outline" className="w-full min-h-11" aria-label={`Trocar lavagem: ${i.nome}`} onClick={() => { setChangingItemId(i.id); setNewServiceId(""); setServiceSearch(""); }}><ArrowLeftRight className="mr-2 h-4 w-4" />Trocar lavagem</Button>}
       </div>;
     })}
     {stages && active && <p className="text-xs text-muted-foreground">{pendingStages(items).length} etapa(s) pendente(s). Ao iniciar a próxima, a etapa em execução é concluída.</p>}
     {order.payment_splits?.length > 0 && <div className="rounded-lg border p-3 text-xs space-y-1"><p className="font-semibold">Pagamento dividido</p>{order.payment_splits.map((s, index) => <p key={index}>{s.label || s.method}: {brl(s.amount)}{s.revenue_generating === false ? " · sem receita" : ""}</p>)}</div>}
     <Button size="sm" variant="outline" className="w-full" onClick={() => setInspection(true)}><ClipboardCheck className="mr-2 h-4 w-4" />Vistoria e fotos</Button>
     <LavaJatoInspectionDialog order={order} open={inspection} onClose={() => setInspection(false)} readonly={readonly || order.status === "cancelada"} />
+    <Dialog open={!!changingItem} onOpenChange={(open) => { if (!open && !ops.changeService.isPending) setChangingItemId(null); }}>
+      <DialogContent className="max-h-[90dvh] w-[calc(100%-2rem)] overflow-y-auto rounded-xl">
+        <DialogHeader>
+          <DialogTitle>Trocar lavagem</DialogTitle>
+          <DialogDescription>Escolha o novo serviço e confirme. O sistema atualiza o valor da lavagem mantendo os demais itens.</DialogDescription>
+        </DialogHeader>
+        <div className="rounded-lg bg-muted p-3 text-sm"><span className="text-muted-foreground">Serviço atual: </span><strong>{changingItem?.nome}</strong></div>
+        {order.contract_id && <p className="text-xs text-muted-foreground">Só é permitida a troca por um serviço previsto no contrato. O valor e o desconto seguem o contrato.</p>}
+        <Input aria-label="Buscar nova lavagem" placeholder="Buscar serviço pelo nome" value={serviceSearch} onChange={(event) => setServiceSearch(event.target.value)} disabled={ops.changeService.isPending} />
+        <div className="max-h-64 space-y-2 overflow-y-auto" role="group" aria-label="Novos serviços">
+          {servicesLoading && <p className="text-sm text-muted-foreground">Carregando serviços...</p>}
+          {servicesError && <p className="text-sm text-destructive">Não foi possível carregar os serviços. Feche e tente novamente.</p>}
+          {!servicesLoading && !servicesError && matchingServices.length === 0 && <p className="text-sm text-muted-foreground">Nenhum serviço encontrado.</p>}
+          {matchingServices.map((service) => <Button key={service.id} variant={newServiceId === service.id ? "secondary" : "outline"} className="h-auto min-h-11 w-full justify-start whitespace-normal text-left" aria-pressed={newServiceId === service.id} disabled={service.id === changingItem?.service_id || ops.changeService.isPending} onClick={() => setNewServiceId(service.id)}>
+            {newServiceId === service.id && <Check className="mr-2 h-4 w-4 shrink-0" />}
+            <span>{service.nome}{service.id === changingItem?.service_id ? " (atual)" : ""}</span>
+          </Button>)}
+        </div>
+        <DialogFooter className="gap-2">
+          <Button variant="outline" disabled={ops.changeService.isPending} onClick={() => setChangingItemId(null)}>Cancelar</Button>
+          <Button disabled={!newServiceId || ops.changeService.isPending} onClick={() => {
+            if (!changingItem) return;
+            ops.changeService.mutate({ orderId: order.id, itemId: changingItem.id, serviceId: newServiceId }, { onSuccess: () => setChangingItemId(null) });
+          }}>{ops.changeService.isPending ? "Salvando..." : "Confirmar troca"}</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   </div>;
 }

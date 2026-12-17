@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-16T18:16:03.986345+00:00",
+  "generated_at": "2026-12-17T14:33:59.812682+00:00",
   "files": [
     {
       "path": "tsconfig.node.json",
@@ -59,7 +59,7 @@
     },
     {
       "path": "AGENTS.md",
-      "bytes": 8766
+      "bytes": 9166
     },
     {
       "path": "README.md",
@@ -127,7 +127,7 @@
     },
     {
       "path": "src/App.tsx",
-      "bytes": 19488
+      "bytes": 19616
     },
     {
       "path": "supabase/migrations/20260128120803_edca1ef4-1a1f-4819-bacc-b0f71801a3d3.sql",
@@ -3423,7 +3423,7 @@
     },
     {
       "path": "src/hooks/useLavaJato.ts",
-      "bytes": 41398
+      "bytes": 41648
     },
     {
       "path": "src/hooks/useOfficeDashboard.ts",
@@ -4696,6 +4696,10 @@
     {
       "path": "src/components/lavajato/LavaJatoPaymentForm.tsx",
       "bytes": 18573
+    },
+    {
+      "path": "src/components/lavajato/LavaJatoErrorBoundary.tsx",
+      "bytes": 1074
     },
     {
       "path": "src/components/lavajato/LavaJatoStagesCard.tsx",
@@ -7894,6 +7898,10 @@
     {
       "source": "src/App.tsx",
       "target": "./pages/lavajato/app/LavaJatoApp"
+    },
+    {
+      "source": "src/App.tsx",
+      "target": "./components/lavajato/LavaJatoErrorBoundary"
     },
     {
       "source": "src/App.tsx",
@@ -16962,6 +16970,14 @@
     {
       "source": "src/components/lavajato/LavaJatoPaymentForm.tsx",
       "target": "@/lib/lavajato-rules"
+    },
+    {
+      "source": "src/components/lavajato/LavaJatoErrorBoundary.tsx",
+      "target": "react"
+    },
+    {
+      "source": "src/components/lavajato/LavaJatoErrorBoundary.tsx",
+      "target": "@/components/ui/button"
     },
     {
       "source": "src/components/lavajato/LavaJatoStagesCard.tsx",

@@ -1,6 +1,6 @@
 # Design system
 
-Generated: 2026-12-16T18:16:03.986345+00:00
+Generated: 2026-12-17T14:33:59.812682+00:00
 
 ## Tokens
 - --background: 214 32% 93% (src/index.css)
@@ -604,6 +604,7 @@ Generated: 2026-12-16T18:16:03.986345+00:00
 - src/components/lavajato/LavaJatoAppLinkCard.tsx
 - src/components/lavajato/LavaJatoContractCard.tsx
 - src/components/lavajato/LavaJatoContractSelect.tsx
+- src/components/lavajato/LavaJatoErrorBoundary.tsx
 - src/components/lavajato/LavaJatoInspectionDialog.tsx
 - src/components/lavajato/LavaJatoOrderAddonsDialog.tsx
 - src/components/lavajato/LavaJatoOrderOperations.tsx

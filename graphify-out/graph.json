@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-17T14:33:59.812682+00:00",
+  "generated_at": "2026-12-17T17:01:12.901357+00:00",
   "files": [
     {
       "path": "tsconfig.node.json",
@@ -47,7 +47,7 @@
     },
     {
       "path": "roadmap.md",
-      "bytes": 16657
+      "bytes": 16726
     },
     {
       "path": "index.html",
@@ -59,7 +59,7 @@
     },
     {
       "path": "AGENTS.md",
-      "bytes": 9166
+      "bytes": 9398
     },
     {
       "path": "README.md",
@@ -3571,7 +3571,7 @@
     },
     {
       "path": "src/lib/central-rules.ts",
-      "bytes": 8384
+      "bytes": 10149
     },
     {
       "path": "src/lib/process-import-template.ts",
@@ -3831,7 +3831,7 @@
     },
     {
       "path": "src/lib/central-rules.vitest.ts",
-      "bytes": 3354
+      "bytes": 4632
     },
     {
       "path": "src/lib/payment-methods.ts",
@@ -3872,6 +3872,10 @@
     {
       "path": "src/lib/ncm-tributacao.ts",
       "bytes": 7196
+    },
+    {
+      "path": "src/lib/sefaz-robot.ts",
+      "bytes": 2097
     },
     {
       "path": "src/lib/send-templates.ts",
@@ -5028,6 +5032,10 @@
     {
       "path": "src/components/app/central/CompanyPicker.tsx",
       "bytes": 2745
+    },
+    {
+      "path": "src/components/app/central/SefazManualQueryDialog.tsx",
+      "bytes": 7166
     },
     {
       "path": "src/components/app/dp/EmployeeFormDialog.tsx",
@@ -6319,7 +6327,7 @@
     },
     {
       "path": "src/pages/app/CentralSefaz.tsx",
-      "bytes": 30350
+      "bytes": 30949
     },
     {
       "path": "src/pages/app/DP.tsx",
@@ -9914,6 +9922,14 @@
     {
       "source": "src/lib/service-import-template.ts",
       "target": "@/hooks/useServiceInvoices"
+    },
+    {
+      "source": "src/lib/sefaz-robot.ts",
+      "target": "@/integrations/supabase/client"
+    },
+    {
+      "source": "src/lib/sefaz-robot.ts",
+      "target": "@/lib/central-rules"
     },
     {
       "source": "src/lib/send-templates.ts",
@@ -20854,6 +20870,58 @@
     {
       "source": "src/components/app/central/CompanyPicker.tsx",
       "target": "@/hooks/useOfficeCompanies"
+    },
+    {
+      "source": "src/components/app/central/SefazManualQueryDialog.tsx",
+      "target": "react"
+    },
+    {
+      "source": "src/components/app/central/SefazManualQueryDialog.tsx",
+      "target": "@tanstack/react-query"
+    },
+    {
+      "source": "src/components/app/central/SefazManualQueryDialog.tsx",
+      "target": "lucide-react"
+    },
+    {
+      "source": "src/components/app/central/SefazManualQueryDialog.tsx",
+      "target": "@/components/ui/button"
+    },
+    {
+      "source": "src/components/app/central/SefazManualQueryDialog.tsx",
+      "target": "@/components/ui/checkbox"
+    },
+    {
+      "source": "src/components/app/central/SefazManualQueryDialog.tsx",
+      "target": "@/components/ui/dialog"
+    },
+    {
+      "source": "src/components/app/central/SefazManualQueryDialog.tsx",
+      "target": "@/components/ui/input"
+    },
+    {
+      "source": "src/components/app/central/SefazManualQueryDialog.tsx",
+      "target": "@/components/ui/label"
+    },
+    {
+      "source": "src/components/app/central/SefazManualQueryDialog.tsx",
+      "target": "@/components/ui/select"
+    },
+    {
+      "source": "src/components/app/central/SefazManualQueryDialog.tsx",
+      "target": "@/components/app/central/CompanyPicker"
+    },
+    {
+      "source": "src/components/app/central/SefazManualQueryDialog.tsx",
+      "target": "@/hooks/useOfficeCompanies"
+    },
+    {
+      "source": "src/components/app/central/SefazManualQueryDialog.tsx",
+      "target": "@/lib/central-rules"
+    },
+    {
+      "source": "src/components/app/central/SefazManualQueryDialog.tsx",
+      "target": "@/lib/sefaz-robot"
     },
     {
       "source": "src/components/app/dp/EmployeeFormDialog.tsx",
@@ -36758,6 +36826,10 @@
     {
       "source": "src/pages/app/CentralSefaz.tsx",
       "target": "@/components/app/central/CompanyPicker"
+    },
+    {
+      "source": "src/pages/app/CentralSefaz.tsx",
+      "target": "@/components/app/central/SefazManualQueryDialog"
     },
     {
       "source": "src/pages/app/CentralSefaz.tsx",

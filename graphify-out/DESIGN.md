@@ -1,6 +1,6 @@
 # Design system
 
-Generated: 2026-12-17T14:33:59.812682+00:00
+Generated: 2026-12-17T17:01:12.901357+00:00
 
 ## Tokens
 - --background: 214 32% 93% (src/index.css)
@@ -229,6 +229,7 @@ Generated: 2026-12-17T14:33:59.812682+00:00
 - src/components/app/TeamManagementDashboard.tsx
 - src/components/app/agenda/EventFormDialog.tsx
 - src/components/app/central/CompanyPicker.tsx
+- src/components/app/central/SefazManualQueryDialog.tsx
 - src/components/app/config/AccessLogsReport.tsx
 - src/components/app/config/ApiDocsSection.tsx
 - src/components/app/config/ApiKeysManagement.tsx

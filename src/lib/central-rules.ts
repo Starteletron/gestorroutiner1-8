@@ -159,3 +159,36 @@ export function fillTemplate(content: string, values: Record<string, string | un
 export const EMAIL_SCOPE_LABEL: Record<string, string> = {
   fiscal: "Impostos e guias", dp: "Departamento pessoal", parcelamento: "Parcelamentos", pendencias: "Pendências",
 };
+
+// ---------- Central SEFAZ: consulta manual pelo robô ----------
+
+export type SefazConsulta = "ENTRADA" | "SAIDA";
+export type SefazDocumento = "NFE" | "NFCE";
+export const SEFAZ_DOCUMENTO_LABEL: Record<SefazDocumento, string> = { NFE: "NF-e (modelo 55)", NFCE: "NFC-e (modelo 65)" };
+
+export interface SefazQueryForm {
+  companyId: string; cnpj?: string | null; month: string; consultas: SefazConsulta[]; documento: SefazDocumento;
+}
+export interface SefazQueryRequest {
+  company_id: string; cnpj: string; competencia: string; consulta: SefazConsulta; documento: SefazDocumento; formato: "ZIP";
+}
+
+/** Confere o pedido antes de acionar o robô; devolve a mensagem do que falta, ou null. `today` em AAAA-MM-DD. */
+export function sefazQueryError(f: SefazQueryForm, today = todayBrasilia()): string | null {
+  if (!f.companyId) return "Escolha a empresa.";
+  if ((f.cnpj ?? "").replace(/\D/g, "").length !== 14) return "Esta empresa está sem CNPJ válido na Central SEFAZ.";
+  if (!monthToCompetencia(f.month)) return "Escolha o mês da consulta.";
+  if (f.month > today.slice(0, 7)) return "O mês escolhido ainda não começou.";
+  if (!f.consultas.length) return "Marque Entrada, Saída ou as duas.";
+  return null;
+}
+
+/** Um pedido por operação (entrada/saída), nos mesmos campos gravados em sefaz_central_runs. */
+export function sefazQueryRequests(f: SefazQueryForm): SefazQueryRequest[] {
+  const competencia = monthToCompetencia(f.month);
+  if (!competencia) return [];
+  const cnpj = (f.cnpj ?? "").replace(/\D/g, "");
+  return (["ENTRADA", "SAIDA"] as SefazConsulta[])
+    .filter((c) => f.consultas.includes(c))
+    .map((consulta) => ({ company_id: f.companyId, cnpj, competencia, consulta, documento: f.documento, formato: "ZIP" as const }));
+}

@@ -1,10 +1,27 @@
 import { describe, expect, it } from "vitest";
 import {
   canResend, competenciaLabel, documentTotals, fillTemplate, filterDocuments, messageOrigin, messageTotals,
-  monthToCompetencia, templateVariables,
+  monthToCompetencia, sefazQueryError, sefazQueryRequests, templateVariables,
 } from "./central-rules";
 
 describe("Central SEFAZ", () => {
+  it("monta um pedido ao robô por operação, com a competência em MMAAAA", () => {
+    const form = { companyId: "c1", cnpj: "62.100.089/0001-15", month: "2026-10", consultas: ["SAIDA", "ENTRADA"] as const, documento: "NFE" as const };
+    expect(sefazQueryRequests({ ...form, consultas: [...form.consultas] })).toEqual([
+      { company_id: "c1", cnpj: "62100089000115", competencia: "102026", consulta: "ENTRADA", documento: "NFE", formato: "ZIP" },
+      { company_id: "c1", cnpj: "62100089000115", competencia: "102026", consulta: "SAIDA", documento: "NFE", formato: "ZIP" },
+    ]);
+  });
+
+  it("não aciona o robô sem empresa, mês válido ou operação", () => {
+    const ok = { companyId: "c1", cnpj: "62100089000115", month: "2026-11", consultas: ["ENTRADA" as const], documento: "NFCE" as const };
+    expect(sefazQueryError(ok, "2026-12-17")).toBeNull();
+    expect(sefazQueryError({ ...ok, companyId: "" }, "2026-12-17")).toMatch(/empresa/i);
+    expect(sefazQueryError({ ...ok, cnpj: "123" }, "2026-12-17")).toMatch(/CNPJ/);
+    expect(sefazQueryError({ ...ok, month: "2027-01" }, "2026-12-17")).toMatch(/ainda não começou/);
+    expect(sefazQueryError({ ...ok, consultas: [] }, "2026-12-17")).toMatch(/Entrada/);
+  });
+
   it("lê a competência no formato da SEFAZ (MMAAAA)", () => {
     expect(competenciaLabel("122026")).toBe("12/2026");
     expect(monthToCompetencia("2026-12")).toBe("122026");

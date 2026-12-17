@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowDownLeft, ArrowUpRight, Building2, Download, Eye, FileText, History, Landmark, Loader2, RefreshCw, Search } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, Bot, Building2, Download, Eye, FileText, History, Landmark, Loader2, RefreshCw, Search } from "lucide-react";
 import { toast } from "sonner";
 import { downloadSefazXml } from "@/lib/sefaz-xml";
 import { supabase } from "@/integrations/supabase/client";
@@ -15,6 +15,7 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { CompanyPicker } from "@/components/app/central/CompanyPicker";
+import { SefazManualQueryDialog } from "@/components/app/central/SefazManualQueryDialog";
 import { fetchAllPages, useOfficeCompanies } from "@/hooks/useOfficeCompanies";
 import {
   TONE_CLASS, cnpjBR, competenciaLabel, dateBR, dateTimeBR, docModelLabel, docPurposeLabel, documentTotals, filterDocuments,
@@ -78,6 +79,7 @@ export default function CentralSefaz() {
   const { companies, nameOf, byId } = useOfficeCompanies();
   const [detail, setDetail] = useState<SefazDoc | null>(null);
   const [downloading, setDownloading] = useState<string | null>(null);
+  const [queryOpen, setQueryOpen] = useState(false);
 
   const monitored = useQuery({
     queryKey: ["sefaz-central-companies"],
@@ -158,10 +160,17 @@ export default function CentralSefaz() {
             <p className="text-muted-foreground">Notas capturadas na SEFAZ, consultas realizadas e empresas monitoradas</p>
           </div>
         </div>
-        <Button variant="outline" onClick={refresh} disabled={docs.isFetching}>
-          <RefreshCw className={cn("mr-2 h-4 w-4", docs.isFetching && "animate-spin")} />Atualizar
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button onClick={() => setQueryOpen(true)}><Bot className="mr-2 h-4 w-4" />Consultar notas</Button>
+          <Button variant="outline" onClick={refresh} disabled={docs.isFetching}>
+            <RefreshCw className={cn("mr-2 h-4 w-4", docs.isFetching && "animate-spin")} />Atualizar
+          </Button>
+        </div>
       </div>
+
+      <SefazManualQueryDialog open={queryOpen} onOpenChange={setQueryOpen} companies={monitoredCompanies}
+        cnpjOf={(id) => (monitored.data ?? []).find((m) => m.company_id === id)?.cnpj ?? byId.get(id)?.cnpj}
+        defaultCompany={company} defaultMonth={month} />
 
       <Card>
         <CardContent className="grid gap-3 py-4 sm:grid-cols-2 lg:grid-cols-4">

@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-17T17:01:12.901357+00:00",
+  "generated_at": "2026-12-17T18:44:23.422165+00:00",
   "files": [
     {
       "path": "tsconfig.node.json",
@@ -4719,7 +4719,7 @@
     },
     {
       "path": "src/components/lavajato/LavaJatoOrderOperations.tsx",
-      "bytes": 6808
+      "bytes": 10060
     },
     {
       "path": "src/components/lavajato/LavaJatoVehicleImage.tsx",
@@ -17134,6 +17134,14 @@
     {
       "source": "src/components/lavajato/LavaJatoOrderOperations.tsx",
       "target": "@/components/ui/label"
+    },
+    {
+      "source": "src/components/lavajato/LavaJatoOrderOperations.tsx",
+      "target": "@/components/ui/input"
+    },
+    {
+      "source": "src/components/lavajato/LavaJatoOrderOperations.tsx",
+      "target": "@/components/ui/dialog"
     },
     {
       "source": "src/components/lavajato/LavaJatoOrderOperations.tsx",

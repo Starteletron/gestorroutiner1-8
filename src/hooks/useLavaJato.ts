@@ -140,10 +140,13 @@ const syncServiceCatalogToLavaJato = async (companyId: string) => {
 
 export const useLavaJatoServices = (companyId?: string) => {
   const qc = useQueryClient();
+  // Várias telas usam esta lista ao mesmo tempo: cada uma precisa do seu próprio canal,
+  // porque reaproveitar um canal já inscrito derruba a tela inteira.
+  const instanceId = useRef(Math.random().toString(36).slice(2)).current;
 
   useEffect(() => {
     if (!companyId) return;
-    const channel = supabase.channel(`lavajato-services-catalog-${companyId}`);
+    const channel = supabase.channel(`lavajato-services-catalog-${companyId}-${instanceId}`);
     channel
       .on(
         "postgres_changes",

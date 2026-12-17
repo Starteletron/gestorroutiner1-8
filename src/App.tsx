@@ -114,6 +114,7 @@ import LojaMeusPedidos from "./pages/loja/LojaMeusPedidos";
 import StoreWrapper from "./components/loja/StoreWrapper";
 import FoodStore from "./pages/food/FoodStore";
 import LavaJatoApp from "./pages/lavajato/app/LavaJatoApp";
+import LavaJatoErrorBoundary from "./components/lavajato/LavaJatoErrorBoundary";
 
 import FoodOrderTracking from "./pages/food/FoodOrderTracking";
 import FoodConfig from "./pages/food/FoodConfig";
@@ -290,7 +291,7 @@ const App = () => {
                         </Route>
 
                         {/* App mobile do Lava-Jato */}
-                        <Route path="/lj/:slug" element={<LavaJatoApp />} />
+                        <Route path="/lj/:slug" element={<LavaJatoErrorBoundary><LavaJatoApp /></LavaJatoErrorBoundary>} />
 
                         {/* Food (cardápio digital) */}
                         <Route path="/food/:slug" element={<FoodStore />} />

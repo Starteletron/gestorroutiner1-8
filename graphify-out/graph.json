@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-19T21:55:51.141692+00:00",
+  "generated_at": "2026-12-19T22:22:57.959563+00:00",
   "files": [
     {
       "path": "last_part.sql",
@@ -124,6 +124,10 @@
     {
       "path": "dist-desktop/desktop.html",
       "bytes": 523
+    },
+    {
+      "path": "docs/cors-api-central-sefaz.md",
+      "bytes": 2387
     },
     {
       "path": "drizzle/schema.ts",
@@ -2131,7 +2135,11 @@
     },
     {
       "path": "src/lib/sefaz-api/client.ts",
-      "bytes": 6221
+      "bytes": 7275
+    },
+    {
+      "path": "src/lib/sefaz-api/connection-test.ts",
+      "bytes": 5952
     },
     {
       "path": "src/lib/sefaz-api/services.ts",
@@ -2143,7 +2151,7 @@
     },
     {
       "path": "src/lib/sefaz-api/auth.ts",
-      "bytes": 3435
+      "bytes": 4066
     },
     {
       "path": "src/lib/fiscal/icmsBaseReduction.ts",
@@ -3271,7 +3279,7 @@
     },
     {
       "path": "src/components/app/config/SefazApiSettingsCard.tsx",
-      "bytes": 7728
+      "bytes": 11089
     },
     {
       "path": "src/components/app/config/OverviewChartCard.tsx",
@@ -16804,6 +16812,22 @@
       "target": "./auth"
     },
     {
+      "source": "src/lib/sefaz-api/connection-test.ts",
+      "target": "./client"
+    },
+    {
+      "source": "src/lib/sefaz-api/connection-test.ts",
+      "target": "./services"
+    },
+    {
+      "source": "src/lib/sefaz-api/connection-test.ts",
+      "target": "./auth"
+    },
+    {
+      "source": "src/lib/sefaz-api/connection-test.ts",
+      "target": "./types"
+    },
+    {
       "source": "src/lib/sefaz-api/services.ts",
       "target": "./client"
     },
@@ -26370,6 +26394,10 @@
     {
       "source": "src/components/app/config/SefazApiSettingsCard.tsx",
       "target": "@/lib/sefaz-api/client"
+    },
+    {
+      "source": "src/components/app/config/SefazApiSettingsCard.tsx",
+      "target": "@/lib/sefaz-api/connection-test"
     },
     {
       "source": "src/components/app/config/SefazApiSettingsCard.tsx",

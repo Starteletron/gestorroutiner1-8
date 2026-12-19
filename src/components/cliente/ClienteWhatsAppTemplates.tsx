@@ -102,7 +102,7 @@ export default function ClienteWhatsAppTemplates() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 w-full max-w-full min-w-0">
       <Card>
         <CardHeader>
           <CardTitle className="text-base flex items-center gap-2">

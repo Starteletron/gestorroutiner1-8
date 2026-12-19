@@ -111,7 +111,15 @@ const formatEndereco = (tomador: Tomador): string | null => {
   return null;
 };
 
-export function TomadoresList() {
+interface TomadoresListProps {
+  /** Busca controlada pelo componente pai (ex.: barra de pesquisa fixa abaixo das abas). */
+  searchTerm?: string;
+  onSearchTermChange?: (value: string) => void;
+  /** Oculta a barra de pesquisa interna quando o pai já exibe uma barra própria. */
+  hideSearch?: boolean;
+}
+
+export function TomadoresList({ searchTerm: controlledSearch, onSearchTermChange, hideSearch = false }: TomadoresListProps = {}) {
   const { selectedCompany } = useClient();
   const { isDark, theme } = useClientThemeClasses();
   const queryClient = useQueryClient();
@@ -123,7 +131,9 @@ export function TomadoresList() {
   const [permanentDeleteDialogOpen, setPermanentDeleteDialogOpen] = useState(false);
   const [tomadorToDelete, setTomadorToDelete] = useState<Tomador | null>(null);
   const [statusFilter, setStatusFilter] = usePersistentFilter<string>("TomadoresList:statusFilter", "ativos");
-  const [searchTerm, setSearchTerm] = usePersistentFilter<string>("TomadoresList:searchTerm", "");
+  const [persistedSearch, setPersistedSearch] = usePersistentFilter<string>("TomadoresList:searchTerm", "");
+  const searchTerm = controlledSearch ?? persistedSearch;
+  const setSearchTerm = onSearchTermChange ?? setPersistedSearch;
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [selectionMode, setSelectionMode] = useState(false);
 
@@ -343,9 +353,9 @@ export function TomadoresList() {
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 w-full max-w-full min-w-0">
       {/* Header */}
-      <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-3 w-full min-w-0">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <div className={cn(
@@ -370,35 +380,38 @@ export function TomadoresList() {
           </Button>
         </div>
 
-        {/* Barra de pesquisa */}
-        <div className="relative w-full">
-          <Search className={cn(
-            "absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4",
-            isDark ? "text-gray-400" : "text-muted-foreground"
-          )} />
-          <Input
-            placeholder="Buscar por nome, CPF/CNPJ, telefone, e-mail, cidade, serviço..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            className={cn(
-              "pl-9 pr-9 w-full",
-              isDark && "bg-[#161b22] border-white/10 text-white placeholder:text-gray-500"
-            )}
-          />
-          {searchTerm && (
-            <button
-              type="button"
-              onClick={() => setSearchTerm("")}
-              aria-label="Limpar busca"
+        {/* Barra de pesquisa (sempre visível em desktop, tablet e celular) */}
+        {!hideSearch && (
+          <div className="relative w-full min-w-0">
+            <Search className={cn(
+              "absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 pointer-events-none",
+              isDark ? "text-gray-400" : "text-muted-foreground"
+            )} />
+            <Input
+              type="search"
+              placeholder="Buscar cliente por nome, CPF/CNPJ ou telefone..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
               className={cn(
-                "absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded",
-                isDark ? "hover:bg-white/10 text-gray-400" : "hover:bg-muted text-muted-foreground"
+                "pl-9 pr-9 w-full min-w-0",
+                isDark && "bg-[#161b22] border-white/10 text-white placeholder:text-gray-500"
               )}
-            >
-              <X className="h-4 w-4" />
-            </button>
-          )}
-        </div>
+            />
+            {searchTerm && (
+              <button
+                type="button"
+                onClick={() => setSearchTerm("")}
+                aria-label="Limpar busca"
+                className={cn(
+                  "absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded",
+                  isDark ? "hover:bg-white/10 text-gray-400" : "hover:bg-muted text-muted-foreground"
+                )}
+              >
+                <X className="h-4 w-4" />
+              </button>
+            )}
+          </div>
+        )}
 
         {/* Action bar */}
         <div className="flex flex-wrap items-center gap-2">

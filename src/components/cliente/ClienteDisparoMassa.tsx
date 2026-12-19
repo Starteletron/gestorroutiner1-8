@@ -141,9 +141,9 @@ export default function ClienteDisparoMassa() {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-2 space-y-4">
+    <div className="space-y-6 w-full max-w-full min-w-0">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 w-full min-w-0">
+        <div className="lg:col-span-2 space-y-4 min-w-0">
           <Card>
             <CardHeader>
               <CardTitle className="text-base flex items-center gap-2">
@@ -198,7 +198,7 @@ export default function ClienteDisparoMassa() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1.5">
                   <Label>Intervalo entre Envios</Label>
                   <select
@@ -248,23 +248,23 @@ export default function ClienteDisparoMassa() {
           </Card>
         </div>
 
-        <div>
+        <div className="min-w-0">
           <Card className="h-full flex flex-col">
             <CardHeader className="pb-3 flex flex-col gap-2">
-              <div className="flex items-center justify-between w-full">
+              <div className="flex items-center justify-between w-full gap-2">
                 <CardTitle className="text-sm font-semibold">
                   Destinatários ({filteredCustomers.length})
                 </CardTitle>
-                <Button size="sm" variant="ghost" className="h-7 text-xs" onClick={toggleSelectAll}>
+                <Button size="sm" variant="ghost" className="h-7 text-xs shrink-0" onClick={toggleSelectAll}>
                   {selectedIds.size === filteredCustomers.length && filteredCustomers.length > 0 ? "Desmarcar" : "Todos"}
                 </Button>
               </div>
               <Input
                 type="search"
-                placeholder="Pesquisar por nome, telefone ou status..."
+                placeholder="Buscar cliente por nome, CPF/CNPJ ou telefone..."
                 value={busca}
                 onChange={(e) => setBusca(e.target.value)}
-                className="h-8 text-xs"
+                className="h-9 text-xs w-full min-w-0"
               />
             </CardHeader>
             <CardContent className="p-0 flex-1 overflow-auto max-h-[420px] divide-y">

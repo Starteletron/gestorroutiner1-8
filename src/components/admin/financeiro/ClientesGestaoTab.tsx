@@ -804,7 +804,7 @@ export default function ClientesGestaoTab({ selectedMonth }: ClientesGestaoTabPr
 
   return (
     <TooltipProvider>
-      <div className="space-y-6">
+      <div className="space-y-6 w-full max-w-full min-w-0 overflow-x-hidden">
         {/* Estatísticas */}
         <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
           <Card className="bg-gradient-to-br from-blue-500/10 to-blue-600/5 border-blue-200 dark:border-blue-900">
@@ -882,15 +882,16 @@ export default function ClientesGestaoTab({ selectedMonth }: ClientesGestaoTabPr
         />
 
         {/* Ações e Filtros */}
-        <div className="flex flex-col gap-4 justify-between">
-          <div className="flex flex-col sm:flex-row flex-1 gap-2">
-            <div className="relative flex-1 w-full sm:max-w-md">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+        <div className="flex flex-col gap-4 justify-between w-full min-w-0">
+          <div className="flex flex-col sm:flex-row flex-1 gap-2 w-full min-w-0">
+            <div className="relative flex-1 w-full min-w-0 sm:max-w-md">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
               <Input
-                placeholder="Buscar por nome, CNPJ, telefone, e-mail, plano, status..."
+                type="search"
+                placeholder="Buscar cliente por nome, CPF/CNPJ ou telefone..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="pl-9 pr-9 w-full"
+                className="pl-9 pr-9 w-full min-w-0"
               />
               {searchTerm && (
                 <button

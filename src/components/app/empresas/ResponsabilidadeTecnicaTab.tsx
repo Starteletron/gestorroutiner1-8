@@ -8,6 +8,7 @@ import { Switch } from "@/components/ui/switch";
 import { Loader2, Plus, Save, Star, Trash2, UserRound } from "lucide-react";
 import { toast } from "sonner";
 import {
+  friendlyResponsavelError,
   useCompanyResponsaveisTecnicos,
   useResponsaveisTecnicos,
   useSaveCompanyResponsaveis,
@@ -76,7 +77,7 @@ export function ResponsabilidadeTecnicaTab({ companyId }: { companyId: string })
       });
       toast.success("Responsabilidade técnica atualizada!");
     } catch (e: any) {
-      toast.error(e?.message || "Erro ao salvar responsabilidade técnica.");
+      toast.error(friendlyResponsavelError(e));
     }
   };
 

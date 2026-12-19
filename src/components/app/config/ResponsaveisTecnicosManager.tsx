@@ -9,6 +9,7 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "
 import { Eye, Loader2, Pencil, Plus, Power, Search, Trash2, UserRound } from "lucide-react";
 import { toast } from "sonner";
 import {
+  friendlyResponsavelError,
   useDeleteResponsavelTecnico,
   useResponsaveisTecnicos,
   useToggleResponsavelAtivo,
@@ -24,7 +25,7 @@ import {
 import { ResponsavelTecnicoFormDialog } from "./ResponsavelTecnicoFormDialog";
 
 export function ResponsaveisTecnicosManager() {
-  const { data: responsaveis = [], isLoading } = useResponsaveisTecnicos();
+  const { data: responsaveis = [], isLoading, error } = useResponsaveisTecnicos();
   const toggleAtivo = useToggleResponsavelAtivo();
   const remove = useDeleteResponsavelTecnico();
 
@@ -47,7 +48,7 @@ export function ResponsaveisTecnicosManager() {
       await toggleAtivo.mutateAsync({ id: r.id, ativo: !r.ativo });
       toast.success(r.ativo ? "Responsável técnico inativado." : "Responsável técnico reativado.");
     } catch (e: any) {
-      toast.error(e?.message || "Erro ao alterar situação.");
+      toast.error(friendlyResponsavelError(e));
     }
   };
 
@@ -58,7 +59,7 @@ export function ResponsaveisTecnicosManager() {
       toast.success("Responsável técnico excluído.");
       setDeleting(null);
     } catch (e: any) {
-      toast.error(e?.message || "Erro ao excluir.");
+      toast.error(friendlyResponsavelError(e));
     }
   };
 
@@ -92,6 +93,10 @@ export function ResponsaveisTecnicosManager() {
 
         {isLoading ? (
           <div className="flex justify-center py-10"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div>
+        ) : error ? (
+          <div className="rounded-md border border-destructive/40 bg-destructive/5 p-4 text-sm text-destructive">
+            {friendlyResponsavelError(error)}
+          </div>
         ) : filtered.length === 0 ? (
           <div className="rounded-md border border-dashed py-10 text-center text-sm text-muted-foreground">
             {responsaveis.length === 0

@@ -23,7 +23,7 @@ import {
   type ResponsavelTecnico,
   type ResponsavelTecnicoInput,
 } from "@/lib/responsaveis-tecnicos";
-import { useSaveResponsavelTecnico } from "@/hooks/useResponsaveisTecnicos";
+import { friendlyResponsavelError, useSaveResponsavelTecnico } from "@/hooks/useResponsaveisTecnicos";
 
 interface Props {
   open: boolean;
@@ -135,14 +135,7 @@ export function ResponsavelTecnicoFormDialog({ open, onOpenChange, responsavel }
       toast.success(isEdit ? "Responsável técnico atualizado!" : "Responsável técnico cadastrado!");
       onOpenChange(false);
     } catch (err: any) {
-      const msg = String(err?.message || "");
-      if (msg.includes("uq_responsaveis_tecnicos_tenant_cpf")) {
-        toast.error("Já existe um responsável técnico cadastrado com este CPF.");
-      } else if (msg.includes("uq_responsaveis_tecnicos_tenant_crc")) {
-        toast.error("Já existe um responsável técnico cadastrado com este CRC/UF.");
-      } else {
-        toast.error(msg || "Erro ao salvar responsável técnico.");
-      }
+      toast.error(friendlyResponsavelError(err));
     }
   };
 

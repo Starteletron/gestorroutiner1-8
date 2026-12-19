@@ -12,6 +12,44 @@ const db = supabase as any;
 export const RESPONSAVEIS_KEY = "responsaveis-tecnicos";
 export const COMPANY_RESPONSAVEIS_KEY = "company-responsaveis-tecnicos";
 
+/** Resolve o tenant do usuário logado: usa o contexto e, se necessário, o perfil no banco. */
+async function resolveTenantId(tenantId?: string | null): Promise<string | null> {
+  if (tenantId) return tenantId;
+  const { data: authData } = await supabase.auth.getUser();
+  const userId = authData?.user?.id;
+  if (!userId) return null;
+  const { data: profile } = await db
+    .from("profiles")
+    .select("tenant_id")
+    .eq("id", userId)
+    .maybeSingle();
+  return (profile as any)?.tenant_id || null;
+}
+
+/** Traduz erros técnicos do PostgREST/Supabase em mensagens claras para o usuário. */
+export function friendlyResponsavelError(err: any): string {
+  const msg = String(err?.message || err?.details || err || "");
+  if (/schema cache|does not exist|relation .* does not exist/i.test(msg)) {
+    return "A estrutura de Responsáveis Técnicos ainda não foi criada no banco. Execute a migration pendente (supabase/migrations/20261220000000_responsaveis_tecnicos.sql) e recarregue a página.";
+  }
+  if (msg.includes("uq_responsaveis_tecnicos_tenant_cpf")) {
+    return "Já existe um responsável técnico cadastrado com este CPF.";
+  }
+  if (msg.includes("uq_responsaveis_tecnicos_tenant_crc")) {
+    return "Já existe um responsável técnico cadastrado com este CRC/UF.";
+  }
+  if (/inativos não podem ser vinculados/i.test(msg)) {
+    return "Responsáveis técnicos inativos não podem ser vinculados a empresas.";
+  }
+  if (/outro escritório/i.test(msg)) {
+    return "O responsável técnico pertence a outro escritório.";
+  }
+  if (/row-level security|permission denied/i.test(msg)) {
+    return "Sem permissão para esta operação. Verifique se o seu usuário é administrador do escritório.";
+  }
+  return msg || "Erro ao salvar responsável técnico.";
+}
+
 export interface ResponsavelComVinculos extends ResponsavelTecnico {
   empresas_vinculadas: number;
 }
@@ -82,10 +120,11 @@ export function useSaveResponsavelTecnico() {
         if (error) throw error;
         return data as ResponsavelTecnico;
       }
-      if (!tenant?.id) throw new Error("Escritório não identificado.");
+      const tenantId = await resolveTenantId(tenant?.id);
+      if (!tenantId) throw new Error("Escritório não identificado. Faça login novamente ou contate o administrador.");
       const { data, error } = await db
         .from("responsaveis_tecnicos")
-        .insert({ ...input, tenant_id: tenant.id })
+        .insert({ ...input, tenant_id: tenantId })
         .select("*")
         .single();
       if (error) throw error;

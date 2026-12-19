@@ -10,8 +10,9 @@ import { Badge } from "@/components/ui/badge";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
-import { Play, Check, ClipboardCheck, ArrowLeftRight, Ban } from "lucide-react";
+import { Play, Check, ClipboardCheck, ArrowLeftRight, Ban, UserRoundPen } from "lucide-react";
 import LavaJatoInspectionDialog from "./LavaJatoInspectionDialog";
+import LavaJatoCustomerEditDialog from "./LavaJatoCustomerEditDialog";
 
 const brl = (n: number) => Number(n || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
@@ -29,6 +30,7 @@ export default function LavaJatoOrderOperations({ order, readonly = false }: { o
   const [serviceSearch, setServiceSearch] = useState("");
   const [cancelOpen, setCancelOpen] = useState(false);
   const [cancelMotivo, setCancelMotivo] = useState("");
+  const [editCustomerOpen, setEditCustomerOpen] = useState(false);
   const actions = useOrderActions(order.company_id);
   const canCancel = !readonly && !["finalizada", "cancelada"].includes(order.status);
   const items = order.lavajato_order_items || [];
@@ -67,9 +69,11 @@ export default function LavaJatoOrderOperations({ order, readonly = false }: { o
     })}
     {stages && active && <p className="text-xs text-muted-foreground">{pendingStages(items).length} etapa(s) pendente(s). Ao iniciar a próxima, a etapa em execução é concluída.</p>}
     {order.payment_splits?.length > 0 && <div className="rounded-lg border p-3 text-xs space-y-1"><p className="font-semibold">Pagamento dividido</p>{order.payment_splits.map((s, index) => <p key={index}>{s.label || s.method}: {brl(s.amount)}{s.revenue_generating === false ? " · sem receita" : ""}</p>)}</div>}
+    {!readonly && <Button size="sm" variant="outline" className="w-full min-h-11" onClick={() => setEditCustomerOpen(true)}><UserRoundPen className="mr-2 h-4 w-4" />Editar dados do cliente</Button>}
     <Button size="sm" variant="outline" className="w-full" onClick={() => setInspection(true)}><ClipboardCheck className="mr-2 h-4 w-4" />Vistoria e fotos</Button>
     {canCancel && <Button size="sm" variant="outline" className="w-full min-h-11 border-destructive/40 text-destructive hover:bg-destructive/10 hover:text-destructive" onClick={() => { setCancelMotivo(""); setCancelOpen(true); }}><Ban className="mr-2 h-4 w-4" />Cancelar lavagem</Button>}
     <LavaJatoInspectionDialog order={order} open={inspection} onClose={() => setInspection(false)} readonly={readonly || order.status === "cancelada"} />
+    <LavaJatoCustomerEditDialog order={order} open={editCustomerOpen} onClose={() => setEditCustomerOpen(false)} />
     <Dialog open={cancelOpen} onOpenChange={(open) => { if (!open && !actions.cancelar.isPending) setCancelOpen(false); }}>
       <DialogContent className="max-h-[90dvh] w-[calc(100%-2rem)] overflow-y-auto rounded-xl">
         <DialogHeader>

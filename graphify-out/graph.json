@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-19T20:09:21.494153+00:00",
+  "generated_at": "2026-12-19T20:14:51.954392+00:00",
   "files": [
     {
       "path": "last_part.sql",
@@ -2571,7 +2571,7 @@
     },
     {
       "path": "src/components/cliente/TomadorFormDialog.tsx",
-      "bytes": 101427
+      "bytes": 106883
     },
     {
       "path": "src/components/cliente/SerialEditDialog.tsx",

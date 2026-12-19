@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Camera, Paperclip, X, CalendarClock, Loader2, Plus, Trash2 } from "lucide-react";
+import { Camera, Paperclip, X, CalendarClock, Loader2, Plus, Trash2, CreditCard, Wallet } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
-import { PaymentMethodOption, toDbPaymentMethod } from "@/lib/payment-methods";
+import { PaymentMethodOption, toDbPaymentMethod, validatePaymentSplits } from "@/lib/payment-methods";
 import { LavaJatoOrder } from "@/hooks/useLavaJato";
 import { supabase } from "@/integrations/supabase/client";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -62,8 +62,9 @@ export default function LavaJatoPaymentForm({ order, formas: allFormas, onConfir
   const fileRef = useRef<HTMLInputElement>(null);
 
   const selected = formas.find((f) => f.value === forma);
-  const geraReceita = selected?.gera_receita !== false;
   const isFiado = toDbPaymentMethod(forma) === "fiado";
+  const splitGeraReceita = splits.some((item) => splitMethods.find((m) => m.value === item.method)?.gera_receita !== false);
+  const geraReceita = dividir && !isFiado ? splitGeraReceita : selected?.gera_receita !== false;
   const total = Number(order.total) || 0;
   const entradaNum = Number(String(entrada).replace(",", ".")) || 0;
   const saldo = Number((total - (isFiado && temEntrada ? entradaNum : 0)).toFixed(2));
@@ -96,19 +97,16 @@ export default function LavaJatoPaymentForm({ order, formas: allFormas, onConfir
 
   const confirmar = async () => {
     let parsedSplits: LavaJatoPaymentSplitInput[] | null = null;
-    if (dividir) {
+    if (dividir && !isFiado) {
       const result = z.array(z.object({
         method: z.string().trim().min(1).max(100),
         amount: z.coerce.number().positive().max(999999999.99),
       })).min(2).max(10).safeParse(splits.map((item) => ({ method: item.method, amount: item.amount.replace(",", ".") })));
       if (!result.success) return toast.error("Informe pelo menos duas formas com valores válidos.");
-      if (new Set(result.data.map((item) => item.method)).size !== result.data.length) {
-        return toast.error("Escolha formas de pagamento diferentes.");
-      }
-      if (Math.abs(result.data.reduce((sum, item) => sum + item.amount, 0) - total) > 0.009) {
-        return toast.error("A soma das formas deve ser igual ao total do serviço.");
-      }
-      parsedSplits = result.data.map((item) => ({ method: String(item.method), amount: Number(item.amount) }));
+      const parsed = result.data.map((item) => ({ method: String(item.method), amount: Number(item.amount) }));
+      const problem = validatePaymentSplits(parsed, total);
+      if (problem) return toast.error(problem);
+      parsedSplits = parsed;
     }
     if (isFiado && temEntrada) {
       if (entradaNum <= 0) return toast.error("Informe o valor recebido agora.");
@@ -119,8 +117,8 @@ export default function LavaJatoPaymentForm({ order, formas: allFormas, onConfir
       const entradaOption = formas.find((f) => f.value === entradaForma);
       await onConfirm({
         order,
-        formaPagamento: forma,
-        formaLabel: selected?.label || forma,
+        formaPagamento: parsedSplits ? parsedSplits[0]?.method || forma : forma,
+        formaLabel: parsedSplits ? splitOptionLabel(parsedSplits[0]?.method || forma) : selected?.label || forma,
         comprovante: file,
         fiadoVencimento: isFiado ? vencimento : null,
         contractId: isFiado && contractId !== "sem_contrato" ? contractId : null,
@@ -138,9 +136,68 @@ export default function LavaJatoPaymentForm({ order, formas: allFormas, onConfir
   };
 
   const inputCls = dark ? "bg-white/5 border-white/15 text-white" : "";
+  const updateSplitAmount = (index: number, value: string) => {
+    setSplits((current) => {
+      const next = current.map((item, itemIndex) => (itemIndex === index ? { ...item, amount: value } : item));
+      // Com duas formas, a outra parte é completada automaticamente com o restante do total.
+      if (next.length === 2) {
+        const typed = Number(String(value).replace(",", ".")) || 0;
+        const rest = Number((total - typed).toFixed(2));
+        const other = index === 0 ? 1 : 0;
+        if (rest > 0) next[other] = { ...next[other], amount: rest.toFixed(2) };
+      }
+      return next;
+    });
+  };
+  const enableSplit = () => {
+    setSplits((current) => {
+      if (current.length >= 2 && current.every((item) => (Number(String(item.amount).replace(",", ".")) || 0) > 0)) return current;
+      const half = Number((total / 2).toFixed(2));
+      const rest = Number((total - half).toFixed(2));
+      return [
+        { method: splitMethods[0]?.value || "dinheiro", amount: total > 0 ? half.toFixed(2) : "" },
+        { method: splitMethods[1]?.value || splitMethods[0]?.value || "dinheiro", amount: total > 0 ? rest.toFixed(2) : "" },
+      ];
+    });
+    setDividir(true);
+  };
+  const splitOptionLabel = (value: string) => splitMethods.find((item) => item.value === value)?.label || value;
   return (
     <div className="space-y-4">
       {order.forma_pagamento_prevista_label && <p className="text-xs text-muted-foreground">Previsto na entrada: {order.forma_pagamento_prevista_label}</p>}
+      {!isFiado && splitMethods.length >= 2 && (
+        <div className={cn("grid grid-cols-2 gap-1 rounded-lg border p-1", dark && "border-white/15 bg-white/[0.03]")} role="group" aria-label="Tipo de pagamento">
+          <button
+            type="button"
+            aria-pressed={!dividir}
+            onClick={() => setDividir(false)}
+            className={cn(
+              "flex items-center justify-center gap-1.5 rounded-md px-2 py-2 text-xs font-medium transition-colors",
+              !dividir
+                ? dark ? "bg-white/15 text-white" : "bg-primary text-primary-foreground shadow-sm"
+                : dark ? "text-slate-300 hover:bg-white/10" : "text-muted-foreground hover:bg-accent",
+            )}
+          >
+            <Wallet className="h-3.5 w-3.5" /> Forma única
+          </button>
+          <button
+            type="button"
+            aria-pressed={dividir}
+            onClick={enableSplit}
+            className={cn(
+              "flex items-center justify-center gap-1.5 rounded-md px-2 py-2 text-xs font-medium transition-colors",
+              dividir
+                ? dark ? "bg-white/15 text-white" : "bg-primary text-primary-foreground shadow-sm"
+                : dark ? "text-slate-300 hover:bg-white/10" : "text-muted-foreground hover:bg-accent",
+            )}
+          >
+            <CreditCard className="h-3.5 w-3.5" /> Dividir pagamento
+          </button>
+        </div>
+      )}
+      {!isFiado && splitMethods.length < 2 && (
+        <p className="text-xs text-muted-foreground">Ative pelo menos duas formas de pagamento nas configurações para dividir o pagamento.</p>
+      )}
       {!dividir && (
         <div className="space-y-1.5">
           <Label className={dark ? "text-slate-300 text-xs" : ""}>Forma de pagamento</Label>
@@ -156,68 +213,64 @@ export default function LavaJatoPaymentForm({ order, formas: allFormas, onConfir
         </div>
       )}
 
-      {!isFiado && !geraReceita && (
+      {!isFiado && !dividir && !geraReceita && (
         <p className="text-sm text-muted-foreground">O serviço será registrado sem entrada no caixa.</p>
       )}
 
-      {!isFiado && (
+      {!isFiado && dividir && (
         <div className={cn("space-y-3 rounded-lg border p-3", dark && "border-white/15 bg-white/[0.03]")}>
-          <label className="flex cursor-pointer items-center gap-2 text-sm">
-            <input
-              type="checkbox"
-              className="h-4 w-4 accent-primary"
-              checked={dividir}
-              disabled={splitMethods.length < 2}
-              onChange={(event) => setDividir(event.target.checked)}
-            />
-            <span className={dark ? "text-slate-200" : ""}>Dividir pagamento</span>
-          </label>
-          {splitMethods.length < 2 && <p className="text-xs text-muted-foreground">Ative pelo menos duas formas de pagamento nas configurações.</p>}
-          {dividir && (
-            <div className="space-y-3">
-              {splits.map((split, index) => (
-                <div key={index} className="grid grid-cols-[minmax(0,1fr)_110px_36px] items-end gap-2">
-                  <div className="space-y-1.5">
-                    <Label className={dark ? "text-xs text-slate-300" : ""}>Forma {index + 1}</Label>
-                    <Select value={split.method} onValueChange={(method) => setSplits((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, method } : item))}>
-                      <SelectTrigger className={inputCls}><SelectValue /></SelectTrigger>
-                      <SelectContent>
-                        {splitMethods.map((item) => <SelectItem key={item.value} value={item.value}>{item.label}</SelectItem>)}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label className={dark ? "text-xs text-slate-300" : ""}>Valor</Label>
-                    <Input
-                      type="number"
-                      inputMode="decimal"
-                      min="0.01"
-                      max={total}
-                      step="0.01"
-                      value={split.amount}
-                      onChange={(event) => setSplits((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, amount: event.target.value } : item))}
-                      className={inputCls}
-                      placeholder="0,00"
-                    />
-                  </div>
-                  <Button type="button" size="icon" variant="ghost" disabled={splits.length <= 2} onClick={() => setSplits((current) => current.filter((_, itemIndex) => itemIndex !== index))} aria-label={`Remover forma ${index + 1}`}>
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
-                </div>
-              ))}
-              {splits.length < 10 && (
-                <Button type="button" size="sm" variant="outline" className="w-full gap-2" onClick={() => setSplits((current) => [...current, { method: splitMethods.find((item) => !current.some((split) => split.method === item.value))?.value || splitMethods[0]?.value || "dinheiro", amount: "" }])}>
-                  <Plus className="h-4 w-4" /> Adicionar forma
-                </Button>
-              )}
-              <div className="flex items-center justify-between border-t pt-3 text-sm">
-                <span className="text-muted-foreground">Total informado: <strong className="text-foreground">{brl(splitTotal)}</strong></span>
-                <span className={cn("font-semibold", Math.abs(splitRemaining) <= 0.009 ? "text-success" : "text-destructive")}>
-                  {splitRemaining >= 0 ? `Falta ${brl(splitRemaining)}` : `Excedeu ${brl(Math.abs(splitRemaining))}`}
-                </span>
+          <div className="flex items-center justify-between gap-2">
+            <p className={cn("text-sm font-medium", dark ? "text-slate-200" : "")}>Formas do pagamento dividido</p>
+            <span className={cn("text-xs", dark ? "text-slate-400" : "text-muted-foreground")}>Total {brl(total)}</span>
+          </div>
+          {splits.map((split, index) => (
+            <div key={index} className="grid grid-cols-[minmax(0,1fr)_110px_36px] items-end gap-2">
+              <div className="space-y-1.5">
+                <Label className={dark ? "text-xs text-slate-300" : ""}>Forma {index + 1}</Label>
+                <Select value={split.method} onValueChange={(method) => setSplits((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, method } : item))}>
+                  <SelectTrigger className={inputCls}><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {splitMethods.map((item) => <SelectItem key={item.value} value={item.value}>{item.label}</SelectItem>)}
+                  </SelectContent>
+                </Select>
               </div>
+              <div className="space-y-1.5">
+                <Label className={dark ? "text-xs text-slate-300" : ""}>Valor</Label>
+                <Input
+                  type="number"
+                  inputMode="decimal"
+                  min="0.01"
+                  max={total}
+                  step="0.01"
+                  value={split.amount}
+                  onChange={(event) => updateSplitAmount(index, event.target.value)}
+                  className={inputCls}
+                  placeholder="0,00"
+                />
+              </div>
+              <Button type="button" size="icon" variant="ghost" disabled={splits.length <= 2} onClick={() => setSplits((current) => current.filter((_, itemIndex) => itemIndex !== index))} aria-label={`Remover forma ${index + 1}`}>
+                <Trash2 className="h-4 w-4" />
+              </Button>
             </div>
+          ))}
+          {splits.length < 10 && (
+            <Button type="button" size="sm" variant="outline" className="w-full gap-2" onClick={() => setSplits((current) => [...current, { method: splitMethods.find((item) => !current.some((split) => split.method === item.value))?.value || splitMethods[0]?.value || "dinheiro", amount: "" }])}>
+              <Plus className="h-4 w-4" /> Adicionar forma
+            </Button>
           )}
+          <div className="flex flex-wrap gap-1.5">
+            {splits.filter((split) => (Number(String(split.amount).replace(",", ".")) || 0) > 0).map((split, index) => (
+              <span key={index} className={cn("rounded-full border px-2 py-0.5 text-[11px]", dark ? "border-white/15 text-slate-200" : "bg-muted text-foreground")}>
+                {splitOptionLabel(split.method)} · {brl(Number(String(split.amount).replace(",", ".")) || 0)}
+              </span>
+            ))}
+          </div>
+          <div className="flex items-center justify-between border-t pt-3 text-sm">
+            <span className="text-muted-foreground">Total informado: <strong className="text-foreground">{brl(splitTotal)}</strong></span>
+            <span className={cn("font-semibold", Math.abs(splitRemaining) <= 0.009 ? "text-emerald-600" : "text-destructive")}>
+              {Math.abs(splitRemaining) <= 0.009 ? "Valor completo" : splitRemaining > 0 ? `Falta ${brl(splitRemaining)}` : `Excedeu ${brl(Math.abs(splitRemaining))}`}
+            </span>
+          </div>
         </div>
       )}
 
@@ -348,9 +401,9 @@ export default function LavaJatoPaymentForm({ order, formas: allFormas, onConfir
         )}
 
 
-      <Button className="w-full" disabled={saving || (dividir && Math.abs(splitRemaining) > 0.009)} onClick={confirmar}>
+      <Button className="w-full" disabled={saving || (dividir && !isFiado && Math.abs(splitRemaining) > 0.009)} onClick={confirmar}>
         {saving && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
-         {dividir
+         {dividir && !isFiado
            ? "Confirmar pagamento dividido"
            : isFiado
           ? saldo > 0.009

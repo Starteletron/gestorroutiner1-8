@@ -105,3 +105,29 @@ export const resolvePaymentLabel = (value?: string | null, list?: PaymentMethodO
   if (isCustomMethod(value)) return String(value).slice(CUSTOM_PREFIX.length).replace(/_/g, " ");
   return paymentMethodLabel(value);
 };
+
+/* ------------------------- Pagamento dividido ------------------------- */
+
+export interface PaymentSplitValue {
+  method: string;
+  amount: number;
+}
+
+/** Confere um rateio de pagamento (duas ou mais formas) contra o valor total. Retorna a mensagem de erro ou null. */
+export const validatePaymentSplits = (splits: PaymentSplitValue[], total: number): string | null => {
+  if (!Array.isArray(splits) || splits.length < 2) return "Informe pelo menos duas formas de pagamento.";
+  if (splits.length > 10) return "Use no máximo dez formas de pagamento.";
+  if (splits.some((s) => !s.method || !Number.isFinite(s.amount) || s.amount <= 0)) {
+    return "Informe valores válidos para todas as formas.";
+  }
+  if (new Set(splits.map((s) => s.method)).size !== splits.length) {
+    return "Escolha formas de pagamento diferentes.";
+  }
+  const sum = splits.reduce((acc, s) => acc + s.amount, 0);
+  if (Math.abs(sum - total) > 0.009) return "A soma das formas deve ser igual ao total do serviço.";
+  return null;
+};
+
+/** Valor que ainda falta distribuir entre as formas (pode ser negativo quando excede o total). */
+export const splitRemaining = (splits: PaymentSplitValue[], total: number) =>
+  Number((total - splits.reduce((acc, s) => acc + (Number.isFinite(s.amount) ? s.amount : 0), 0)).toFixed(2));

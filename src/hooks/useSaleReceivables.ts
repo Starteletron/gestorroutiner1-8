@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { registerSalePayment } from "@/lib/sales-to-financeiro";
-import { resolvePaymentLabel, toDbPaymentMethod } from "@/lib/payment-methods";
+import { resolvePaymentLabel, toDbPaymentMethod, validatePaymentSplits } from "@/lib/payment-methods";
 import { contractForServices } from "@/lib/receivable-contracts";
 import { readReceivableContracts } from "./receivable-contract-data";
 
@@ -218,15 +218,23 @@ export interface RegisterReceivableInput {
   formasList?: { value: string; label: string }[];
   comprovante?: File | null;
   observacao?: string | null;
+  /** Rateio do recebimento em duas ou mais formas (a soma deve ser igual a `valor`). */
+  splits?: { method: string; amount: number }[] | null;
 }
 
 /** Registra a baixa (parcial ou total) de uma venda fiada */
 export const useRegisterReceivablePayment = () => {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async ({ sale, valor, data, formaPagamento, formasList, comprovante, observacao }: RegisterReceivableInput) => {
+    mutationFn: async ({ sale, valor, data, formaPagamento, formasList, comprovante, observacao, splits }: RegisterReceivableInput) => {
       if (!(valor > 0)) throw new Error("Informe um valor maior que zero.");
       if (valor > sale.saldo + 0.009) throw new Error("O valor recebido é maior que o saldo em aberto.");
+
+      const splitList = splits && splits.length ? splits : null;
+      if (splitList) {
+        const problem = validatePaymentSplits(splitList, valor);
+        if (problem) throw new Error(problem);
+      }
 
       let comprovanteUrl: string | null = null;
       let comprovantePath: string | null = null;
@@ -241,34 +249,41 @@ export const useRegisterReceivablePayment = () => {
         comprovanteUrl = supabase.storage.from("order-receipts").getPublicUrl(path).data.publicUrl;
       }
 
-      const label = resolvePaymentLabel(formaPagamento, formasList as any);
-      const { data: created, error } = await db
-        .from("sale_receivable_payments")
-        .insert({
-          company_id: sale.company_id,
-          sale_id: sale.id,
-          valor,
-          data_pagamento: data || today(),
-          forma_pagamento: toDbPaymentMethod(formaPagamento),
-          comprovante_url: comprovanteUrl,
-          comprovante_path: comprovantePath,
-          observacao: observacao || null,
-        })
-        .select("id")
-        .single();
-      if (error) throw error;
+      const dataRef = data || today();
+      const parts = splitList || [{ method: formaPagamento, amount: valor }];
+      let firstId: string | null = null;
 
-      await registerSalePayment({
-        companyId: sale.company_id,
-        saleId: sale.id,
-        paymentId: created.id,
-        valor,
-        data: data || today(),
-        descricao: `Recebimento — ${sale.cliente}${sale.notes ? ` · ${sale.notes}` : ""}`,
-        formaLabel: label,
-        natureza: sale.is_service_sale ? "servico" : "mercadoria",
-        comprovanteUrl,
-      });
+      for (const part of parts) {
+        const label = resolvePaymentLabel(part.method, formasList as any);
+        const { data: created, error } = await db
+          .from("sale_receivable_payments")
+          .insert({
+            company_id: sale.company_id,
+            sale_id: sale.id,
+            valor: part.amount,
+            data_pagamento: dataRef,
+            forma_pagamento: toDbPaymentMethod(part.method),
+            comprovante_url: comprovanteUrl,
+            comprovante_path: comprovantePath,
+            observacao: splitList ? `Pagamento dividido · ${label}${observacao ? ` · ${observacao}` : ""}` : observacao || null,
+          })
+          .select("id")
+          .single();
+        if (error) throw error;
+        if (!firstId) firstId = created.id as string;
+
+        await registerSalePayment({
+          companyId: sale.company_id,
+          saleId: sale.id,
+          paymentId: created.id,
+          valor: part.amount,
+          data: dataRef,
+          descricao: `Recebimento — ${sale.cliente}${sale.notes ? ` · ${sale.notes}` : ""}${splitList ? ` · ${label}` : ""}`,
+          formaLabel: label,
+          natureza: sale.is_service_sale ? "servico" : "mercadoria",
+          comprovanteUrl,
+        });
+      }
 
       // Reflete a quitação na ordem do Lava-Jato, se houver
       const { data: order } = await db
@@ -289,7 +304,7 @@ export const useRegisterReceivablePayment = () => {
           .eq("id", order.id);
       }
 
-      return created.id as string;
+      return firstId as string;
     },
     onSuccess: () => {
       toast.success("Recebimento registrado");

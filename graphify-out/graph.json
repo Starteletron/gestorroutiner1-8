@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-19T23:39:19.918499+00:00",
+  "generated_at": "2026-12-19T23:49:01.151347+00:00",
   "files": [
     {
       "path": "last_part.sql",
@@ -1175,7 +1175,7 @@
     },
     {
       "path": "src/hooks/useResponsaveisTecnicos.ts",
-      "bytes": 8542
+      "bytes": 8974
     },
     {
       "path": "src/hooks/useNcmBase.ts",
@@ -6467,7 +6467,7 @@
     },
     {
       "path": "supabase/migrations/20261220000000_responsaveis_tecnicos.sql",
-      "bytes": 11731
+      "bytes": 13412
     },
     {
       "path": "supabase/migrations/20260302105927_4bb610ea-5cf4-4861-bb57-0c758b8bc5d2.sql",

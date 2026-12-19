@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-19T21:30:53.335444+00:00",
+  "generated_at": "2026-12-19T21:45:03.450630+00:00",
   "files": [
     {
       "path": "last_part.sql",
@@ -111,7 +111,7 @@
     },
     {
       "path": "src/App.tsx",
-      "bytes": 19616
+      "bytes": 19912
     },
     {
       "path": "src/main.tsx",
@@ -1807,7 +1807,7 @@
     },
     {
       "path": "src/pages/cliente/ClienteClientes.tsx",
-      "bytes": 5395
+      "bytes": 1177
     },
     {
       "path": "src/pages/app/Empresas.tsx",
@@ -2331,7 +2331,7 @@
     },
     {
       "path": "src/components/cliente/TomadoresList.tsx",
-      "bytes": 31985
+      "bytes": 38732
     },
     {
       "path": "src/components/cliente/InvestmentControlTab.tsx",
@@ -2371,7 +2371,7 @@
     },
     {
       "path": "src/components/cliente/CustomerIrregularitiesPanel.tsx",
-      "bytes": 10610
+      "bytes": 11959
     },
     {
       "path": "src/components/cliente/QuickRequestDialog.tsx",
@@ -2487,7 +2487,7 @@
     },
     {
       "path": "src/components/cliente/ClientLayout.tsx",
-      "bytes": 50601
+      "bytes": 59823
     },
     {
       "path": "src/components/cliente/ClientTaxPendenciesTab.tsx",
@@ -2639,7 +2639,7 @@
     },
     {
       "path": "src/components/app/DesktopPdvRoutes.tsx",
-      "bytes": 1866
+      "bytes": 2180
     },
     {
       "path": "src/components/app/SolicitacoesAlert.tsx",
@@ -11457,35 +11457,7 @@
     },
     {
       "source": "src/pages/cliente/ClienteClientes.tsx",
-      "target": "react"
-    },
-    {
-      "source": "src/pages/cliente/ClienteClientes.tsx",
-      "target": "@/contexts/ClientContext"
-    },
-    {
-      "source": "src/pages/cliente/ClienteClientes.tsx",
-      "target": "@/hooks/useClientThemeClasses"
-    },
-    {
-      "source": "src/pages/cliente/ClienteClientes.tsx",
-      "target": "@/hooks/usePersistentFilter"
-    },
-    {
-      "source": "src/pages/cliente/ClienteClientes.tsx",
-      "target": "@/components/ui/tabs"
-    },
-    {
-      "source": "src/pages/cliente/ClienteClientes.tsx",
-      "target": "@/components/ui/input"
-    },
-    {
-      "source": "src/pages/cliente/ClienteClientes.tsx",
-      "target": "@/lib/utils"
-    },
-    {
-      "source": "src/pages/cliente/ClienteClientes.tsx",
-      "target": "lucide-react"
+      "target": "react-router-dom"
     },
     {
       "source": "src/pages/cliente/ClienteClientes.tsx",
@@ -17757,11 +17729,19 @@
     },
     {
       "source": "src/components/cliente/TomadoresList.tsx",
+      "target": "@/components/ui/avatar"
+    },
+    {
+      "source": "src/components/cliente/TomadoresList.tsx",
       "target": "@/lib/utils"
     },
     {
       "source": "src/components/cliente/TomadoresList.tsx",
       "target": "@/components/ui/select"
+    },
+    {
+      "source": "src/components/cliente/TomadoresList.tsx",
+      "target": "@/components/ui/dropdown-menu"
     },
     {
       "source": "src/components/cliente/TomadoresList.tsx",

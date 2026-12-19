@@ -882,15 +882,15 @@ export default function ClientesGestaoTab({ selectedMonth }: ClientesGestaoTabPr
         />
 
         {/* Ações e Filtros */}
-        <div className="flex flex-col sm:flex-row gap-4 justify-between">
-          <div className="flex flex-1 gap-2">
-            <div className="relative flex-1 max-w-md">
+        <div className="flex flex-col gap-4 justify-between">
+          <div className="flex flex-col sm:flex-row flex-1 gap-2">
+            <div className="relative flex-1 w-full sm:max-w-md">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input
                 placeholder="Buscar por nome, CNPJ, telefone, e-mail, plano, status..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="pl-9 pr-9"
+                className="pl-9 pr-9 w-full"
               />
               {searchTerm && (
                 <button
@@ -904,7 +904,7 @@ export default function ClientesGestaoTab({ selectedMonth }: ClientesGestaoTabPr
               )}
             </div>
             <Select value={filterStatus} onValueChange={setFilterStatus}>
-              <SelectTrigger className="w-[150px]">
+              <SelectTrigger className="w-full sm:w-[150px]">
                 <Filter className="h-4 w-4 mr-2" />
                 <SelectValue placeholder="Filtrar" />
               </SelectTrigger>

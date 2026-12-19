@@ -346,7 +346,7 @@ export function TomadoresList() {
     <div className="space-y-4">
       {/* Header */}
       <div className="flex flex-col gap-3">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <div className={cn(
               "p-2 rounded-lg",
@@ -371,7 +371,7 @@ export function TomadoresList() {
         </div>
 
         {/* Barra de pesquisa */}
-        <div className="relative">
+        <div className="relative w-full">
           <Search className={cn(
             "absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4",
             isDark ? "text-gray-400" : "text-muted-foreground"
@@ -381,7 +381,7 @@ export function TomadoresList() {
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             className={cn(
-              "pl-9 pr-9",
+              "pl-9 pr-9 w-full",
               isDark && "bg-[#161b22] border-white/10 text-white placeholder:text-gray-500"
             )}
           />

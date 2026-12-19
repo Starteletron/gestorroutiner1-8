@@ -576,14 +576,14 @@ export default function ClientesTab({ companyId }: ClientesTabProps) {
             <CardTitle className="flex items-center gap-2">
               <Users className="h-5 w-5" /> Clientes
             </CardTitle>
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="relative">
+            <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2 w-full md:w-auto">
+              <div className="relative w-full sm:w-[320px]">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                 <Input
                   placeholder="Buscar por nome, CPF/CNPJ, telefone, e-mail, cidade..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  className="pl-10 pr-9 w-[320px]"
+                  className="pl-10 pr-9 w-full"
                 />
                 {searchTerm && (
                   <button

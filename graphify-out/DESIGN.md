@@ -1,6 +1,6 @@
 # Design system
 
-Generated: 2026-12-19T20:47:53.573709+00:00
+Generated: 2026-12-19T20:54:48.874036+00:00
 
 ## Tokens
 - --background: 214 32% 93% (src/index.css)
@@ -428,6 +428,7 @@ Generated: 2026-12-19T20:47:53.573709+00:00
 - src/components/cliente/CompanyBenefitsManager.tsx
 - src/components/cliente/CustomerBenefitsTab.tsx
 - src/components/cliente/CustomerImportDialog.tsx
+- src/components/cliente/CustomerIrregularitiesPanel.tsx
 - src/components/cliente/CustomerVehiclesTab.tsx
 - src/components/cliente/DeliveryConfirmationDialog.tsx
 - src/components/cliente/DispatchConfirmationDialog.tsx

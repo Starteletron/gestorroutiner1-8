@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-19T20:47:53.573709+00:00",
+  "generated_at": "2026-12-19T20:54:48.874036+00:00",
   "files": [
     {
       "path": "last_part.sql",
@@ -1050,6 +1050,10 @@
       "bytes": 1291
     },
     {
+      "path": "src/hooks/useCustomerIrregularities.ts",
+      "bytes": 2208
+    },
+    {
       "path": "src/hooks/useTabOrder.ts",
       "bytes": 3271
     },
@@ -1292,6 +1296,10 @@
     {
       "path": "src/lib/payment-methods.ts",
       "bytes": 5567
+    },
+    {
+      "path": "src/lib/customer-irregularities.ts",
+      "bytes": 12341
     },
     {
       "path": "src/lib/warehouse-flow.ts",
@@ -2323,7 +2331,7 @@
     },
     {
       "path": "src/components/cliente/TomadoresList.tsx",
-      "bytes": 29458
+      "bytes": 31186
     },
     {
       "path": "src/components/cliente/InvestmentControlTab.tsx",
@@ -2360,6 +2368,10 @@
     {
       "path": "src/components/cliente/KitManagement.tsx",
       "bytes": 66031
+    },
+    {
+      "path": "src/components/cliente/CustomerIrregularitiesPanel.tsx",
+      "bytes": 10610
     },
     {
       "path": "src/components/cliente/QuickRequestDialog.tsx",
@@ -3151,7 +3163,7 @@
     },
     {
       "path": "src/components/admin/financeiro/ClientesGestaoTab.tsx",
-      "bytes": 71125
+      "bytes": 72804
     },
     {
       "path": "src/components/admin/financeiro/FinanceiroContabilDashboard.tsx",
@@ -3479,7 +3491,7 @@
     },
     {
       "path": "src/components/app/financeiro/ClientesTab.tsx",
-      "bytes": 49080
+      "bytes": 50426
     },
     {
       "path": "src/components/app/financeiro/DestinatariosTab.tsx",
@@ -8140,6 +8152,22 @@
       "target": "@/integrations/supabase/client"
     },
     {
+      "source": "src/hooks/useCustomerIrregularities.ts",
+      "target": "react"
+    },
+    {
+      "source": "src/hooks/useCustomerIrregularities.ts",
+      "target": "@tanstack/react-query"
+    },
+    {
+      "source": "src/hooks/useCustomerIrregularities.ts",
+      "target": "@/integrations/supabase/client"
+    },
+    {
+      "source": "src/hooks/useCustomerIrregularities.ts",
+      "target": "@/lib/customer-irregularities"
+    },
+    {
       "source": "src/hooks/useTabOrder.ts",
       "target": "react"
     },
@@ -8950,6 +8978,10 @@
     {
       "source": "src/lib/product-import-template.ts",
       "target": "xlsx"
+    },
+    {
+      "source": "src/lib/customer-irregularities.ts",
+      "target": "@/lib/phone-validation"
     },
     {
       "source": "src/lib/quote-pdf-rules.ts",
@@ -17748,6 +17780,14 @@
       "target": "@/lib/tomador-import-template"
     },
     {
+      "source": "src/components/cliente/TomadoresList.tsx",
+      "target": "@/components/cliente/CustomerIrregularitiesPanel"
+    },
+    {
+      "source": "src/components/cliente/TomadoresList.tsx",
+      "target": "@/hooks/useCustomerIrregularities"
+    },
+    {
       "source": "src/components/cliente/InvestmentControlTab.tsx",
       "target": "@/hooks/usePersistentFilter"
     },
@@ -18374,6 +18414,34 @@
     {
       "source": "src/components/cliente/KitManagement.tsx",
       "target": "date-fns/locale"
+    },
+    {
+      "source": "src/components/cliente/CustomerIrregularitiesPanel.tsx",
+      "target": "react"
+    },
+    {
+      "source": "src/components/cliente/CustomerIrregularitiesPanel.tsx",
+      "target": "@/components/ui/card"
+    },
+    {
+      "source": "src/components/cliente/CustomerIrregularitiesPanel.tsx",
+      "target": "@/components/ui/badge"
+    },
+    {
+      "source": "src/components/cliente/CustomerIrregularitiesPanel.tsx",
+      "target": "@/components/ui/button"
+    },
+    {
+      "source": "src/components/cliente/CustomerIrregularitiesPanel.tsx",
+      "target": "@/lib/utils"
+    },
+    {
+      "source": "src/components/cliente/CustomerIrregularitiesPanel.tsx",
+      "target": "lucide-react"
+    },
+    {
+      "source": "src/components/cliente/CustomerIrregularitiesPanel.tsx",
+      "target": "@/lib/customer-irregularities"
     },
     {
       "source": "src/components/cliente/QuickRequestDialog.tsx",
@@ -25097,6 +25165,14 @@
     },
     {
       "source": "src/components/admin/financeiro/ClientesGestaoTab.tsx",
+      "target": "@/components/cliente/CustomerIrregularitiesPanel"
+    },
+    {
+      "source": "src/components/admin/financeiro/ClientesGestaoTab.tsx",
+      "target": "@/hooks/useCustomerIrregularities"
+    },
+    {
+      "source": "src/components/admin/financeiro/ClientesGestaoTab.tsx",
       "target": "@tanstack/react-query"
     },
     {
@@ -29550,6 +29626,14 @@
     {
       "source": "src/components/app/financeiro/ClientesTab.tsx",
       "target": "@/components/cliente/CustomerImportDialog"
+    },
+    {
+      "source": "src/components/app/financeiro/ClientesTab.tsx",
+      "target": "@/components/cliente/CustomerIrregularitiesPanel"
+    },
+    {
+      "source": "src/components/app/financeiro/ClientesTab.tsx",
+      "target": "@/hooks/useCustomerIrregularities"
     },
     {
       "source": "src/components/app/financeiro/ClientesTab.tsx",

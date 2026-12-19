@@ -60,7 +60,10 @@ export function SefazManualQueryDialog({ open, onOpenChange, companies, cnpjOf, 
   const toggle = (c: SefazConsulta, on: boolean) => setConsultas((prev) => (on ? [...new Set([...prev, c])] : prev.filter((x) => x !== c)));
 
   const invalidate = useCallback(() => {
-    queryClient.invalidateQueries({ predicate: (q) => String(q.queryKey[0]).startsWith("sefaz-central-") || String(q.queryKey[0]).startsWith("sefaz-api-") });
+    queryClient.invalidateQueries({ predicate: (q) => {
+      const k = String(q.queryKey[0]);
+      return k.startsWith("sefaz-central-") || k.startsWith("sefaz-api-") || k === "fiscal-movement" || k === "fiscal-invoice-history";
+    } });
   }, [queryClient]);
 
   // Acompanha cada run_id enquanto estiver na fila ou em andamento.

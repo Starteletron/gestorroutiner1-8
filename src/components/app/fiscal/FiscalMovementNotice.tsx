@@ -1,5 +1,9 @@
-import { Loader2, Package, Receipt, ShoppingCart, Store, Wrench, type LucideIcon } from "lucide-react";
+import { useState } from "react";
+import { Bot, Loader2, Package, Receipt, ShoppingCart, Store, Wrench, type LucideIcon } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { SefazManualQueryDialog } from "@/components/app/central/SefazManualQueryDialog";
 import { useFiscalMovement } from "@/hooks/useFiscalMovement";
+import { useOfficeCompanies } from "@/hooks/useOfficeCompanies";
 import { money } from "@/lib/central-rules";
 import { MOVEMENT_KINDS, type MovementKind } from "@/lib/fiscal-movement";
 import { cn } from "@/lib/utils";
@@ -13,8 +17,13 @@ interface Props { companyId: string; competenceAnoMes: string; onOpen?: () => vo
 /** Aviso no topo da empresa: teve nota fiscal na competência? Quantas de cada tipo? */
 export function FiscalMovementNotice({ companyId, competenceAnoMes, onOpen, className }: Props) {
   const { data, isLoading, error } = useFiscalMovement(companyId, competenceAnoMes);
+  const { companies, byId } = useOfficeCompanies();
+  const [queryOpen, setQueryOpen] = useState(false);
   const has = !!data?.total;
   const kinds = MOVEMENT_KINDS.filter((k) => k.kind !== "outras" || (data?.byKind.outras.count ?? 0) > 0);
+  const sefazCount = data?.sefazCount ?? 0;
+  const company = byId.get(companyId);
+  const dialogCompanies = company ? [company] : companies;
 
   return (
     <section
@@ -36,6 +45,11 @@ export function FiscalMovementNotice({ companyId, competenceAnoMes, onOpen, clas
               : has ? `${data!.total} nota(s) na competência · ${money(data!.value)}`
               : isLoading ? "Aguarde um instante." : "Nenhuma nota de compra, venda ou serviço nesta competência."}
           </p>
+          {!isLoading && !error && sefazCount > 0 && (
+            <p className="mt-0.5 text-xs text-muted-foreground">
+              {sefazCount} capturada(s) pelo robô na Central SEFAZ
+            </p>
+          )}
         </div>
         {isLoading && <Loader2 className="h-4 w-4 shrink-0 animate-spin text-muted-foreground" />}
         {has && onOpen && (
@@ -61,6 +75,21 @@ export function FiscalMovementNotice({ companyId, competenceAnoMes, onOpen, clas
           })}
         </ul>
       )}
+
+      <div className="mt-2 flex justify-end">
+        <Button size="sm" variant="outline" className="h-7 px-2 text-xs" onClick={() => setQueryOpen(true)}>
+          <Bot className="mr-1 h-3.5 w-3.5" />Buscar notas SEFAZ
+        </Button>
+      </div>
+
+      <SefazManualQueryDialog
+        open={queryOpen}
+        onOpenChange={setQueryOpen}
+        companies={dialogCompanies}
+        cnpjOf={(id) => byId.get(id)?.cnpj}
+        defaultCompany={companyId}
+        defaultMonth={competenceAnoMes}
+      />
     </section>
   );
 }

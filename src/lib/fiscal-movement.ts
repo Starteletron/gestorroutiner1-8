@@ -68,6 +68,28 @@ export interface InvoiceRow {
   doc: string; party: string | null; key: string | null; value: number;
   /** Arquivo guardado: caminho do XML da SEFAZ ou endereço do PDF/anexo. */
   file: string | null;
+  /** Situação da nota (autorizada, cancelada, etc.), quando disponível. */
+  status?: string | null;
+}
+
+/** Competências (MMAAAA) entre dois meses (AAAA-MM), inclusive. */
+export function competenciasBetween(from: string, to: string): string[] {
+  const [a, b] = from <= to ? [from, to] : [to, from];
+  const out: string[] = [];
+  let [y, m] = a.split("-").map(Number);
+  const [ey, em] = b.split("-").map(Number);
+  while (y < ey || (y === ey && m <= em)) {
+    out.push(`${String(m).padStart(2, "0")}${y}`);
+    m++;
+    if (m > 12) { m = 1; y++; }
+  }
+  return out;
+}
+
+/** Data (AAAA-MM-DD) a partir da competência MMAAAA, usada quando a nota capturada não tem data de emissão. */
+export function competenciaYmd(c?: string | null): string | null {
+  if (!c || !/^\d{6}$/.test(c)) return null;
+  return `${c.slice(2)}-${c.slice(0, 2)}-01`;
 }
 
 export type InvoiceKindFilter = "" | "compras" | "vendas" | "servicos";

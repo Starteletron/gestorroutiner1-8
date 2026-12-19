@@ -3,7 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { fetchAllPages } from "@/hooks/useOfficeCompanies";
 import { docModelLabel } from "@/lib/central-rules";
 import {
-  countsAsMovement, issuedKind, manualKind, mergeInvoiceRows, monthRange, sefazKind, type InvoiceRow,
+  competenciaYmd, competenciasBetween, countsAsMovement, issuedKind, manualKind, mergeInvoiceRows, monthRange, sefazKind, type InvoiceRow,
 } from "@/lib/fiscal-movement";
 
 const ymd = (iso?: string | null) =>
@@ -18,12 +18,16 @@ export function useFiscalInvoiceHistory(companyId: string, fromMonth: string, to
     queryFn: async () => {
       const r = monthRange(fromMonth, toMonth);
       const s = new Date(r.start).toISOString(), e = new Date(r.end).toISOString();
+      const comps = competenciasBetween(fromMonth, toMonth);
       const db = supabase as any;
       const [sefaz, inbound, issued, manual] = await Promise.all([
+        // Notas capturadas pelo robô na Central SEFAZ: pela data de emissão ou pela competência.
         fetchAllPages<any>((from, to) =>
           db.from("sefaz_central_documents")
-            .select("id, access_key, xml_path, invoice_number, model, issued_at, issuer_name, receiver_name, operation, status, total")
-            .eq("company_id", companyId).gte("issued_at", r.startDate).lt("issued_at", r.endExclusive).order("id").range(from, to)),
+            .select("id, access_key, xml_path, invoice_number, model, issued_at, issuer_name, receiver_name, operation, status, total, competencia, created_at")
+            .eq("company_id", companyId)
+            .or(`and(issued_at.gte.${r.startDate},issued_at.lt.${r.endExclusive}),competencia.in.(${comps.join(",")})`)
+            .order("id").range(from, to)),
         fetchAllPages<any>((from, to) =>
           db.from("inbound_invoices").select("id, access_key, numero, emitente_nome, emissao, valor_total, status, pdf_url")
             .eq("company_id", companyId).gte("emissao", s).lt("emissao", e).order("id").range(from, to)),
@@ -38,18 +42,19 @@ export function useFiscalInvoiceHistory(companyId: string, fromMonth: string, to
       ]);
       const rows: InvoiceRow[] = [
         ...sefaz.filter((d) => countsAsMovement(d.status)).map((d): InvoiceRow => ({
-          id: `sefaz-${d.id}`, source: "sefaz", kind: sefazKind(d.operation), date: d.issued_at, number: d.invoice_number,
+          id: `sefaz-${d.id}`, source: "sefaz", kind: sefazKind(d.operation),
+          date: d.issued_at ?? competenciaYmd(d.competencia) ?? d.created_at ?? null, number: d.invoice_number,
           doc: docModelLabel(d.model), party: d.operation === "ENTRADA" ? d.issuer_name : d.receiver_name, key: d.access_key,
-          value: Number(d.total ?? 0), file: d.xml_path,
+          value: Number(d.total ?? 0), file: d.xml_path, status: d.status ?? null,
         })),
         ...inbound.filter((d) => countsAsMovement(d.status)).map((d): InvoiceRow => ({
           id: `rec-${d.id}`, source: "recebida", kind: "compras", date: ymd(d.emissao), number: d.numero, doc: "NF-e",
-          party: d.emitente_nome, key: d.access_key, value: Number(d.valor_total ?? 0), file: d.pdf_url,
+          party: d.emitente_nome, key: d.access_key, value: Number(d.valor_total ?? 0), file: d.pdf_url, status: d.status ?? null,
         })),
         ...issued.map((d): InvoiceRow => ({
           id: `emi-${d.id}`, source: "emitida", kind: issuedKind(d.invoice_type), date: ymd(d.issued_on ?? d.authorized_at),
           number: d.invoice_number, doc: d.invoice_type === "serviceInvoice" ? "NFS-e" : "NF-e", party: d.receiver_name,
-          key: d.access_key, value: Number(d.amount ?? 0), file: d.pdf_url,
+          key: d.access_key, value: Number(d.amount ?? 0), file: d.pdf_url, status: "authorized",
         })),
         ...manual.map((d): InvoiceRow => ({
           id: `anx-${d.id}`, source: "anexada", kind: manualKind(d.tipo_fiscal, d.tipo_operacao), date: d.data_emissao,

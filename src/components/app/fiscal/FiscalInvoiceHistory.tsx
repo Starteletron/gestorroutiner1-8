@@ -1,6 +1,6 @@
 import { useId, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { Download, ExternalLink, History, Loader2, Search } from "lucide-react";
+import { Bot, Download, ExternalLink, History, Loader2, Search } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -9,7 +9,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useMediaViewer } from "@/components/ui/MediaViewer";
+import { SefazManualQueryDialog } from "@/components/app/central/SefazManualQueryDialog";
 import { useFiscalInvoiceHistory } from "@/hooks/useFiscalInvoiceHistory";
+import { useOfficeCompanies } from "@/hooks/useOfficeCompanies";
 import { TONE_CLASS, dateBR, money, type Tone } from "@/lib/central-rules";
 import {
   INVOICE_KIND_FILTERS, filterInvoiceRows, kindLabel, movementSummary, type InvoiceKindFilter, type InvoiceRow, type MovementKind,
@@ -33,6 +35,10 @@ export function FiscalInvoiceHistory({ companyId, competenceAnoMes }: { companyI
   const [params, setParams] = useSearchParams();
   const [shown, setShown] = useState(PAGE);
   const [busy, setBusy] = useState<string | null>(null);
+  const [queryOpen, setQueryOpen] = useState(false);
+  const { companies, byId } = useOfficeCompanies();
+  const company = byId.get(companyId);
+  const dialogCompanies = company ? [company] : companies;
 
   const from = MONTH.test(params.get("nfh_de") ?? "") ? params.get("nfh_de")! : competenceAnoMes;
   const to = MONTH.test(params.get("nfh_ate") ?? "") ? params.get("nfh_ate")! : competenceAnoMes;
@@ -74,9 +80,24 @@ export function FiscalInvoiceHistory({ companyId, competenceAnoMes }: { companyI
   return (
     <Card className="mt-6">
       <CardHeader className="pb-3">
-        <CardTitle className="flex items-center gap-2 text-base"><History className="h-4 w-4" />Notas de compra, venda e serviço</CardTitle>
-        <CardDescription>Todas as notas da empresa no período escolhido. Mude o período para buscar notas de meses passados.</CardDescription>
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+          <div>
+            <CardTitle className="flex items-center gap-2 text-base"><History className="h-4 w-4" />Notas de compra, venda e serviço</CardTitle>
+            <CardDescription>Todas as notas da empresa no período escolhido, incluindo as capturadas pelo robô na Central SEFAZ. Mude o período para buscar notas de meses passados.</CardDescription>
+          </div>
+          <Button size="sm" variant="outline" className="shrink-0" onClick={() => setQueryOpen(true)}>
+            <Bot className="mr-2 h-4 w-4" />Buscar notas SEFAZ
+          </Button>
+        </div>
       </CardHeader>
+      <SefazManualQueryDialog
+        open={queryOpen}
+        onOpenChange={setQueryOpen}
+        companies={dialogCompanies}
+        cnpjOf={(id) => byId.get(id)?.cnpj}
+        defaultCompany={companyId}
+        defaultMonth={to}
+      />
       <CardContent className="space-y-4">
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[150px_150px_1fr]">
           <div className="space-y-1">
@@ -130,7 +151,7 @@ export function FiscalInvoiceHistory({ companyId, competenceAnoMes }: { companyI
                 <TableHeader>
                   <TableRow>
                     <TableHead>Data</TableHead><TableHead>Nota</TableHead><TableHead>Tipo</TableHead>
-                    <TableHead>Cliente / Fornecedor</TableHead><TableHead className="text-right">Valor</TableHead><TableHead className="text-right">Arquivo</TableHead>
+                    <TableHead>Cliente / Fornecedor</TableHead><TableHead>Status</TableHead><TableHead className="text-right">Valor</TableHead><TableHead className="text-right">Arquivo</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -141,6 +162,11 @@ export function FiscalInvoiceHistory({ companyId, competenceAnoMes }: { companyI
                         <span className="block text-xs text-muted-foreground">{SOURCE_LABEL[r.source]}</span></TableCell>
                       <TableCell><Badge className={TONE_CLASS[KIND_TONE[r.kind]]}>{kindLabel(r.kind)}</Badge></TableCell>
                       <TableCell className="min-w-[180px] max-w-[320px]"><span className="block truncate" title={r.party ?? undefined}>{r.party || "—"}</span></TableCell>
+                      <TableCell>
+                        <Badge className={TONE_CLASS[r.status && /cancel|rejei|deneg|inutiliz/i.test(r.status) ? "danger" : "success"]}>
+                          {r.status ? r.status.charAt(0).toUpperCase() + r.status.slice(1) : "—"}
+                        </Badge>
+                      </TableCell>
                       <TableCell className="whitespace-nowrap text-right font-medium tabular-nums">{money(r.value)}</TableCell>
                       <TableCell className="text-right">
                         {r.file ? (

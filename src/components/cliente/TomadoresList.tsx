@@ -33,6 +33,8 @@ import { TomadorFormDialog } from "./TomadorFormDialog";
 import { TomadorImportDialog } from "./TomadorImportDialog";
 import { TomadorBulkEditDialog } from "./TomadorBulkEditDialog";
 import { exportTomadoresToXLSX, TomadorExportData } from "@/lib/tomador-import-template";
+import { CustomerIrregularitiesPanel } from "@/components/cliente/CustomerIrregularitiesPanel";
+import { useCustomerIrregularities } from "@/hooks/useCustomerIrregularities";
 
 interface Tomador {
   id: string;
@@ -179,6 +181,34 @@ export function TomadoresList() {
   });
 
   const inactiveCount = tomadores?.filter(t => !t.ativo).length || 0;
+
+  // Avisos de irregularidades no cadastro (telefone/documento inválido, duplicidades, endereço incompleto)
+  const { irregularities, isLoading: loadingIrregularities } = useCustomerIrregularities(
+    selectedCompany?.id,
+    (tomadores || []).map((t) => ({
+      id: t.id,
+      nome: t.nome,
+      cpf_cnpj: t.cpf_cnpj,
+      telefone: t.telefone,
+      email: t.email,
+      endereco_rua: t.endereco_rua,
+      endereco_numero: t.endereco_numero,
+      endereco_bairro: t.endereco_bairro,
+      endereco_cidade: t.endereco_cidade,
+      endereco_uf: t.endereco_uf,
+      endereco_cep: t.endereco_cep,
+      endereco: t.endereco,
+      ativo: t.ativo,
+    })),
+    false,
+  );
+  const irregularCustomerIds = new Set(
+    irregularities.map((i) => i.customerId).filter((id): id is string => !!id),
+  );
+  const handleOpenCustomerById = (customerId: string) => {
+    const tomador = (tomadores || []).find((t) => t.id === customerId);
+    if (tomador) handleEdit(tomador);
+  };
 
   // Toggle selection of a single tomador
   const toggleSelection = (id: string) => {
@@ -456,6 +486,14 @@ export function TomadoresList() {
         Cadastre seus clientes aqui para agilizar a solicitação de Notas Fiscais de Serviço.
       </p>
 
+      {/* Avisos de irregularidades no cadastro */}
+      <CustomerIrregularitiesPanel
+        irregularities={irregularities}
+        isLoading={loadingIrregularities}
+        isDark={isDark}
+        onOpenCustomer={handleOpenCustomerById}
+      />
+
       {searchTerm && (
         <p className={cn("text-sm", theme.textSecondary)}>
           Mostrando {filteredTomadores.length} de {(tomadores || []).length} cliente(s) para "{searchTerm}"
@@ -546,6 +584,11 @@ export function TomadoresList() {
                         <p className={cn("font-medium truncate", theme.textPrimary)}>
                           {tomador.nome}
                         </p>
+                        {irregularCustomerIds.has(tomador.id) && (
+                          <span title="Este cliente possui avisos de irregularidade no cadastro">
+                            <AlertTriangle className="h-3.5 w-3.5 text-amber-500 shrink-0" />
+                          </span>
+                        )}
                         {!tomador.ativo && (
                           <Badge 
                             variant="secondary" 

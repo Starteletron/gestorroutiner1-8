@@ -1,5 +1,7 @@
 import { usePersistentFilter } from "@/hooks/usePersistentFilter";
 import { useState, useMemo } from "react";
+import { CustomerIrregularitiesPanel } from "@/components/cliente/CustomerIrregularitiesPanel";
+import { useCustomerIrregularities } from "@/hooks/useCustomerIrregularities";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { format, startOfMonth, endOfMonth, parseISO, isBefore, differenceInDays, addMonths } from "date-fns";
@@ -510,6 +512,31 @@ export default function ClientesGestaoTab({ selectedMonth }: ClientesGestaoTabPr
     });
   }, [clientPaymentStatus, searchTerm, filterStatus]);
 
+  // Avisos de irregularidades no cadastro dos clientes (CNPJ/telefone inválidos, duplicidades)
+  const { irregularities, isLoading: loadingIrregularities } = useCustomerIrregularities(
+    undefined,
+    useMemo(
+      () =>
+        clientPaymentStatus.map((c: any) => ({
+          id: c.id,
+          nome: c.nome_fantasia || c.razao_social,
+          cpf_cnpj: c.cnpj,
+          telefone: c.telefone,
+          email: c.email,
+          ativo: true,
+        })),
+      [clientPaymentStatus],
+    ),
+  );
+  const handleOpenCustomerById = (customerId: string) => {
+    const client = clientPaymentStatus.find((c: any) => c.id === customerId);
+    if (client) openEditDialog(client);
+  };
+  const irregularCustomerIds = useMemo(
+    () => new Set(irregularities.map((i) => i.customerId).filter((id): id is string => !!id)),
+    [irregularities],
+  );
+
   // Estatísticas
   const stats = useMemo(() => {
     const total = clientPaymentStatus.length;
@@ -847,6 +874,13 @@ export default function ClientesGestaoTab({ selectedMonth }: ClientesGestaoTabPr
           </Card>
         </div>
 
+        {/* Avisos de irregularidades no cadastro */}
+        <CustomerIrregularitiesPanel
+          irregularities={irregularities}
+          isLoading={loadingIrregularities}
+          onOpenCustomer={handleOpenCustomerById}
+        />
+
         {/* Ações e Filtros */}
         <div className="flex flex-col sm:flex-row gap-4 justify-between">
           <div className="flex flex-1 gap-2">
@@ -933,7 +967,14 @@ export default function ClientesGestaoTab({ selectedMonth }: ClientesGestaoTabPr
                           </AvatarFallback>
                         </Avatar>
                         <div>
-                          <p className="font-medium">{client.razao_social}</p>
+                          <p className="font-medium flex items-center gap-1.5">
+                            {client.razao_social}
+                            {irregularCustomerIds.has(client.id) && (
+                              <span title="Este cliente possui avisos de irregularidade no cadastro">
+                                <AlertTriangle className="h-3.5 w-3.5 text-amber-500" />
+                              </span>
+                            )}
+                          </p>
                           {client.telefone && (
                             <Badge variant="outline" className="text-xs bg-green-50 text-green-700 border-green-200">
                               <Phone className="h-3 w-3 mr-1" />

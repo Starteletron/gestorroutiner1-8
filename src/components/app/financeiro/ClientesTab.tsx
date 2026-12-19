@@ -60,9 +60,12 @@ import {
   FileText,
   Loader2,
   X,
+  AlertTriangle,
 } from "lucide-react";
 import { toast } from "sonner";
 import CustomerImportDialog from "@/components/cliente/CustomerImportDialog";
+import { CustomerIrregularitiesPanel } from "@/components/cliente/CustomerIrregularitiesPanel";
+import { useCustomerIrregularities } from "@/hooks/useCustomerIrregularities";
 import * as XLSX from "xlsx";
 import { parseCNPJCard, isValidCNPJCardText } from "@/lib/cnpj-card-parser";
 import { loadPdfJs } from "@/lib/pdf-worker";
@@ -488,6 +491,16 @@ export default function ClientesTab({ companyId }: ClientesTabProps) {
   const allFilteredSelected =
     filteredCustomers.length > 0 && filteredCustomers.every((c) => selectedIds.has(c.id));
 
+  // ── Avisos de irregularidades (números inválidos, placas sem cliente etc.) ──
+  const { irregularities, isLoading: loadingIrregularities } = useCustomerIrregularities(companyId, customers);
+  const irregularCustomerIds = new Set(
+    irregularities.map((i) => i.customerId).filter((id): id is string => !!id),
+  );
+  const handleOpenCustomerById = (customerId: string) => {
+    const customer = customers.find((c) => c.id === customerId);
+    if (customer) handleEdit(customer);
+  };
+
   // ── Stats ──
   const totalClientes = customers.length;
   const clientesAtivos = customers.filter((c) => c.ativo).length;
@@ -548,6 +561,13 @@ export default function ClientesTab({ companyId }: ClientesTabProps) {
           </CardContent>
         </Card>
       </div>
+
+      {/* Avisos de irregularidades no cadastro */}
+      <CustomerIrregularitiesPanel
+        irregularities={irregularities}
+        isLoading={loadingIrregularities}
+        onOpenCustomer={handleOpenCustomerById}
+      />
 
       {/* Toolbar */}
       <Card>
@@ -1006,7 +1026,14 @@ export default function ClientesTab({ companyId }: ClientesTabProps) {
                             <Building2 className="h-4 w-4 text-muted-foreground" />
                           </div>
                           <div>
-                            <p className="font-medium">{customer.nome}</p>
+                            <p className="font-medium flex items-center gap-1.5">
+                              {customer.nome}
+                              {irregularCustomerIds.has(customer.id) && (
+                                <span title="Este cliente possui avisos de irregularidade no cadastro">
+                                  <AlertTriangle className="h-3.5 w-3.5 text-amber-500" />
+                                </span>
+                              )}
+                            </p>
                             {customer.observacoes && (
                               <p className="text-xs text-muted-foreground truncate max-w-[200px]">{customer.observacoes}</p>
                             )}

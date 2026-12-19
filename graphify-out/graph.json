@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-19T20:03:44.898957+00:00",
+  "generated_at": "2026-12-19T20:09:21.494153+00:00",
   "files": [
     {
       "path": "last_part.sql",
@@ -15,7 +15,7 @@
     },
     {
       "path": "index.html",
-      "bytes": 7289
+      "bytes": 7846
     },
     {
       "path": "vite.desktop.config.ts",
@@ -91,7 +91,7 @@
     },
     {
       "path": "AGENTS.md",
-      "bytes": 9398
+      "bytes": 9615
     },
     {
       "path": "full_schema.sql",
@@ -1679,7 +1679,7 @@
     },
     {
       "path": "src/contexts/AuthContext.tsx",
-      "bytes": 9283
+      "bytes": 9689
     },
     {
       "path": "src/contexts/ClientContext.tsx",
@@ -1991,7 +1991,7 @@
     },
     {
       "path": "src/pages/lavajato/app/LavaJatoApp.tsx",
-      "bytes": 95157
+      "bytes": 95154
     },
     {
       "path": "src/pages/app/viabilidade/ViabilidadeList.tsx",

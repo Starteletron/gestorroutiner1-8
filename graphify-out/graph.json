@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-19T22:22:57.959563+00:00",
+  "generated_at": "2026-12-19T22:47:58.372174+00:00",
   "files": [
     {
       "path": "last_part.sql",
@@ -1071,7 +1071,7 @@
     },
     {
       "path": "src/hooks/useFiscalInvoiceHistory.ts",
-      "bytes": 4142
+      "bytes": 4578
     },
     {
       "path": "src/hooks/useMovementOrigin.ts",
@@ -1199,7 +1199,7 @@
     },
     {
       "path": "src/hooks/useFiscalMovement.ts",
-      "bytes": 3102
+      "bytes": 3476
     },
     {
       "path": "src/hooks/useNotificationSound.ts",
@@ -1551,7 +1551,7 @@
     },
     {
       "path": "src/lib/fiscal-movement.ts",
-      "bytes": 5660
+      "bytes": 6510
     },
     {
       "path": "src/lib/sefaz-xml.ts",
@@ -3203,7 +3203,7 @@
     },
     {
       "path": "src/components/app/central/SefazManualQueryDialog.tsx",
-      "bytes": 11484
+      "bytes": 11566
     },
     {
       "path": "src/components/app/central/SefazApiStatusBar.tsx",
@@ -3375,7 +3375,7 @@
     },
     {
       "path": "src/components/app/fiscal/FiscalInvoiceHistory.tsx",
-      "bytes": 10059
+      "bytes": 11418
     },
     {
       "path": "src/components/app/fiscal/FiscalTaxesStage.tsx",
@@ -3427,7 +3427,7 @@
     },
     {
       "path": "src/components/app/fiscal/FiscalMovementNotice.tsx",
-      "bytes": 3154
+      "bytes": 4370
     },
     {
       "path": "src/components/app/fiscal/VerificarComprasSubstage.tsx",
@@ -27829,7 +27829,15 @@
     },
     {
       "source": "src/components/app/fiscal/FiscalInvoiceHistory.tsx",
+      "target": "@/components/app/central/SefazManualQueryDialog"
+    },
+    {
+      "source": "src/components/app/fiscal/FiscalInvoiceHistory.tsx",
       "target": "@/hooks/useFiscalInvoiceHistory"
+    },
+    {
+      "source": "src/components/app/fiscal/FiscalInvoiceHistory.tsx",
+      "target": "@/hooks/useOfficeCompanies"
     },
     {
       "source": "src/components/app/fiscal/FiscalInvoiceHistory.tsx",
@@ -28501,11 +28509,27 @@
     },
     {
       "source": "src/components/app/fiscal/FiscalMovementNotice.tsx",
+      "target": "react"
+    },
+    {
+      "source": "src/components/app/fiscal/FiscalMovementNotice.tsx",
       "target": "lucide-react"
     },
     {
       "source": "src/components/app/fiscal/FiscalMovementNotice.tsx",
+      "target": "@/components/ui/button"
+    },
+    {
+      "source": "src/components/app/fiscal/FiscalMovementNotice.tsx",
+      "target": "@/components/app/central/SefazManualQueryDialog"
+    },
+    {
+      "source": "src/components/app/fiscal/FiscalMovementNotice.tsx",
       "target": "@/hooks/useFiscalMovement"
+    },
+    {
+      "source": "src/components/app/fiscal/FiscalMovementNotice.tsx",
+      "target": "@/hooks/useOfficeCompanies"
     },
     {
       "source": "src/components/app/fiscal/FiscalMovementNotice.tsx",

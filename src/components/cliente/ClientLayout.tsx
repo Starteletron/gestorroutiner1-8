@@ -716,14 +716,11 @@ const ClientLayout = () => {
 
         {/* Mobile Slide-in Sidebar */}
         <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
-          <SheetContent 
-            side="left" 
-            className={cn(
-              "w-72 p-0 flex flex-col h-full",
-              isDark ? "bg-[#0a0a0a] border-r border-white/10" : "bg-white border-r border-slate-200"
-            )}
+          <SheetContent
+            side="left"
+            className="w-72 p-0 flex flex-col h-full bg-sidebar text-sidebar-foreground border-r border-sidebar-border [&>button]:text-sidebar-foreground"
           >
-            <SheetHeader className={cn("p-5 border-b", isDark ? "border-white/10" : "border-slate-200")}>
+            <SheetHeader className="p-5 border-b border-sidebar-border">
               <div className="flex items-center gap-3">
                 <div className="h-10 w-10 rounded-xl bg-sidebar-primary/20 text-sidebar-primary border border-sidebar-primary/30 flex items-center justify-center font-bold font-display text-sm shrink-0">
                   GR
@@ -736,7 +733,7 @@ const ClientLayout = () => {
                   {companies.length > 1 && (
                     <button
                       onClick={() => { setSelectedCompany(null); setMobileMenuOpen(false); }}
-                      className={cn("text-[10px] mt-0.5 hover:underline", isDark ? "text-sky-400/70 hover:text-sky-400" : "text-sky-600/70 hover:text-sky-600")}
+                      className="text-[10px] mt-0.5 text-sidebar-primary hover:underline"
                     >
                       Trocar filial ({companies.length})
                     </button>
@@ -756,8 +753,8 @@ const ClientLayout = () => {
                       to={item.path}
                       onClick={() => setMobileMenuOpen(false)}
                       className={cn(
-                        "flex items-center gap-3 px-4 py-3 rounded-none text-sm font-medium transition-all",
-                        isActive(item.path) ? "bg-primary text-white" : sidebarItemInactive
+                        "flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium transition-all",
+                        isActive(item.path) ? sidebarItemActive : sidebarItemInactive
                       )}
                     >
                       <item.icon className="h-5 w-5 shrink-0" />
@@ -774,13 +771,10 @@ const ClientLayout = () => {
 
             </nav>
 
-            <div className={cn("shrink-0 p-4 border-t", isDark ? "border-white/10 bg-[#0a0a0a]" : "border-slate-200 bg-white")}>
+            <div className="shrink-0 p-4 border-t border-sidebar-border bg-sidebar">
               <button
                 onClick={toggleTheme}
-                className={cn(
-                  "w-full flex items-center justify-center gap-2 px-3 py-2 rounded-lg text-sm transition-colors mb-2",
-                  isDark ? "text-slate-300 hover:bg-white/5" : "text-slate-500 hover:bg-slate-100"
-                )}
+                className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-lg text-sm transition-colors mb-2 text-sidebar-foreground/70 hover:text-sidebar-foreground hover:bg-sidebar-accent"
               >
                 {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
                 <span>{isDark ? t.lightTheme : t.darkTheme}</span>
@@ -788,10 +782,7 @@ const ClientLayout = () => {
               <Button
                 variant="ghost"
                 onClick={() => { setMobileMenuOpen(false); handleSignOut(); }}
-                className={cn(
-                  "w-full justify-start text-red-400 hover:text-red-300",
-                  isDark ? "hover:bg-red-500/10" : "hover:bg-red-50"
-                )}
+                className="w-full justify-start text-red-400 hover:text-red-300 hover:bg-red-500/10"
               >
                 <LogOut className="h-4 w-4 mr-2" />
                 {t.signOut}

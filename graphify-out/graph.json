@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-19T20:39:01.519851+00:00",
+  "generated_at": "2026-12-19T20:47:53.573709+00:00",
   "files": [
     {
       "path": "last_part.sql",
@@ -2271,7 +2271,7 @@
     },
     {
       "path": "src/components/cliente/ClienteDisparoMassa.tsx",
-      "bytes": 11660
+      "bytes": 12228
     },
     {
       "path": "src/components/cliente/PurchaseDetailView.tsx",
@@ -2323,7 +2323,7 @@
     },
     {
       "path": "src/components/cliente/TomadoresList.tsx",
-      "bytes": 26236
+      "bytes": 29458
     },
     {
       "path": "src/components/cliente/InvestmentControlTab.tsx",
@@ -3151,7 +3151,7 @@
     },
     {
       "path": "src/components/admin/financeiro/ClientesGestaoTab.tsx",
-      "bytes": 69164
+      "bytes": 71125
     },
     {
       "path": "src/components/admin/financeiro/FinanceiroContabilDashboard.tsx",
@@ -3479,7 +3479,7 @@
     },
     {
       "path": "src/components/app/financeiro/ClientesTab.tsx",
-      "bytes": 47704
+      "bytes": 49080
     },
     {
       "path": "src/components/app/financeiro/DestinatariosTab.tsx",
@@ -17726,6 +17726,10 @@
     {
       "source": "src/components/cliente/TomadoresList.tsx",
       "target": "lucide-react"
+    },
+    {
+      "source": "src/components/cliente/TomadoresList.tsx",
+      "target": "@/components/ui/input"
     },
     {
       "source": "src/components/cliente/TomadoresList.tsx",

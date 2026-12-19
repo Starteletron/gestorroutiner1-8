@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-19T19:57:16.521313+00:00",
+  "generated_at": "2026-12-19T20:03:44.898957+00:00",
   "files": [
     {
       "path": "last_part.sql",
@@ -2475,7 +2475,7 @@
     },
     {
       "path": "src/components/cliente/ClientLayout.tsx",
-      "bytes": 46383
+      "bytes": 46036
     },
     {
       "path": "src/components/cliente/ClientTaxPendenciesTab.tsx",

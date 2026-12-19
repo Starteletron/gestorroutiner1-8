@@ -9,7 +9,7 @@ import { useClient } from "@/contexts/ClientContext";
 import { useClientThemeClasses } from "@/hooks/useClientThemeClasses";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
-import { pdfjsLib } from "@/lib/pdf-worker";
+import { loadPdfJs } from "@/lib/pdf-worker";
 import CustomerVehiclesTab, { VehicleDraft } from "@/components/cliente/CustomerVehiclesTab";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
@@ -572,6 +572,7 @@ export function TomadorFormDialog({
 
     try {
       const arrayBuffer = await file.arrayBuffer();
+      const pdfjsLib = await loadPdfJs();
       const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
       
       let fullText = "";

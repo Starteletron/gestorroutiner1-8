@@ -1,4 +1,4 @@
-import ExcelJS from "exceljs";
+import type ExcelJS from "exceljs";
 
 export interface ChartAccountRow {
   codigo: string;
@@ -55,6 +55,7 @@ export async function generateChartAccountsWorkbook(params: {
   links: ChartLinkRow[];
   assets: ChartAssetRow[];
 }): Promise<Blob> {
+  const { default: ExcelJS } = await import("exceljs");
   const { companyName, accounts, links, assets } = params;
   const wb = new ExcelJS.Workbook();
   wb.creator = "GestorRoutiner";

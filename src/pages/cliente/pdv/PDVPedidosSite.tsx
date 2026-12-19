@@ -23,7 +23,6 @@ import { useMediaViewer } from "@/components/ui/MediaViewer";
 import { format } from "date-fns";
 import { toast } from "sonner";
 import * as XLSX from "xlsx";
-import XLSX_STYLE from "xlsx-js-style";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import type { TranslationKeys } from "@/i18n";
@@ -1082,7 +1081,8 @@ export const OrderDetailView = ({ group, effectiveStatus, onBack, productsMap, c
     },
   });
 
-  const handleExportExcel = () => {
+  const handleExportExcel = async () => {
+    const XLSX_STYLE = (await import("xlsx-js-style")).default;
     const companyName = company?.razao_social || company?.nome_fantasia || "Empresa";
     const companyCnpj = company?.cnpj || "";
     const companyPhone = company?.telefone || "";
@@ -1287,7 +1287,7 @@ export const OrderDetailView = ({ group, effectiveStatus, onBack, productsMap, c
     ws["!cols"] = [
       { wch: 6 }, { wch: 44 }, { wch: 18 }, { wch: 16 }, { wch: 12 }, { wch: 18 },
     ];
-    const merges: XLSX_STYLE.Range[] = [
+    const merges: import("xlsx-js-style").Range[] = [
       { s: { r: titleRow, c: 0 }, e: { r: titleRow, c: 5 } },
       { s: { r: dateRow, c: 0 }, e: { r: dateRow, c: 5 } },
       { s: { r: addrHeaderRow, c: 0 }, e: { r: addrHeaderRow, c: 2 } },

@@ -6,7 +6,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
-import { pdfjsLib } from "@/lib/pdf-worker";
+import { loadPdfJs } from "@/lib/pdf-worker";
 import {
   Dialog,
   DialogContent,
@@ -449,6 +449,7 @@ export function EmpresaFormDialog({
 
     try {
       const arrayBuffer = await file.arrayBuffer();
+      const pdfjsLib = await loadPdfJs();
       const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
       
       let fullText = "";

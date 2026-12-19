@@ -1,4 +1,3 @@
-import ExcelJS from "exceljs";
 import { supabase } from "@/integrations/supabase/client";
 
 export interface OptionItem {
@@ -98,6 +97,7 @@ const colLetter = (index: number) => {
 const MAX_ROWS = 501; // linhas 2..501
 
 export async function buildImportTemplate(lists: ImportLists): Promise<Blob> {
+  const { default: ExcelJS } = await import("exceljs");
   const wb = new ExcelJS.Workbook();
   wb.creator = "Gestor Routiner";
   const ws = wb.addWorksheet("Lançamentos", { views: [{ state: "frozen", ySplit: 1 }] });

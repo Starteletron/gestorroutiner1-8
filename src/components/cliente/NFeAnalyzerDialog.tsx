@@ -1,6 +1,5 @@
 import { usePersistentFilter } from "@/hooks/usePersistentFilter";
 import { useState, useRef, useEffect, useMemo } from "react";
-import XLSX from "xlsx-js-style";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
@@ -436,9 +435,9 @@ const SHEET_COLORS: Record<SheetKey, string> = {
   impostos: "7C3AED",
 };
 
-function buildStyledSheet(rows: any[][], headerColor: string) {
-  const ws = XLSX.utils.aoa_to_sheet(rows);
-  const range = XLSX.utils.decode_range(ws["!ref"] || "A1");
+function buildStyledSheet(xlsx: any, rows: any[][], headerColor: string) {
+  const ws = xlsx.utils.aoa_to_sheet(rows);
+  const range = xlsx.utils.decode_range(ws["!ref"] || "A1");
   const headerStyle = {
     font: { bold: true, color: { rgb: "FFFFFF" }, sz: 11 },
     fill: { patternType: "solid", fgColor: { rgb: headerColor } },
@@ -461,7 +460,7 @@ function buildStyledSheet(rows: any[][], headerColor: string) {
 
   for (let R = range.s.r; R <= range.e.r; R++) {
     for (let C = range.s.c; C <= range.e.c; C++) {
-      const addr = XLSX.utils.encode_cell({ r: R, c: C });
+      const addr = xlsx.utils.encode_cell({ r: R, c: C });
       if (!ws[addr]) ws[addr] = { t: "s", v: "" };
       if (R === 0) {
         ws[addr].s = headerStyle;
@@ -491,8 +490,9 @@ function buildStyledSheet(rows: any[][], headerColor: string) {
   return ws;
 }
 
-function exportToExcel(notas: NFeData[], opts: ExportOptions) {
-  const wb = XLSX.utils.book_new();
+async function exportToExcel(notas: NFeData[], opts: ExportOptions) {
+  const xlsx = (await import("xlsx-js-style")).default;
+  const wb = xlsx.utils.book_new();
   let added = 0;
 
   const buildRows = (sheet: SheetKey, dataRows: any[]) => {
@@ -508,23 +508,23 @@ function exportToExcel(notas: NFeData[], opts: ExportOptions) {
 
   if (opts.sheets.resumo) {
     const rows = buildRows("resumo", notas);
-    if (rows) { XLSX.utils.book_append_sheet(wb, buildStyledSheet(rows, SHEET_COLORS.resumo), "Resumo"); added++; }
+    if (rows) { xlsx.utils.book_append_sheet(wb, buildStyledSheet(xlsx, rows, SHEET_COLORS.resumo), "Resumo"); added++; }
   }
   if (opts.sheets.itens) {
     const flat: any[] = [];
     notas.forEach((n) => n.itens.forEach((it) => flat.push({ ...it, _numero: n.numero, _chave: n.chave, _emitente: n.emitente.nome })));
     const rows = buildRows("itens", flat);
-    if (rows) { XLSX.utils.book_append_sheet(wb, buildStyledSheet(rows, SHEET_COLORS.itens), "Itens"); added++; }
+    if (rows) { xlsx.utils.book_append_sheet(wb, buildStyledSheet(xlsx, rows, SHEET_COLORS.itens), "Itens"); added++; }
   }
   if (opts.sheets.pagamentos) {
     const flat: any[] = [];
     notas.forEach((n) => n.pagamentos.forEach((p) => flat.push({ ...p, _numero: n.numero, _chave: n.chave })));
     const rows = buildRows("pagamentos", flat);
-    if (rows) { XLSX.utils.book_append_sheet(wb, buildStyledSheet(rows, SHEET_COLORS.pagamentos), "Pagamentos"); added++; }
+    if (rows) { xlsx.utils.book_append_sheet(wb, buildStyledSheet(xlsx, rows, SHEET_COLORS.pagamentos), "Pagamentos"); added++; }
   }
   if (opts.sheets.impostos) {
     const rows = buildRows("impostos", notas);
-    if (rows) { XLSX.utils.book_append_sheet(wb, buildStyledSheet(rows, SHEET_COLORS.impostos), "Impostos"); added++; }
+    if (rows) { xlsx.utils.book_append_sheet(wb, buildStyledSheet(xlsx, rows, SHEET_COLORS.impostos), "Impostos"); added++; }
   }
 
   if (added === 0) {
@@ -533,7 +533,7 @@ function exportToExcel(notas: NFeData[], opts: ExportOptions) {
   }
 
   const fileName = `analise_nfe_${new Date().toISOString().slice(0, 10)}.xlsx`;
-  XLSX.writeFile(wb, fileName);
+  xlsx.writeFile(wb, fileName);
   toast.success(`Excel exportado: ${fileName}`);
 }
 

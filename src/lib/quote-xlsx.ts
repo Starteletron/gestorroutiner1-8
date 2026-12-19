@@ -1,4 +1,4 @@
-import ExcelJS from "exceljs";
+import type ExcelJS from "exceljs";
 import { formatUnitLabel, QUOTE_STATUS_LABELS, type QuoteStatus } from "@/lib/quotes";
 import type { QuotePdfData } from "@/lib/quote-pdf";
 
@@ -18,6 +18,7 @@ const MONEY = 'R$ #,##0.00;[Red]-R$ #,##0.00';
 
 /** Gera a planilha (.xlsx) colorida da cotação com abas de resumo e itens. */
 export async function buildQuoteWorkbook(data: QuotePdfData): Promise<ExcelJS.Workbook> {
+  const { default: ExcelJS } = await import("exceljs");
   const { quote, items, company, settings, productCodes } = data;
   const showOrigin = !!settings?.show_stock_origin;
   const primary = toArgb(settings?.primary_color);

@@ -64,7 +64,7 @@ import { toast } from "sonner";
 import CustomerImportDialog from "@/components/cliente/CustomerImportDialog";
 import * as XLSX from "xlsx";
 import { parseCNPJCard, isValidCNPJCardText } from "@/lib/cnpj-card-parser";
-import { pdfjsLib } from "@/lib/pdf-worker";
+import { loadPdfJs } from "@/lib/pdf-worker";
 
 interface ClientesTabProps {
   companyId: string;
@@ -177,6 +177,7 @@ export default function ClientesTab({ companyId }: ClientesTabProps) {
     setParsingPdf(true);
     try {
       const arrayBuffer = await file.arrayBuffer();
+      const pdfjsLib = await loadPdfJs();
       const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
       let fullText = "";
       for (let i = 1; i <= pdf.numPages; i++) {

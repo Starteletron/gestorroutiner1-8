@@ -1,6 +1,6 @@
 # Design system
 
-Generated: 2026-12-19T16:49:56.992907+00:00
+Generated: 2026-12-19T16:56:43.674702+00:00
 
 ## Tokens
 - --background: 214 32% 93% (src/index.css)
@@ -204,6 +204,7 @@ Generated: 2026-12-19T16:49:56.992907+00:00
 ## Project components
 - src/components/AccessLogger.tsx
 - src/components/ChangePasswordModal.tsx
+- src/components/ErrorBoundary.tsx
 - src/components/NavLink.tsx
 - src/components/RealtimeCacheSync.tsx
 - src/components/admin/AccessRequestsManager.tsx

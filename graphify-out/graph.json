@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-19T16:49:56.992907+00:00",
+  "generated_at": "2026-12-19T16:56:43.674702+00:00",
   "files": [
     {
       "path": "last_part.sql",
@@ -15,7 +15,7 @@
     },
     {
       "path": "index.html",
-      "bytes": 2503
+      "bytes": 7289
     },
     {
       "path": "vite.desktop.config.ts",
@@ -115,7 +115,7 @@
     },
     {
       "path": "src/main.tsx",
-      "bytes": 1796
+      "bytes": 1502
     },
     {
       "path": ".lovasiri/sync.json",
@@ -1038,6 +1038,10 @@
       "bytes": 226
     },
     {
+      "path": "src/components/ErrorBoundary.tsx",
+      "bytes": 2760
+    },
+    {
       "path": "src/components/ChangePasswordModal.tsx",
       "bytes": 4723
     },
@@ -1280,6 +1284,10 @@
     {
       "path": "src/lib/invoice-status.ts",
       "bytes": 772
+    },
+    {
+      "path": "src/lib/pwa-update.ts",
+      "bytes": 7648
     },
     {
       "path": "src/lib/payment-methods.ts",
@@ -2591,7 +2599,7 @@
     },
     {
       "path": "src/components/pwa/UpdateNotification.tsx",
-      "bytes": 4288
+      "bytes": 3867
     },
     {
       "path": "src/components/pwa/SplashScreen.tsx",
@@ -7936,6 +7944,14 @@
       "target": "./App.tsx"
     },
     {
+      "source": "src/main.tsx",
+      "target": "./components/ErrorBoundary"
+    },
+    {
+      "source": "src/main.tsx",
+      "target": "./lib/pwa-update"
+    },
+    {
       "source": "dist-desktop/assets/desktop-BU7di3Ww.js",
       "target": "./index-B-2FyiwR.js"
     },
@@ -8062,6 +8078,14 @@
     {
       "source": "src/components/AccessLogger.tsx",
       "target": "@/hooks/useAccessLogger"
+    },
+    {
+      "source": "src/components/ErrorBoundary.tsx",
+      "target": "react"
+    },
+    {
+      "source": "src/components/ErrorBoundary.tsx",
+      "target": "@/lib/pwa-update"
     },
     {
       "source": "src/components/ChangePasswordModal.tsx",
@@ -21586,6 +21610,10 @@
     {
       "source": "src/components/pwa/UpdateNotification.tsx",
       "target": "sonner"
+    },
+    {
+      "source": "src/components/pwa/UpdateNotification.tsx",
+      "target": "@/lib/pwa-update"
     },
     {
       "source": "src/components/pwa/SplashScreen.tsx",

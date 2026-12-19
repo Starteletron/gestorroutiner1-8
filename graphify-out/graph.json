@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-19T16:56:43.674702+00:00",
+  "generated_at": "2026-12-19T19:44:40.038929+00:00",
   "files": [
     {
       "path": "last_part.sql",
@@ -2883,7 +2883,7 @@
     },
     {
       "path": "src/components/lavajato/LavaJatoOrderOperations.tsx",
-      "bytes": 10060
+      "bytes": 12044
     },
     {
       "path": "src/components/lavajato/LavaJatoVehicleImage.tsx",

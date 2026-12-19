@@ -46,6 +46,7 @@ import { DirectoryInputWithActions } from "./DirectoryInputWithActions";
 import { AccessLogsReport } from "../config/AccessLogsReport";
 import { PlanoAcessosTab } from "./PlanoAcessosTab";
 import { parseCNPJCard, isValidCNPJCardText, CNPJCardData } from "@/lib/cnpj-card-parser";
+import { ResponsabilidadeTecnicaTab } from "./ResponsabilidadeTecnicaTab";
 
 
 const DEPARTMENTS = ["processual", "fiscal", "contabil", "dp", "financeiro"] as const;
@@ -1007,11 +1008,12 @@ export function EmpresaFormDialog({
       <form onSubmit={form.handleSubmit(onSubmit, onInvalid)} className="space-y-4">
 
             <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-              <TabsList className={`grid w-full bg-muted border border-border rounded-sm p-1 h-auto ${empresa?.id ? 'grid-cols-6' : 'grid-cols-5'}`}>
+              <TabsList className={`grid w-full bg-muted border border-border rounded-sm p-1 h-auto ${empresa?.id ? 'grid-cols-7' : 'grid-cols-5'}`}>
                 <TabsTrigger value="cadastro" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-none rounded-sm text-muted-foreground hover:text-foreground transition-colors">Cadastro</TabsTrigger>
                 <TabsTrigger value="endereco" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-none rounded-sm text-muted-foreground hover:text-foreground transition-colors">Endereço</TabsTrigger>
                 <TabsTrigger value="contato" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-none rounded-sm text-muted-foreground hover:text-foreground transition-colors">Contato</TabsTrigger>
                 {empresa?.id && <TabsTrigger value="responsaveis" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-none rounded-sm text-muted-foreground hover:text-foreground transition-colors">Responsáveis</TabsTrigger>}
+                {empresa?.id && <TabsTrigger value="responsabilidade-tecnica" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-none rounded-sm text-muted-foreground hover:text-foreground transition-colors">Resp. Técnica</TabsTrigger>}
                 <TabsTrigger value="modulos" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-none rounded-sm text-muted-foreground hover:text-foreground transition-colors">Módulos</TabsTrigger>
                 <TabsTrigger value="acessos-gov" className="flex items-center gap-1 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-none rounded-sm text-muted-foreground hover:text-foreground transition-colors">
                   <KeyRound className="h-3 w-3" />
@@ -1998,6 +2000,12 @@ export function EmpresaFormDialog({
 
 
 
+
+              {empresa?.id && (
+                <TabsContent value="responsabilidade-tecnica" className="space-y-4 mt-4">
+                  <ResponsabilidadeTecnicaTab companyId={empresa.id} />
+                </TabsContent>
+              )}
 
               <TabsContent value="modulos" className="space-y-4 mt-4">
                 <div className="space-y-1">

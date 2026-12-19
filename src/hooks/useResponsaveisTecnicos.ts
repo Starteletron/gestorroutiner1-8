@@ -1,0 +1,191 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { useTenant } from "@/contexts/TenantContext";
+import type {
+  CompanyResponsavelLink,
+  ResponsavelTecnico,
+  ResponsavelTecnicoInput,
+} from "@/lib/responsaveis-tecnicos";
+
+const db = supabase as any;
+
+export const RESPONSAVEIS_KEY = "responsaveis-tecnicos";
+export const COMPANY_RESPONSAVEIS_KEY = "company-responsaveis-tecnicos";
+
+export interface ResponsavelComVinculos extends ResponsavelTecnico {
+  empresas_vinculadas: number;
+}
+
+/** Lista os responsáveis técnicos do escritório (tenant) com a contagem de empresas vinculadas. */
+export function useResponsaveisTecnicos() {
+  const { tenant } = useTenant();
+  const tenantId = tenant?.id;
+
+  return useQuery({
+    queryKey: [RESPONSAVEIS_KEY, tenantId],
+    enabled: !!tenantId,
+    queryFn: async (): Promise<ResponsavelComVinculos[]> => {
+      const { data, error } = await db
+        .from("responsaveis_tecnicos")
+        .select("*")
+        .eq("tenant_id", tenantId)
+        .order("nome", { ascending: true });
+      if (error) throw error;
+
+      const { data: links, error: linksError } = await db
+        .from("company_responsaveis_tecnicos")
+        .select("responsavel_id, company_id");
+      if (linksError) throw linksError;
+
+      const counts = new Map<string, number>();
+      (links || []).forEach((l: any) => {
+        counts.set(l.responsavel_id, (counts.get(l.responsavel_id) || 0) + 1);
+      });
+
+      return (data || []).map((r: any) => ({
+        ...r,
+        empresas_vinculadas: counts.get(r.id) || 0,
+      }));
+    },
+  });
+}
+
+/** Vínculos de responsáveis técnicos de uma empresa, com os dados completos do contador. */
+export function useCompanyResponsaveisTecnicos(companyId: string | null | undefined) {
+  return useQuery({
+    queryKey: [COMPANY_RESPONSAVEIS_KEY, companyId],
+    enabled: !!companyId,
+    queryFn: async (): Promise<CompanyResponsavelLink[]> => {
+      const { data, error } = await db
+        .from("company_responsaveis_tecnicos")
+        .select("id, company_id, responsavel_id, principal, funcao, created_at, responsavel:responsaveis_tecnicos(*)")
+        .eq("company_id", companyId)
+        .order("principal", { ascending: false });
+      if (error) throw error;
+      return (data || []) as CompanyResponsavelLink[];
+    },
+  });
+}
+
+export function useSaveResponsavelTecnico() {
+  const { tenant } = useTenant();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, input }: { id?: string; input: ResponsavelTecnicoInput }) => {
+      if (id) {
+        const { data, error } = await db
+          .from("responsaveis_tecnicos")
+          .update(input)
+          .eq("id", id)
+          .select("*")
+          .single();
+        if (error) throw error;
+        return data as ResponsavelTecnico;
+      }
+      if (!tenant?.id) throw new Error("Escritório não identificado.");
+      const { data, error } = await db
+        .from("responsaveis_tecnicos")
+        .insert({ ...input, tenant_id: tenant.id })
+        .select("*")
+        .single();
+      if (error) throw error;
+      return data as ResponsavelTecnico;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: [RESPONSAVEIS_KEY] });
+      qc.invalidateQueries({ queryKey: [COMPANY_RESPONSAVEIS_KEY] });
+    },
+  });
+}
+
+export function useToggleResponsavelAtivo() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, ativo }: { id: string; ativo: boolean }) => {
+      const { error } = await db.from("responsaveis_tecnicos").update({ ativo }).eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: [RESPONSAVEIS_KEY] });
+      qc.invalidateQueries({ queryKey: [COMPANY_RESPONSAVEIS_KEY] });
+    },
+  });
+}
+
+export function useDeleteResponsavelTecnico() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await db.from("responsaveis_tecnicos").delete().eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: [RESPONSAVEIS_KEY] });
+      qc.invalidateQueries({ queryKey: [COMPANY_RESPONSAVEIS_KEY] });
+    },
+  });
+}
+
+/** Substitui os vínculos de uma empresa pelos informados (mantém principal/função). */
+export function useSaveCompanyResponsaveis() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      companyId,
+      vinculos,
+    }: {
+      companyId: string;
+      vinculos: { responsavel_id: string; principal: boolean; funcao: string | null }[];
+    }) => {
+      const { data: existing, error: exErr } = await db
+        .from("company_responsaveis_tecnicos")
+        .select("id, responsavel_id")
+        .eq("company_id", companyId);
+      if (exErr) throw exErr;
+
+      const existingMap = new Map<string, string>();
+      (existing || []).forEach((e: any) => existingMap.set(e.responsavel_id, e.id));
+
+      const desiredIds = new Set(vinculos.map((v) => v.responsavel_id));
+
+      // Remove vínculos que não estão mais selecionados
+      const toRemove = (existing || []).filter((e: any) => !desiredIds.has(e.responsavel_id));
+      for (const r of toRemove) {
+        const { error } = await db.from("company_responsaveis_tecnicos").delete().eq("id", r.id);
+        if (error) throw error;
+      }
+
+      // Primeiro zera "principal" dos existentes para evitar conflito no índice único
+      if (vinculos.some((v) => v.principal)) {
+        const { error } = await db
+          .from("company_responsaveis_tecnicos")
+          .update({ principal: false })
+          .eq("company_id", companyId);
+        if (error) throw error;
+      }
+
+      for (const v of vinculos) {
+        const existingId = existingMap.get(v.responsavel_id);
+        if (existingId) {
+          const { error } = await db
+            .from("company_responsaveis_tecnicos")
+            .update({ principal: v.principal, funcao: v.funcao })
+            .eq("id", existingId);
+          if (error) throw error;
+        } else {
+          const { error } = await db.from("company_responsaveis_tecnicos").insert({
+            company_id: companyId,
+            responsavel_id: v.responsavel_id,
+            principal: v.principal,
+            funcao: v.funcao,
+          });
+          if (error) throw error;
+        }
+      }
+    },
+    onSuccess: (_d, vars) => {
+      qc.invalidateQueries({ queryKey: [COMPANY_RESPONSAVEIS_KEY, vars.companyId] });
+      qc.invalidateQueries({ queryKey: [RESPONSAVEIS_KEY] });
+    },
+  });
+}

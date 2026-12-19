@@ -23,8 +23,9 @@ import { EnvioConfigForm } from "@/components/app/empresas/config/EnvioConfigFor
 import { FiscalRemindersConfig } from "@/components/app/empresas/config/FiscalRemindersConfig";
 import WhatsAppConnectionCard from "@/components/whatsapp/WhatsAppConnectionCard";
 
-import { Eye, EyeOff, MessageCircle } from "lucide-react";
+import { Eye, EyeOff, MessageCircle, UserRound } from "lucide-react";
 import { ReorderableTabsList } from "@/components/ui/reorderable-tabs-list";
+import { ResponsaveisTecnicosManager } from "@/components/app/config/ResponsaveisTecnicosManager";
 
 const IntegrationKeysSection = ({ tenantId, settings, onSaved }: { tenantId?: string; settings: any[]; onSaved: () => void }) => {
   const [openaiKey, setOpenaiKey] = useState("");
@@ -408,6 +409,10 @@ const Configuracoes = () => {
             <Bot className="h-4 w-4" />
             <span className="hidden sm:inline">Central SEFAZ</span>
           </TabsTrigger>
+          <TabsTrigger value="responsaveis-tecnicos" className="gap-2">
+            <UserRound className="h-4 w-4" />
+            <span className="hidden sm:inline">Responsáveis Técnicos</span>
+          </TabsTrigger>
           <TabsTrigger value="rotinas" className="gap-2">
             <ListChecks className="h-4 w-4" />
             <span className="hidden sm:inline">Rotinas</span>
@@ -425,6 +430,10 @@ const Configuracoes = () => {
             <AppReleaseManager />
           </TabsContent>
         )}
+
+        <TabsContent value="responsaveis-tecnicos">
+          <ResponsaveisTecnicosManager />
+        </TabsContent>
 
         <TabsContent value="rotinas">
           <RoutineTemplatesManager />

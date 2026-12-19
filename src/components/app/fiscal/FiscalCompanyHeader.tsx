@@ -36,6 +36,7 @@ import { toast } from "sonner";
 import { format, differenceInDays, parseISO } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { FiscalMovementNotice } from "./FiscalMovementNotice";
+import { FiscalResponsaveisTecnicosPanel } from "./FiscalResponsaveisTecnicosPanel";
 
 interface GovAccess {
   prefeitura_login?: string;
@@ -975,6 +976,11 @@ export function FiscalCompanyHeader({ company, competenceAnoMes, onOpenNotes }: 
             onOpen={onOpenNotes}
             className="w-full lg:ml-auto lg:w-[400px] lg:shrink-0"
           />
+        </div>
+
+        {/* Responsáveis Técnicos da Empresa */}
+        <div className="mt-4 border-t border-primary/20 pt-4">
+          <FiscalResponsaveisTecnicosPanel companyId={company.id} />
         </div>
       </CardContent>
     </Card>

@@ -23,6 +23,8 @@ interface AuthContextType {
   profile: Profile | null;
   roles: string[];
   loading: boolean;
+  /** Restauração da sessão; não inclui o carregamento do perfil e das permissões. */
+  sessionLoading: boolean;
   signIn: (email: string, password: string) => Promise<{ error: Error | null }>;
   signUp: (email: string, password: string, fullName: string) => Promise<{ error: Error | null }>;
   signOut: () => Promise<void>;
@@ -40,6 +42,7 @@ const defaultAuthValue: AuthContextType = {
   profile: null,
   roles: [],
   loading: true,
+  sessionLoading: true,
   signIn: async () => ({ error: new Error("AuthProvider not ready") }),
   signUp: async () => ({ error: new Error("AuthProvider not ready") }),
   signOut: async () => {},
@@ -91,6 +94,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [roles, setRoles] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
+  const [sessionLoading, setSessionLoading] = useState(true);
   const currentUserIdRef = useRef<string | null>(null);
   const initializedRef = useRef(false);
   const profileRef = useRef<Profile | null>(null);
@@ -181,6 +185,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     const finishAuthBoot = () => {
       initializedRef.current = true;
       if (mounted) {
+        setSessionLoading(false);
         setLoading(false);
       }
     };
@@ -224,6 +229,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         const { data: { session: initialSession } } = await supabase.auth.getSession();
 
         if (!mounted) return;
+
+        // A sessão já responde se a rota pode mostrar seu shell; perfil e permissões seguem em paralelo.
+        setSessionLoading(false);
 
         if (initialSession?.user) {
           currentUserIdRef.current = initialSession.user.id;
@@ -340,6 +348,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         profile,
         roles,
         loading,
+        sessionLoading,
         signIn,
         signUp,
         signOut,

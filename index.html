@@ -79,6 +79,18 @@
       }
     </style>
 
+    <!-- A capa do Lava-Jato é o LCP; baixe-a em paralelo ao JavaScript somente nessas rotas. -->
+    <script>
+      if (window.location.pathname.indexOf("/lj/") === 0) {
+        var lavaHeaderPreload = document.createElement("link");
+        lavaHeaderPreload.rel = "preload";
+        lavaHeaderPreload.as = "image";
+        lavaHeaderPreload.href = "/__l5e/assets-v1/193901ae-b3b2-462c-8854-072003ccc4b6/lavajato-header.webp";
+        lavaHeaderPreload.fetchPriority = "high";
+        document.head.appendChild(lavaHeaderPreload);
+      }
+    </script>
+
     <!-- Recuperação automática de tela branca / cache antigo do PWA -->
     <script>
       (function () {

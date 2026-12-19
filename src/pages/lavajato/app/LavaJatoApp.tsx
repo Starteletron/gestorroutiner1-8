@@ -197,7 +197,7 @@ export default function LavaJatoApp() {
   const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
   const location = useLocation();
-  const { user, loading: authLoading } = useAuth() as any;
+  const { user, sessionLoading } = useAuth() as any;
   const { data: app, isLoading, isError } = useLavaJatoAppBySlug(slug);
   const [theme, setTheme] = useState<"light" | "dark">(() => {
     if (typeof window === "undefined") return "light";
@@ -252,7 +252,7 @@ export default function LavaJatoApp() {
     };
   }, [app, slug]);
 
-  if (isLoading || authLoading) {
+  if (isLoading || sessionLoading) {
     return <Center><Loader2 className="h-8 w-8 animate-spin text-sky-400" /></Center>;
   }
 

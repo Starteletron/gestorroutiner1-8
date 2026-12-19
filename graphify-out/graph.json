@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-19T20:54:48.874036+00:00",
+  "generated_at": "2026-12-19T21:06:01.989640+00:00",
   "files": [
     {
       "path": "last_part.sql",
@@ -2331,7 +2331,7 @@
     },
     {
       "path": "src/components/cliente/TomadoresList.tsx",
-      "bytes": 31186
+      "bytes": 31216
     },
     {
       "path": "src/components/cliente/InvestmentControlTab.tsx",
@@ -3163,7 +3163,7 @@
     },
     {
       "path": "src/components/admin/financeiro/ClientesGestaoTab.tsx",
-      "bytes": 72804
+      "bytes": 72840
     },
     {
       "path": "src/components/admin/financeiro/FinanceiroContabilDashboard.tsx",
@@ -3491,7 +3491,7 @@
     },
     {
       "path": "src/components/app/financeiro/ClientesTab.tsx",
-      "bytes": 50426
+      "bytes": 50487
     },
     {
       "path": "src/components/app/financeiro/DestinatariosTab.tsx",

@@ -1,6 +1,6 @@
 # Design system
 
-Generated: 2026-12-19T21:45:03.450630+00:00
+Generated: 2026-12-19T21:55:51.141692+00:00
 
 ## Tokens
 - --background: 214 32% 93% (src/index.css)
@@ -230,6 +230,9 @@ Generated: 2026-12-19T21:45:03.450630+00:00
 - src/components/app/TeamManagementDashboard.tsx
 - src/components/app/agenda/EventFormDialog.tsx
 - src/components/app/central/CompanyPicker.tsx
+- src/components/app/central/SefazApiDocumentsTab.tsx
+- src/components/app/central/SefazApiHistoryTab.tsx
+- src/components/app/central/SefazApiStatusBar.tsx
 - src/components/app/central/SefazManualQueryDialog.tsx
 - src/components/app/config/AccessLogsReport.tsx
 - src/components/app/config/ApiDocsSection.tsx
@@ -240,6 +243,7 @@ Generated: 2026-12-19T21:45:03.450630+00:00
 - src/components/app/config/FiscalSettings.tsx
 - src/components/app/config/OverviewChartCard.tsx
 - src/components/app/config/OverviewKPICard.tsx
+- src/components/app/config/SefazApiSettingsCard.tsx
 - src/components/app/config/SubtasksManagerDialog.tsx
 - src/components/app/config/UserAccessCard.tsx
 - src/components/app/contabil/CentrosCustoTab.tsx

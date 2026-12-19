@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-19T21:45:03.450630+00:00",
+  "generated_at": "2026-12-19T21:55:51.141692+00:00",
   "files": [
     {
       "path": "last_part.sql",
@@ -1098,6 +1098,10 @@
       "bytes": 825
     },
     {
+      "path": "src/hooks/useSefazApi.ts",
+      "bytes": 4437
+    },
+    {
       "path": "src/hooks/useFiscalToFinanceiro.ts",
       "bytes": 8871
     },
@@ -1427,7 +1431,7 @@
     },
     {
       "path": "src/lib/central-rules.ts",
-      "bytes": 10149
+      "bytes": 11500
     },
     {
       "path": "src/lib/fiscal-defaults.ts",
@@ -1531,7 +1535,7 @@
     },
     {
       "path": "src/lib/sefaz-robot.ts",
-      "bytes": 2097
+      "bytes": 3246
     },
     {
       "path": "src/lib/quote-pdf.ts",
@@ -1823,7 +1827,7 @@
     },
     {
       "path": "src/pages/app/Configuracoes.tsx",
-      "bytes": 24249
+      "bytes": 24625
     },
     {
       "path": "src/pages/app/ConsultaTributariaNCM.tsx",
@@ -1907,7 +1911,7 @@
     },
     {
       "path": "src/pages/app/CentralSefaz.tsx",
-      "bytes": 30949
+      "bytes": 32028
     },
     {
       "path": "src/pages/app/TutorialEditor.tsx",
@@ -2124,6 +2128,22 @@
     {
       "path": "src/lib/rescisao/termination-pdf.ts",
       "bytes": 5619
+    },
+    {
+      "path": "src/lib/sefaz-api/client.ts",
+      "bytes": 6221
+    },
+    {
+      "path": "src/lib/sefaz-api/services.ts",
+      "bytes": 4273
+    },
+    {
+      "path": "src/lib/sefaz-api/types.ts",
+      "bytes": 2263
+    },
+    {
+      "path": "src/lib/sefaz-api/auth.ts",
+      "bytes": 3435
     },
     {
       "path": "src/lib/fiscal/icmsBaseReduction.ts",
@@ -3175,11 +3195,23 @@
     },
     {
       "path": "src/components/app/central/SefazManualQueryDialog.tsx",
-      "bytes": 7166
+      "bytes": 11484
+    },
+    {
+      "path": "src/components/app/central/SefazApiStatusBar.tsx",
+      "bytes": 3410
+    },
+    {
+      "path": "src/components/app/central/SefazApiDocumentsTab.tsx",
+      "bytes": 7387
     },
     {
       "path": "src/components/app/central/CompanyPicker.tsx",
       "bytes": 2745
+    },
+    {
+      "path": "src/components/app/central/SefazApiHistoryTab.tsx",
+      "bytes": 7939
     },
     {
       "path": "src/components/app/mensagens/TemplatesTab.tsx",
@@ -3236,6 +3268,10 @@
     {
       "path": "src/components/app/config/SubtasksManagerDialog.tsx",
       "bytes": 9595
+    },
+    {
+      "path": "src/components/app/config/SefazApiSettingsCard.tsx",
+      "bytes": 7728
     },
     {
       "path": "src/components/app/config/OverviewChartCard.tsx",
@@ -8308,6 +8344,30 @@
       "target": "zustand"
     },
     {
+      "source": "src/hooks/useSefazApi.ts",
+      "target": "react"
+    },
+    {
+      "source": "src/hooks/useSefazApi.ts",
+      "target": "@tanstack/react-query"
+    },
+    {
+      "source": "src/hooks/useSefazApi.ts",
+      "target": "@/contexts/TenantContext"
+    },
+    {
+      "source": "src/hooks/useSefazApi.ts",
+      "target": "@/lib/sefaz-api/auth"
+    },
+    {
+      "source": "src/hooks/useSefazApi.ts",
+      "target": "@/lib/sefaz-api/services"
+    },
+    {
+      "source": "src/hooks/useSefazApi.ts",
+      "target": "@/lib/central-rules"
+    },
+    {
       "source": "src/hooks/useFiscalToFinanceiro.ts",
       "target": "@tanstack/react-query"
     },
@@ -9217,11 +9277,19 @@
     },
     {
       "source": "src/lib/sefaz-robot.ts",
-      "target": "@/integrations/supabase/client"
+      "target": "@/lib/central-rules"
     },
     {
       "source": "src/lib/sefaz-robot.ts",
-      "target": "@/lib/central-rules"
+      "target": "@/lib/sefaz-api/client"
+    },
+    {
+      "source": "src/lib/sefaz-robot.ts",
+      "target": "@/lib/sefaz-api/services"
+    },
+    {
+      "source": "src/lib/sefaz-robot.ts",
+      "target": "@/lib/sefaz-api/types"
     },
     {
       "source": "src/lib/quote-pdf.ts",
@@ -11889,6 +11957,10 @@
     },
     {
       "source": "src/pages/app/Configuracoes.tsx",
+      "target": "@/components/app/config/SefazApiSettingsCard"
+    },
+    {
+      "source": "src/pages/app/Configuracoes.tsx",
       "target": "@/components/admin/RoutineTemplatesManager"
     },
     {
@@ -13382,6 +13454,18 @@
     {
       "source": "src/pages/app/CentralSefaz.tsx",
       "target": "@/components/app/central/SefazManualQueryDialog"
+    },
+    {
+      "source": "src/pages/app/CentralSefaz.tsx",
+      "target": "@/components/app/central/SefazApiStatusBar"
+    },
+    {
+      "source": "src/pages/app/CentralSefaz.tsx",
+      "target": "@/components/app/central/SefazApiHistoryTab"
+    },
+    {
+      "source": "src/pages/app/CentralSefaz.tsx",
+      "target": "@/components/app/central/SefazApiDocumentsTab"
     },
     {
       "source": "src/pages/app/CentralSefaz.tsx",
@@ -16714,6 +16798,26 @@
     {
       "source": "src/lib/rescisao/termination-pdf.ts",
       "target": "date-fns/locale"
+    },
+    {
+      "source": "src/lib/sefaz-api/client.ts",
+      "target": "./auth"
+    },
+    {
+      "source": "src/lib/sefaz-api/services.ts",
+      "target": "./client"
+    },
+    {
+      "source": "src/lib/sefaz-api/services.ts",
+      "target": "./types"
+    },
+    {
+      "source": "src/lib/sefaz-api/types.ts",
+      "target": "@/lib/central-rules"
+    },
+    {
+      "source": "src/lib/sefaz-api/auth.ts",
+      "target": "@/integrations/supabase/client"
     },
     {
       "source": "src/lib/fiscal/index.ts",
@@ -25377,6 +25481,14 @@
     },
     {
       "source": "src/components/app/central/SefazManualQueryDialog.tsx",
+      "target": "sonner"
+    },
+    {
+      "source": "src/components/app/central/SefazManualQueryDialog.tsx",
+      "target": "@/components/ui/badge"
+    },
+    {
+      "source": "src/components/app/central/SefazManualQueryDialog.tsx",
       "target": "@/components/ui/button"
     },
     {
@@ -25416,6 +25528,78 @@
       "target": "@/lib/sefaz-robot"
     },
     {
+      "source": "src/components/app/central/SefazManualQueryDialog.tsx",
+      "target": "@/lib/sefaz-api/types"
+    },
+    {
+      "source": "src/components/app/central/SefazApiStatusBar.tsx",
+      "target": "lucide-react"
+    },
+    {
+      "source": "src/components/app/central/SefazApiStatusBar.tsx",
+      "target": "@/components/ui/badge"
+    },
+    {
+      "source": "src/components/app/central/SefazApiStatusBar.tsx",
+      "target": "@/components/ui/card"
+    },
+    {
+      "source": "src/components/app/central/SefazApiStatusBar.tsx",
+      "target": "@/hooks/useSefazApi"
+    },
+    {
+      "source": "src/components/app/central/SefazApiStatusBar.tsx",
+      "target": "@/lib/central-rules"
+    },
+    {
+      "source": "src/components/app/central/SefazApiStatusBar.tsx",
+      "target": "@/lib/sefaz-api/client"
+    },
+    {
+      "source": "src/components/app/central/SefazApiDocumentsTab.tsx",
+      "target": "react"
+    },
+    {
+      "source": "src/components/app/central/SefazApiDocumentsTab.tsx",
+      "target": "lucide-react"
+    },
+    {
+      "source": "src/components/app/central/SefazApiDocumentsTab.tsx",
+      "target": "sonner"
+    },
+    {
+      "source": "src/components/app/central/SefazApiDocumentsTab.tsx",
+      "target": "@/components/ui/button"
+    },
+    {
+      "source": "src/components/app/central/SefazApiDocumentsTab.tsx",
+      "target": "@/components/ui/card"
+    },
+    {
+      "source": "src/components/app/central/SefazApiDocumentsTab.tsx",
+      "target": "@/components/ui/table"
+    },
+    {
+      "source": "src/components/app/central/SefazApiDocumentsTab.tsx",
+      "target": "@/hooks/useSefazApi"
+    },
+    {
+      "source": "src/components/app/central/SefazApiDocumentsTab.tsx",
+      "target": "@/lib/central-rules"
+    },
+    {
+      "source": "src/components/app/central/SefazApiDocumentsTab.tsx",
+      "target": "@/lib/sefaz-api/client"
+    },
+    {
+      "source": "src/components/app/central/SefazApiDocumentsTab.tsx",
+      "target": "@/lib/sefaz-api/services"
+    },
+    {
+      "source": "src/components/app/central/SefazApiDocumentsTab.tsx",
+      "target": "@/lib/sefaz-api/types"
+    },
+    {
       "source": "src/components/app/central/CompanyPicker.tsx",
       "target": "react"
     },
@@ -25446,6 +25630,66 @@
     {
       "source": "src/components/app/central/CompanyPicker.tsx",
       "target": "@/hooks/useOfficeCompanies"
+    },
+    {
+      "source": "src/components/app/central/SefazApiHistoryTab.tsx",
+      "target": "react"
+    },
+    {
+      "source": "src/components/app/central/SefazApiHistoryTab.tsx",
+      "target": "@tanstack/react-query"
+    },
+    {
+      "source": "src/components/app/central/SefazApiHistoryTab.tsx",
+      "target": "lucide-react"
+    },
+    {
+      "source": "src/components/app/central/SefazApiHistoryTab.tsx",
+      "target": "sonner"
+    },
+    {
+      "source": "src/components/app/central/SefazApiHistoryTab.tsx",
+      "target": "@/components/ui/badge"
+    },
+    {
+      "source": "src/components/app/central/SefazApiHistoryTab.tsx",
+      "target": "@/components/ui/button"
+    },
+    {
+      "source": "src/components/app/central/SefazApiHistoryTab.tsx",
+      "target": "@/components/ui/card"
+    },
+    {
+      "source": "src/components/app/central/SefazApiHistoryTab.tsx",
+      "target": "@/components/ui/sheet"
+    },
+    {
+      "source": "src/components/app/central/SefazApiHistoryTab.tsx",
+      "target": "@/components/ui/table"
+    },
+    {
+      "source": "src/components/app/central/SefazApiHistoryTab.tsx",
+      "target": "@/hooks/useSefazApi"
+    },
+    {
+      "source": "src/components/app/central/SefazApiHistoryTab.tsx",
+      "target": "@/lib/central-rules"
+    },
+    {
+      "source": "src/components/app/central/SefazApiHistoryTab.tsx",
+      "target": "@/lib/sefaz-api/client"
+    },
+    {
+      "source": "src/components/app/central/SefazApiHistoryTab.tsx",
+      "target": "@/lib/sefaz-api/services"
+    },
+    {
+      "source": "src/components/app/central/SefazApiHistoryTab.tsx",
+      "target": "@/lib/sefaz-api/types"
+    },
+    {
+      "source": "src/components/app/central/SefazApiHistoryTab.tsx",
+      "target": "@/lib/sefaz-robot"
     },
     {
       "source": "src/components/app/mensagens/TemplatesTab.tsx",
@@ -26074,6 +26318,62 @@
     {
       "source": "src/components/app/config/SubtasksManagerDialog.tsx",
       "target": "sonner"
+    },
+    {
+      "source": "src/components/app/config/SefazApiSettingsCard.tsx",
+      "target": "react"
+    },
+    {
+      "source": "src/components/app/config/SefazApiSettingsCard.tsx",
+      "target": "@tanstack/react-query"
+    },
+    {
+      "source": "src/components/app/config/SefazApiSettingsCard.tsx",
+      "target": "lucide-react"
+    },
+    {
+      "source": "src/components/app/config/SefazApiSettingsCard.tsx",
+      "target": "sonner"
+    },
+    {
+      "source": "src/components/app/config/SefazApiSettingsCard.tsx",
+      "target": "@/components/ui/badge"
+    },
+    {
+      "source": "src/components/app/config/SefazApiSettingsCard.tsx",
+      "target": "@/components/ui/button"
+    },
+    {
+      "source": "src/components/app/config/SefazApiSettingsCard.tsx",
+      "target": "@/components/ui/card"
+    },
+    {
+      "source": "src/components/app/config/SefazApiSettingsCard.tsx",
+      "target": "@/components/ui/input"
+    },
+    {
+      "source": "src/components/app/config/SefazApiSettingsCard.tsx",
+      "target": "@/components/ui/label"
+    },
+    {
+      "source": "src/components/app/config/SefazApiSettingsCard.tsx",
+      "target": "@/contexts/TenantContext"
+    },
+    {
+      "source": "src/components/app/config/SefazApiSettingsCard.tsx",
+      "target": "@/hooks/useSefazApi"
+    },
+    {
+      "source": "src/components/app/config/SefazApiSettingsCard.tsx",
+      "target": "@/lib/sefaz-api/auth"
+    },
+    {
+      "source": "src/components/app/config/SefazApiSettingsCard.tsx",
+      "target": "@/lib/sefaz-api/client"
+    },
+    {
+      "source": "src/components/app/config/SefazApiSettingsCard.tsx",
+      "target": "@/lib/central-rules"
     },
     {
       "source": "src/components/app/config/OverviewChartCard.tsx",

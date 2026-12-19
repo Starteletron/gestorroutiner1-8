@@ -64,6 +64,10 @@ import {
   GitBranch,
   FileSignature,
   Book,
+  ChevronDown,
+  Activity,
+  MessageSquareText,
+  Send,
 } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import startcLogo from "@/assets/startc-logo.png";
@@ -114,6 +118,18 @@ const CLIENT_MENU_GROUPS: Array<{ label: string; match: (path: string) => boolea
   },
 ];
 
+const CLIENTES_PATH = "/cliente/clientes";
+
+const isClientesPath = (p: string) =>
+  p === CLIENTES_PATH || p.startsWith(`${CLIENTES_PATH}/`) || p.startsWith("/cliente/pdv/clientes");
+
+const CLIENTES_SUBMENU: Array<{ title: string; path: string; icon: typeof Home }> = [
+  { title: "Gestão de Clientes", path: "/cliente/clientes", icon: Users },
+  { title: "Ciclo de Vida & Retenção", path: "/cliente/clientes/ciclo-de-vida", icon: Activity },
+  { title: "Templates WhatsApp", path: "/cliente/clientes/templates-whatsapp", icon: MessageSquareText },
+  { title: "Disparo em Massa", path: "/cliente/clientes/disparo-em-massa", icon: Send },
+];
+
 const groupClientMenu = (items: ClientMenuItem[]) => {
   const groups: Array<{ label: string; items: ClientMenuItem[] }> = [];
   const used = new Set<string>();
@@ -143,7 +159,11 @@ const ClientLayout = () => {
   const [chatOpen, setChatOpen] = useState(false);
   const [financeiroDialogOpen, setFinanceiroDialogOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(true);
+  const [clientesOpen, setClientesOpen] = useState<boolean>(() => isClientesPath(location.pathname));
   const [appDialOpen, setAppDialOpen] = useState(false);
+  useEffect(() => {
+    if (isClientesPath(location.pathname)) setClientesOpen(true);
+  }, [location.pathname]);
   const { data: lavaJatoSettings } = useLavaJatoSettings(selectedCompany?.id);
   const lavaJatoAppUrl = useMemo(() => {
     if (!lavaJatoSettings?.slug || typeof window === "undefined") return "";
@@ -648,6 +668,81 @@ const ClientLayout = () => {
                     const pendingCount = pathPendingMap[item.path] || 0;
                     const showBadge = pendingCount > 0;
                     const active = isActive(item.path);
+
+                    // Clientes: item com submenu (Gestão, Ciclo de Vida, Templates WhatsApp, Disparo em Massa)
+                    if (item.path === CLIENTES_PATH) {
+                      const clientesActive = isClientesPath(location.pathname);
+                      const subActive = (p: string) =>
+                        p === CLIENTES_PATH
+                          ? location.pathname === CLIENTES_PATH || location.pathname === "/cliente/pdv/clientes"
+                          : location.pathname === p;
+                      if (sidebarCollapsed) {
+                        return (
+                          <Tooltip key={item.path}>
+                            <TooltipTrigger asChild>
+                              <Link
+                                to={CLIENTES_PATH}
+                                className={cn(
+                                  "flex items-center justify-center px-2 py-3 mx-1 rounded-xl text-sm transition-all relative group",
+                                  clientesActive
+                                    ? "bg-sidebar-accent text-sidebar-primary font-medium shadow-sm"
+                                    : "text-sidebar-foreground/70 hover:bg-sidebar-accent/60 hover:text-sidebar-foreground",
+                                )}
+                              >
+                                <item.icon className={cn("h-[18px] w-[18px] transition-transform group-hover:scale-105", clientesActive && "text-sidebar-primary")} />
+                              </Link>
+                            </TooltipTrigger>
+                            <TooltipContent side="right"><p>{item.title}</p></TooltipContent>
+                          </Tooltip>
+                        );
+                      }
+                      return (
+                        <div key={item.path} className="space-y-1">
+                          <button
+                            type="button"
+                            onClick={() => setClientesOpen((v) => !v)}
+                            className={cn(
+                              "w-full flex items-center gap-3 text-sm transition-all relative group px-3 py-2.5 mx-1 rounded-xl",
+                              clientesActive
+                                ? "bg-sidebar-accent text-sidebar-primary font-medium shadow-sm"
+                                : "text-sidebar-foreground/70 hover:bg-sidebar-accent/60 hover:text-sidebar-foreground",
+                            )}
+                            style={{ width: "calc(100% - 0.5rem)" }}
+                            aria-expanded={clientesOpen}
+                          >
+                            {clientesActive && (
+                              <span className="absolute left-0 top-1/2 -translate-y-1/2 h-5 w-1 rounded-r-full bg-sidebar-primary" />
+                            )}
+                            <item.icon className={cn("h-[18px] w-[18px] shrink-0 transition-transform group-hover:scale-105", clientesActive && "text-sidebar-primary")} />
+                            <span className="truncate flex-1 text-left">{item.title}</span>
+                            <ChevronDown className={cn("h-4 w-4 shrink-0 transition-transform", clientesOpen && "rotate-180")} />
+                          </button>
+                          {clientesOpen && (
+                            <div className="ml-4 pl-3 border-l border-sidebar-border/70 space-y-0.5">
+                              {CLIENTES_SUBMENU.map((sub) => {
+                                const subIsActive = subActive(sub.path);
+                                return (
+                                  <Link
+                                    key={sub.path}
+                                    to={sub.path}
+                                    className={cn(
+                                      "flex items-center gap-2.5 text-[13px] transition-all relative px-2.5 py-2 rounded-lg",
+                                      subIsActive
+                                        ? "bg-sidebar-accent text-sidebar-primary font-medium"
+                                        : "text-sidebar-foreground/60 hover:bg-sidebar-accent/50 hover:text-sidebar-foreground",
+                                    )}
+                                  >
+                                    <sub.icon className={cn("h-4 w-4 shrink-0", subIsActive && "text-sidebar-primary")} />
+                                    <span className="truncate">{sub.title}</span>
+                                  </Link>
+                                );
+                              })}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    }
+
                     const link = (
                       <Link
                         key={item.path}
@@ -788,7 +883,11 @@ const ClientLayout = () => {
         <header className={cn("sticky top-0 z-40 border-b border-border/60 bg-background/95 backdrop-blur-xl", (location.pathname === "/cliente/despesas" || location.pathname === "/cliente" || location.pathname === "/cliente/perfil" || location.pathname === "/cliente/impostos" || location.pathname === "/cliente/armazem" || isNotasFiscais) && "hidden")}>
           <div className="flex h-16 items-center justify-between px-4">
             <Button variant="ghost" size="icon" aria-label="Voltar ao início" onClick={() => navigate("/cliente")}><ChevronLeft className="h-6 w-6" /></Button>
-            <h1 className="text-base font-semibold">{menuItems.find(item => item.path === location.pathname)?.title || "Área do cliente"}</h1>
+            <h1 className="text-base font-semibold truncate">
+              {CLIENTES_SUBMENU.find((s) => s.path === location.pathname)?.title
+                || menuItems.find(item => item.path === location.pathname)?.title
+                || "Área do cliente"}
+            </h1>
             <Button variant="ghost" size="icon" aria-label="Menu da área do cliente" onClick={() => setMobileMenuOpen(true)}><Menu className="h-5 w-5" /></Button>
           </div>
         </header>
@@ -834,6 +933,60 @@ const ClientLayout = () => {
                       const pendingCount = pathPendingMap[item.path] || 0;
                       const showBadge = pendingCount > 0;
                       const active = isActive(item.path);
+
+                      if (item.path === CLIENTES_PATH) {
+                        const clientesActive = isClientesPath(location.pathname);
+                        const subActive = (p: string) =>
+                          p === CLIENTES_PATH
+                            ? location.pathname === CLIENTES_PATH || location.pathname === "/cliente/pdv/clientes"
+                            : location.pathname === p;
+                        return (
+                          <div key={item.path} className="space-y-1">
+                            <button
+                              type="button"
+                              onClick={() => setClientesOpen((v) => !v)}
+                              aria-expanded={clientesOpen}
+                              className={cn(
+                                "w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition-all relative",
+                                clientesActive
+                                  ? "bg-sidebar-accent text-sidebar-primary font-medium"
+                                  : "text-sidebar-foreground/70 hover:bg-sidebar-accent/60 hover:text-sidebar-foreground",
+                              )}
+                            >
+                              {clientesActive && (
+                                <span className="absolute left-0 top-1/2 -translate-y-1/2 h-5 w-1 rounded-r-full bg-sidebar-primary" />
+                              )}
+                              <item.icon className={cn("h-[18px] w-[18px] shrink-0", clientesActive && "text-sidebar-primary")} />
+                              <span className="truncate flex-1 text-left">{item.title}</span>
+                              <ChevronDown className={cn("h-4 w-4 shrink-0 transition-transform", clientesOpen && "rotate-180")} />
+                            </button>
+                            {clientesOpen && (
+                              <div className="ml-4 pl-3 border-l border-sidebar-border/70 space-y-0.5">
+                                {CLIENTES_SUBMENU.map((sub) => {
+                                  const subIsActive = subActive(sub.path);
+                                  return (
+                                    <Link
+                                      key={sub.path}
+                                      to={sub.path}
+                                      onClick={() => setMobileMenuOpen(false)}
+                                      className={cn(
+                                        "flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-[13px] transition-all relative",
+                                        subIsActive
+                                          ? "bg-sidebar-accent text-sidebar-primary font-medium"
+                                          : "text-sidebar-foreground/60 hover:bg-sidebar-accent/50 hover:text-sidebar-foreground",
+                                      )}
+                                    >
+                                      <sub.icon className={cn("h-4 w-4 shrink-0", subIsActive && "text-sidebar-primary")} />
+                                      <span className="truncate">{sub.title}</span>
+                                    </Link>
+                                  );
+                                })}
+                              </div>
+                            )}
+                          </div>
+                        );
+                      }
+
                       return (
                         <Link
                           key={item.path}
@@ -892,7 +1045,8 @@ const ClientLayout = () => {
             ? "p-0"
             : location.pathname.startsWith("/cliente/pdv/estoque") || location.pathname.startsWith("/cliente/pdv/produtos")
             ? "p-2"
-            : "p-4"
+            : "p-4",
+          isClientesPath(location.pathname) && "pb-28"
         )}>
           <Outlet />
         </main>

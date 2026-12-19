@@ -260,6 +260,9 @@ const App = () => {
                           <Route path="pdv/sincronizacao" element={<PDVSincronizacao />} />
                           <Route path="pdv/clientes" element={<ClienteClientes />} />
                           <Route path="clientes" element={<ClienteClientes />} />
+                          <Route path="clientes/ciclo-de-vida" element={<ClienteClientes />} />
+                          <Route path="clientes/templates-whatsapp" element={<ClienteClientes />} />
+                          <Route path="clientes/disparo-em-massa" element={<ClienteClientes />} />
                           <Route path="logistica" element={<ClienteLogistica />} />
                           <Route path="armazem" element={<ClienteGestaoArmazem />} />
                           <Route path="relatorio-gerencial" element={<ClienteRelatorioGerencial />} />

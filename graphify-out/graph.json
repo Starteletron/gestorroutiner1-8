@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-19T21:06:01.989640+00:00",
+  "generated_at": "2026-12-19T21:24:35.100719+00:00",
   "files": [
     {
       "path": "last_part.sql",
@@ -1807,7 +1807,7 @@
     },
     {
       "path": "src/pages/cliente/ClienteClientes.tsx",
-      "bytes": 2263
+      "bytes": 5395
     },
     {
       "path": "src/pages/app/Empresas.tsx",
@@ -2279,7 +2279,7 @@
     },
     {
       "path": "src/components/cliente/ClienteDisparoMassa.tsx",
-      "bytes": 12228
+      "bytes": 12349
     },
     {
       "path": "src/components/cliente/PurchaseDetailView.tsx",
@@ -2331,7 +2331,7 @@
     },
     {
       "path": "src/components/cliente/TomadoresList.tsx",
-      "bytes": 31216
+      "bytes": 31985
     },
     {
       "path": "src/components/cliente/InvestmentControlTab.tsx",
@@ -2551,7 +2551,7 @@
     },
     {
       "path": "src/components/cliente/ClienteLifecycleDashboard.tsx",
-      "bytes": 8636
+      "bytes": 8662
     },
     {
       "path": "src/components/cliente/LogisticaOrderDetail.tsx",
@@ -2607,7 +2607,7 @@
     },
     {
       "path": "src/components/cliente/ClienteWhatsAppTemplates.tsx",
-      "bytes": 7097
+      "bytes": 7123
     },
     {
       "path": "src/components/pwa/UpdateNotification.tsx",
@@ -3163,7 +3163,7 @@
     },
     {
       "path": "src/components/admin/financeiro/ClientesGestaoTab.tsx",
-      "bytes": 72840
+      "bytes": 72971
     },
     {
       "path": "src/components/admin/financeiro/FinanceiroContabilDashboard.tsx",
@@ -11461,7 +11461,15 @@
     },
     {
       "source": "src/pages/cliente/ClienteClientes.tsx",
-      "target": "./pdv/PDVClientes"
+      "target": "@/contexts/ClientContext"
+    },
+    {
+      "source": "src/pages/cliente/ClienteClientes.tsx",
+      "target": "@/hooks/useClientThemeClasses"
+    },
+    {
+      "source": "src/pages/cliente/ClienteClientes.tsx",
+      "target": "@/hooks/usePersistentFilter"
     },
     {
       "source": "src/pages/cliente/ClienteClientes.tsx",
@@ -11469,7 +11477,19 @@
     },
     {
       "source": "src/pages/cliente/ClienteClientes.tsx",
+      "target": "@/components/ui/input"
+    },
+    {
+      "source": "src/pages/cliente/ClienteClientes.tsx",
+      "target": "@/lib/utils"
+    },
+    {
+      "source": "src/pages/cliente/ClienteClientes.tsx",
       "target": "lucide-react"
+    },
+    {
+      "source": "src/pages/cliente/ClienteClientes.tsx",
+      "target": "@/components/cliente/TomadoresList"
     },
     {
       "source": "src/pages/cliente/ClienteClientes.tsx",
@@ -11482,14 +11502,6 @@
     {
       "source": "src/pages/cliente/ClienteClientes.tsx",
       "target": "@/components/cliente/ClienteDisparoMassa"
-    },
-    {
-      "source": "src/pages/cliente/ClienteClientes.tsx",
-      "target": "@/hooks/useClientThemeClasses"
-    },
-    {
-      "source": "src/pages/cliente/ClienteClientes.tsx",
-      "target": "@/lib/utils"
     },
     {
       "source": "src/pages/app/Empresas.tsx",

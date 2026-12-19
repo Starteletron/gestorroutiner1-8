@@ -16,6 +16,7 @@ import { PartnerLogosManager } from "@/components/admin/PartnerLogosManager";
 import { ApiKeysManagement } from "@/components/app/config/ApiKeysManagement";
 import { ChangePasswordSection } from "@/components/app/config/ChangePasswordSection";
 import { FiscalSettings } from "@/components/app/config/FiscalSettings";
+import { SefazApiSettingsCard } from "@/components/app/config/SefazApiSettingsCard";
 import { RoutineTemplatesManager } from "@/components/admin/RoutineTemplatesManager";
 import AppReleaseManager from "@/components/admin/AppReleaseManager";
 import { EnvioConfigForm } from "@/components/app/empresas/config/EnvioConfigForm";
@@ -403,6 +404,10 @@ const Configuracoes = () => {
             <Receipt className="h-4 w-4" />
             <span className="hidden sm:inline">Fiscal / Spedy</span>
           </TabsTrigger>
+          <TabsTrigger value="sefaz-api" className="gap-2">
+            <Bot className="h-4 w-4" />
+            <span className="hidden sm:inline">Central SEFAZ</span>
+          </TabsTrigger>
           <TabsTrigger value="rotinas" className="gap-2">
             <ListChecks className="h-4 w-4" />
             <span className="hidden sm:inline">Rotinas</span>
@@ -636,6 +641,9 @@ const Configuracoes = () => {
         )}
         <TabsContent value="fiscal">
           <FiscalSettings tenantId={tenant.id} />
+        </TabsContent>
+        <TabsContent value="sefaz-api">
+          <SefazApiSettingsCard />
         </TabsContent>
         <TabsContent value="whatsapp">
           <WhatsAppConnectionCard scope="TENANT" title="WhatsApp do escritório" />

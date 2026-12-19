@@ -16,6 +16,9 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { CompanyPicker } from "@/components/app/central/CompanyPicker";
 import { SefazManualQueryDialog } from "@/components/app/central/SefazManualQueryDialog";
+import { SefazApiStatusBar } from "@/components/app/central/SefazApiStatusBar";
+import { SefazApiHistoryTab } from "@/components/app/central/SefazApiHistoryTab";
+import { SefazApiDocumentsTab } from "@/components/app/central/SefazApiDocumentsTab";
 import { fetchAllPages, useOfficeCompanies } from "@/hooks/useOfficeCompanies";
 import {
   TONE_CLASS, cnpjBR, competenciaLabel, dateBR, dateTimeBR, docModelLabel, docPurposeLabel, documentTotals, filterDocuments,
@@ -172,6 +175,8 @@ export default function CentralSefaz() {
         cnpjOf={(id) => (monitored.data ?? []).find((m) => m.company_id === id)?.cnpj ?? byId.get(id)?.cnpj}
         defaultCompany={company} defaultMonth={month} />
 
+      <SefazApiStatusBar />
+
       <Card>
         <CardContent className="grid gap-3 py-4 sm:grid-cols-2 lg:grid-cols-4">
           <div className="space-y-1.5 lg:col-span-2">
@@ -197,6 +202,8 @@ export default function CentralSefaz() {
           <TabsTrigger value="consultas" className="gap-2"><History className="h-4 w-4" />Consultas</TabsTrigger>
           <TabsTrigger value="empresas" className="gap-2"><Building2 className="h-4 w-4" />Empresas monitoradas</TabsTrigger>
           <TabsTrigger value="arquivos" className="gap-2"><Download className="h-4 w-4" />Arquivos importados</TabsTrigger>
+          <TabsTrigger value="api-docs" className="gap-2"><Download className="h-4 w-4" />Documentos na API</TabsTrigger>
+          <TabsTrigger value="api-history" className="gap-2"><History className="h-4 w-4" />Histórico da API</TabsTrigger>
         </TabsList>
 
         <TabsContent value="documentos" className="mt-6 space-y-4">
@@ -443,6 +450,16 @@ export default function CentralSefaz() {
               )}
             </CardContent>
           </Card>
+        </TabsContent>
+
+        <TabsContent value="api-docs" className="mt-6">
+          <SefazApiDocumentsTab
+            cnpj={(company ? (monitored.data ?? []).find((m) => m.company_id === company)?.cnpj ?? byId.get(company)?.cnpj : null) ?? null}
+            competencia={competencia} consulta={operation || null} />
+        </TabsContent>
+
+        <TabsContent value="api-history" className="mt-6">
+          <SefazApiHistoryTab cnpj={company ? (monitored.data ?? []).find((m) => m.company_id === company)?.cnpj ?? byId.get(company)?.cnpj : null} />
         </TabsContent>
       </Tabs>
 

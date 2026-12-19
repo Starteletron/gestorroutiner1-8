@@ -56,9 +56,19 @@ export function runStatusInfo(status?: string | null): { label: string; tone: To
     case "failed": return { label: "Falhou", tone: "danger" };
     case "running": return { label: "Em andamento", tone: "info" };
     case "queued": case "pending": return { label: "Na fila", tone: "warning" };
+    case "cancelled": return { label: "Cancelada", tone: "neutral" };
+    case "interrupted": return { label: "Interrompida", tone: "warning" };
     default: return { label: status || "—", tone: "neutral" };
   }
 }
+
+/** Estados em que a execução ainda pode mudar (fila ou robô trabalhando). */
+export const isRunPending = (status?: string | null) => status === "queued" || status === "pending" || status === "running";
+/** Estados finais devolvidos pela API. */
+export const isRunFinished = (status?: string | null) =>
+  status === "completed" || status === "sem_dados" || status === "failed" || status === "cancelled" || status === "interrupted";
+/** O cancelamento só é oferecido enquanto a consulta está na fila ou em andamento. */
+export const canCancelRun = (status?: string | null) => isRunPending(status);
 
 export interface SefazDocLike {
   operation?: string | null; total?: number | string | null; invoice_number?: string | null; access_key?: string | null;
@@ -163,14 +173,22 @@ export const EMAIL_SCOPE_LABEL: Record<string, string> = {
 // ---------- Central SEFAZ: consulta manual pelo robô ----------
 
 export type SefazConsulta = "ENTRADA" | "SAIDA";
-export type SefazDocumento = "NFE" | "NFCE";
-export const SEFAZ_DOCUMENTO_LABEL: Record<SefazDocumento, string> = { NFE: "NF-e (modelo 55)", NFCE: "NFC-e (modelo 65)" };
+/** Tipos aceitos pelo modelo RobotRequest da API Central SEFAZ (NFS-e não faz parte desse modelo). */
+export type SefazDocumento = "NFE" | "NFCE" | "CTE" | "MDFE" | "BPE" | "NFCOM" | "NF3E";
+export const SEFAZ_DOCUMENTO_LABEL: Record<SefazDocumento, string> = {
+  NFE: "NF-e (modelo 55)", NFCE: "NFC-e (modelo 65)", CTE: "CT-e (conhecimento de transporte)",
+  MDFE: "MDF-e (manifesto de carga)", BPE: "BP-e (bilhete de passagem)", NFCOM: "NFCom (comunicação)", NF3E: "NF3-e (energia elétrica)",
+};
+export type SefazFormato = "ZIP" | "XLSX" | "EXCEL";
+export const SEFAZ_FORMATO_LABEL: Record<SefazFormato, string> = {
+  ZIP: "ZIP (pacote de XMLs)", XLSX: "Planilha XLSX", EXCEL: "Planilha Excel",
+};
 
 export interface SefazQueryForm {
-  companyId: string; cnpj?: string | null; month: string; consultas: SefazConsulta[]; documento: SefazDocumento;
+  companyId: string; cnpj?: string | null; month: string; consultas: SefazConsulta[]; documento: SefazDocumento; formato?: SefazFormato;
 }
 export interface SefazQueryRequest {
-  company_id: string; cnpj: string; competencia: string; consulta: SefazConsulta; documento: SefazDocumento; formato: "ZIP";
+  company_id: string; cnpj: string; competencia: string; consulta: SefazConsulta; documento: SefazDocumento; formato: SefazFormato;
 }
 
 /** Confere o pedido antes de acionar o robô; devolve a mensagem do que falta, ou null. `today` em AAAA-MM-DD. */
@@ -188,7 +206,8 @@ export function sefazQueryRequests(f: SefazQueryForm): SefazQueryRequest[] {
   const competencia = monthToCompetencia(f.month);
   if (!competencia) return [];
   const cnpj = (f.cnpj ?? "").replace(/\D/g, "");
+  const formato: SefazFormato = f.formato ?? "ZIP";
   return (["ENTRADA", "SAIDA"] as SefazConsulta[])
     .filter((c) => f.consultas.includes(c))
-    .map((consulta) => ({ company_id: f.companyId, cnpj, competencia, consulta, documento: f.documento, formato: "ZIP" as const }));
+    .map((consulta) => ({ company_id: f.companyId, cnpj, competencia, consulta, documento: f.documento, formato }));
 }

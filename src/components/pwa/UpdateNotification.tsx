@@ -1,52 +1,74 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { RefreshCw, X } from "lucide-react";
 import { toast } from "sonner";
+import { reloadBypassingCache, syncLatestAppVersion } from "@/lib/pwa-update";
 
+/**
+ * Aviso de nova versão do sistema.
+ * A atualização é aplicada automaticamente (sem precisar de Ctrl+Shift+R):
+ * o service worker pendente é ativado e a página recarrega sozinha.
+ */
 export const UpdateNotification = () => {
   const [show, setShow] = useState(false);
   const [waitingWorker, setWaitingWorker] = useState<ServiceWorker | null>(null);
+  const autoReloadTimer = useRef<number | null>(null);
 
   useEffect(() => {
-    // In a real PWA environment, the service worker would trigger this.
-    // For this demonstration, we'll check for version updates if applicable.
-    
     const handleUpdate = (event?: Event) => {
       const worker = event instanceof CustomEvent
         ? (event.detail?.worker as ServiceWorker | undefined)
         : undefined;
       if (worker) setWaitingWorker(worker);
       setShow(true);
-      toast.info("Nova atualização disponível!", {
-        description: "Clique no botão 'Atualizar Agora' para carregar a versão mais recente.",
-        duration: 10000,
+      toast.info("Atualizando para a nova versão...", {
+        description: "O sistema será recarregado automaticamente em instantes.",
+        duration: 4000,
       });
+
+      // Ativa o service worker pendente e recarrega sozinho
+      if (autoReloadTimer.current) window.clearTimeout(autoReloadTimer.current);
+      autoReloadTimer.current = window.setTimeout(() => {
+        if (worker) {
+          try {
+            worker.postMessage({ type: "SKIP_WAITING" });
+          } catch {
+            // ignorar
+          }
+        }
+        void syncLatestAppVersion();
+      }, 1200);
     };
 
-    // Listen for custom event or service worker message
     window.addEventListener("app-update-available", handleUpdate);
-    
-    // Check if there's a pending update from service worker
-    if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.getRegistration().then(reg => {
-        if (reg && reg.waiting) {
-          setWaitingWorker(reg.waiting);
-          handleUpdate();
-        }
-      });
+
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker
+        .getRegistration()
+        .then((reg) => {
+          if (reg && reg.waiting) {
+            setWaitingWorker(reg.waiting);
+            handleUpdate();
+          }
+        })
+        .catch(() => {});
     }
 
-    return () => window.removeEventListener("app-update-available", handleUpdate);
+    return () => {
+      window.removeEventListener("app-update-available", handleUpdate);
+      if (autoReloadTimer.current) window.clearTimeout(autoReloadTimer.current);
+    };
   }, []);
 
   const applyUpdate = () => {
-    if (!waitingWorker) {
-      window.location.reload();
-      return;
+    if (waitingWorker) {
+      try {
+        waitingWorker.postMessage({ type: "SKIP_WAITING" });
+      } catch {
+        // ignorar
+      }
     }
-
-    const reloadOnActivation = () => window.location.reload();
-    navigator.serviceWorker.addEventListener("controllerchange", reloadOnActivation, { once: true });
-    waitingWorker.postMessage({ type: "SKIP_WAITING" });
+    // Recarrega ignorando o cache antigo (equivalente ao Ctrl+Shift+R)
+    reloadBypassingCache();
   };
 
   if (!show) return null;
@@ -60,7 +82,7 @@ export const UpdateNotification = () => {
             Nova Atualização
           </h3>
           <p className="mt-1 text-xs text-slate-500 dark:text-zinc-400 leading-relaxed">
-            Uma nova versão do sistema foi publicada. Recomendamos atualizar para ter acesso às melhorias e correções.
+            Uma nova versão do sistema foi publicada. Estamos atualizando automaticamente para você.
           </p>
         </div>
         <button
@@ -73,27 +95,10 @@ export const UpdateNotification = () => {
         </button>
       </div>
       <div className="mt-3 pt-3 border-t border-slate-100 dark:border-white/5">
-        <p className="text-[11px] text-slate-600 dark:text-zinc-300 leading-relaxed">
-          Para carregar a nova versão do sistema, atualize a página usando o atalho:
-        </p>
-        <p className="mt-2 flex items-center gap-1.5 text-xs text-slate-700 dark:text-zinc-200">
-          <kbd className="px-2 py-0.5 rounded-md border border-slate-300 dark:border-zinc-600 bg-slate-100 dark:bg-zinc-800 font-mono font-semibold">
-            Ctrl
-          </kbd>
-          +
-          <kbd className="px-2 py-0.5 rounded-md border border-slate-300 dark:border-zinc-600 bg-slate-100 dark:bg-zinc-800 font-mono font-semibold">
-            Shift
-          </kbd>
-          +
-          <kbd className="px-2 py-0.5 rounded-md border border-slate-300 dark:border-zinc-600 bg-slate-100 dark:bg-zinc-800 font-mono font-semibold">
-            R
-          </kbd>
-          <span className="ml-1 text-slate-500 dark:text-zinc-400">(Windows)</span>
-        </p>
         <button
           type="button"
           onClick={applyUpdate}
-          className="mt-3 inline-flex h-9 w-full items-center justify-center gap-2 rounded-md bg-primary px-3 text-xs font-semibold text-primary-foreground hover:bg-primary/90"
+          className="inline-flex h-9 w-full items-center justify-center gap-2 rounded-md bg-primary px-3 text-xs font-semibold text-primary-foreground hover:bg-primary/90"
         >
           <RefreshCw className="h-4 w-4" />
           Atualizar agora

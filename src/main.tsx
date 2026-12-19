@@ -1,6 +1,7 @@
-import React from "react";
+import React, { useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import App from "./App.tsx";
+import ErrorBoundary from "./components/ErrorBoundary";
 import "./index.css";
 import "@fontsource/outfit/400.css";
 import "@fontsource/outfit/500.css";
@@ -14,45 +15,31 @@ import "@fontsource/sora/700.css";
 import "@fontsource/manrope/400.css";
 import "@fontsource/manrope/500.css";
 import "@fontsource/manrope/600.css";
+import { setupChunkErrorRecovery, setupServiceWorkerAutoUpdate } from "./lib/pwa-update";
 
-let isReloadingForServiceWorker = false;
+// Recupera automaticamente de cache antigo / chunk ausente (tela branca)
+setupChunkErrorRecovery();
+// Atualiza o service worker sozinho e recarrega quando houver versão nova
+setupServiceWorkerAutoUpdate();
 
-const syncLatestAppVersion = async () => {
-  if (!("serviceWorker" in navigator)) return;
-
-  // Nova versão publicada assume o controle → recarrega uma única vez.
-  const hadController = !!navigator.serviceWorker.controller;
-  navigator.serviceWorker.addEventListener("controllerchange", () => {
-    if (!hadController || isReloadingForServiceWorker) return;
-    isReloadingForServiceWorker = true;
-    window.location.reload();
-  });
-
-  const registrations = await navigator.serviceWorker.getRegistrations();
-  await Promise.all(registrations.map(async (registration) => {
-    try {
-      await registration.update();
-      if (registration.waiting) {
-        window.dispatchEvent(new CustomEvent("app-update-available"));
-      }
-    } catch {
-      // Service worker indisponível (ex.: ambiente de desenvolvimento) — ignorar
-    }
-  }));
+/** Marca que o React montou de fato (usado pelo watchdog anti-tela-branca do index.html). */
+const BootReady = ({ children }: { children: React.ReactNode }) => {
+  useEffect(() => {
+    document.getElementById("root")?.setAttribute("data-app-ready", "true");
+  }, []);
+  return <>{children}</>;
 };
 
-window.addEventListener("load", () => {
-  void syncLatestAppVersion();
-});
+const container = document.getElementById("root");
 
-document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState === "visible") {
-    void syncLatestAppVersion();
-  }
-});
-
-createRoot(document.getElementById("root")!).render(
-  <React.StrictMode>
-    <App />
-  </React.StrictMode>
-);
+if (container) {
+  createRoot(container).render(
+    <React.StrictMode>
+      <ErrorBoundary>
+        <BootReady>
+          <App />
+        </BootReady>
+      </ErrorBoundary>
+    </React.StrictMode>
+  );
+}

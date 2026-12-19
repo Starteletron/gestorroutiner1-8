@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-19T23:49:01.151347+00:00",
+  "generated_at": "2026-12-19T23:59:11.685889+00:00",
   "files": [
     {
       "path": "last_part.sql",
@@ -1175,7 +1175,7 @@
     },
     {
       "path": "src/hooks/useResponsaveisTecnicos.ts",
-      "bytes": 8974
+      "bytes": 12217
     },
     {
       "path": "src/hooks/useNcmBase.ts",
@@ -3255,7 +3255,7 @@
     },
     {
       "path": "src/components/app/config/ResponsavelTecnicoFormDialog.tsx",
-      "bytes": 12733
+      "bytes": 14694
     },
     {
       "path": "src/components/app/config/FiscalSettings.tsx",
@@ -3282,12 +3282,20 @@
       "bytes": 2532
     },
     {
+      "path": "src/components/app/config/ResponsavelEmpresasPicker.tsx",
+      "bytes": 6896
+    },
+    {
       "path": "src/components/app/config/ResponsaveisTecnicosManager.tsx",
-      "bytes": 10468
+      "bytes": 12036
     },
     {
       "path": "src/components/app/config/UserAccessCard.tsx",
       "bytes": 11102
+    },
+    {
+      "path": "src/components/app/config/ResponsavelEmpresasDialog.tsx",
+      "bytes": 3411
     },
     {
       "path": "src/components/app/config/SubtasksManagerDialog.tsx",
@@ -26096,6 +26104,10 @@
       "target": "@/hooks/useResponsaveisTecnicos"
     },
     {
+      "source": "src/components/app/config/ResponsavelTecnicoFormDialog.tsx",
+      "target": "./ResponsavelEmpresasPicker"
+    },
+    {
       "source": "src/components/app/config/FiscalSettings.tsx",
       "target": "react"
     },
@@ -26380,6 +26392,38 @@
       "target": "@/lib/utils"
     },
     {
+      "source": "src/components/app/config/ResponsavelEmpresasPicker.tsx",
+      "target": "react"
+    },
+    {
+      "source": "src/components/app/config/ResponsavelEmpresasPicker.tsx",
+      "target": "@/components/ui/checkbox"
+    },
+    {
+      "source": "src/components/app/config/ResponsavelEmpresasPicker.tsx",
+      "target": "@/components/ui/input"
+    },
+    {
+      "source": "src/components/app/config/ResponsavelEmpresasPicker.tsx",
+      "target": "@/components/ui/label"
+    },
+    {
+      "source": "src/components/app/config/ResponsavelEmpresasPicker.tsx",
+      "target": "@/components/ui/switch"
+    },
+    {
+      "source": "src/components/app/config/ResponsavelEmpresasPicker.tsx",
+      "target": "@/components/ui/badge"
+    },
+    {
+      "source": "src/components/app/config/ResponsavelEmpresasPicker.tsx",
+      "target": "lucide-react"
+    },
+    {
+      "source": "src/components/app/config/ResponsavelEmpresasPicker.tsx",
+      "target": "@/hooks/useOfficeCompanies"
+    },
+    {
       "source": "src/components/app/config/ResponsaveisTecnicosManager.tsx",
       "target": "react"
     },
@@ -26425,6 +26469,14 @@
     },
     {
       "source": "src/components/app/config/ResponsaveisTecnicosManager.tsx",
+      "target": "@/hooks/useOfficeCompanies"
+    },
+    {
+      "source": "src/components/app/config/ResponsaveisTecnicosManager.tsx",
+      "target": "./ResponsavelEmpresasDialog"
+    },
+    {
+      "source": "src/components/app/config/ResponsaveisTecnicosManager.tsx",
       "target": "@/lib/responsaveis-tecnicos"
     },
     {
@@ -26454,6 +26506,38 @@
     {
       "source": "src/components/app/config/UserAccessCard.tsx",
       "target": "recharts"
+    },
+    {
+      "source": "src/components/app/config/ResponsavelEmpresasDialog.tsx",
+      "target": "react"
+    },
+    {
+      "source": "src/components/app/config/ResponsavelEmpresasDialog.tsx",
+      "target": "@/components/ui/dialog"
+    },
+    {
+      "source": "src/components/app/config/ResponsavelEmpresasDialog.tsx",
+      "target": "@/components/ui/button"
+    },
+    {
+      "source": "src/components/app/config/ResponsavelEmpresasDialog.tsx",
+      "target": "lucide-react"
+    },
+    {
+      "source": "src/components/app/config/ResponsavelEmpresasDialog.tsx",
+      "target": "sonner"
+    },
+    {
+      "source": "src/components/app/config/ResponsavelEmpresasDialog.tsx",
+      "target": "@/hooks/useResponsaveisTecnicos"
+    },
+    {
+      "source": "src/components/app/config/ResponsavelEmpresasDialog.tsx",
+      "target": "@/lib/responsaveis-tecnicos"
+    },
+    {
+      "source": "src/components/app/config/ResponsavelEmpresasDialog.tsx",
+      "target": "./ResponsavelEmpresasPicker"
     },
     {
       "source": "src/components/app/config/SubtasksManagerDialog.tsx",

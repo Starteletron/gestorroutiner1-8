@@ -1,6 +1,6 @@
 # Design system
 
-Generated: 2026-12-19T23:49:01.151347+00:00
+Generated: 2026-12-19T23:59:11.685889+00:00
 
 ## Tokens
 - --background: 214 32% 93% (src/index.css)
@@ -244,6 +244,8 @@ Generated: 2026-12-19T23:49:01.151347+00:00
 - src/components/app/config/OverviewChartCard.tsx
 - src/components/app/config/OverviewKPICard.tsx
 - src/components/app/config/ResponsaveisTecnicosManager.tsx
+- src/components/app/config/ResponsavelEmpresasDialog.tsx
+- src/components/app/config/ResponsavelEmpresasPicker.tsx
 - src/components/app/config/ResponsavelTecnicoFormDialog.tsx
 - src/components/app/config/SefazApiSettingsCard.tsx
 - src/components/app/config/SubtasksManagerDialog.tsx

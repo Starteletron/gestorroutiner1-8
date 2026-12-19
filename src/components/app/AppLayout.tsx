@@ -53,8 +53,49 @@ import {
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Database } from "@/integrations/supabase/types";
 import { useClientTheme } from "@/contexts/ClientThemeContext";
+import startcLogo from "@/assets/startc-logo.png";
 
 const SIDEBAR_COLLAPSED_KEY = "sidebar-collapsed";
+
+const INTERNAL_MENU_GROUPS: Array<{ label: string; match: (path: string) => boolean }> = [
+  {
+    label: "Principal",
+    match: (p) => p === "/app/dashboard" || p === "/app/usuarios" || p === "/app/agenda" || p === "/app/conversas" || p === "/app/demandas",
+  },
+  {
+    label: "Gestão",
+    match: (p) =>
+      p.startsWith("/app/empresas") ||
+      p.startsWith("/app/minhas-empresas") ||
+      p.startsWith("/app/processual") ||
+      p.startsWith("/app/dp") ||
+      p.startsWith("/app/fiscal") ||
+      p.startsWith("/app/contabil") ||
+      p.startsWith("/app/financeiro") ||
+      p.startsWith("/app/gestao-financeira-interna"),
+  },
+  {
+    label: "Ferramentas",
+    match: (p) => p.startsWith("/app/ferramentas") || p.startsWith("/app/certificados"),
+  },
+  {
+    label: "Sistema",
+    match: (p) => p.startsWith("/app/configuracoes") || p.startsWith("/app/manual") || p.startsWith("/admin"),
+  },
+];
+
+const groupInternalMenu = <T extends { path: string }>(items: T[]) => {
+  const groups: Array<{ label: string; items: T[] }> = [];
+  const used = new Set<string>();
+  for (const group of INTERNAL_MENU_GROUPS) {
+    const matched = items.filter((item) => !used.has(item.path) && group.match(item.path));
+    matched.forEach((item) => used.add(item.path));
+    if (matched.length > 0) groups.push({ label: group.label, items: matched });
+  }
+  const rest = items.filter((item) => !used.has(item.path));
+  if (rest.length > 0) groups.push({ label: "Outros", items: rest });
+  return groups;
+};
 
 type DepartmentType = Database["public"]["Enums"]["department_type"];
 
@@ -228,80 +269,98 @@ const AppLayoutContent = () => {
           sidebarCollapsed ? "w-16" : "w-64"
         )}>
           {/* Logo */}
-          <div className="p-4 border-b border-sidebar-border">
-            <Link to="/app" className="flex items-center gap-2.5">
-              <img
-                src={officeLogo || "/logo-transparent.png"}
-                alt="Gestor Routiner"
-                className="h-10 w-10 object-contain shrink-0"
-              />
+          <div className={cn("p-4 border-b border-sidebar-border flex items-center", sidebarCollapsed ? "justify-center" : "gap-3")}>
+            <Link to="/app" className="flex items-center gap-3 min-w-0">
+              <div className="h-10 w-10 rounded-xl bg-sidebar-primary/10 border border-sidebar-primary/20 flex items-center justify-center shrink-0 overflow-hidden">
+                <img
+                  src={officeLogo || startcLogo}
+                  alt="Gestor Routiner"
+                  className="h-8 w-8 object-contain"
+                />
+              </div>
               {!sidebarCollapsed && (
-                <div>
-                  <h1 className="font-display text-lg font-bold leading-tight">Gestor Routiner</h1>
-                  <p className="text-xs text-sidebar-foreground/60">Gestão Contábil</p>
+                <div className="min-w-0">
+                  <h1 className="font-display text-base font-bold leading-tight truncate">
+                    Gestor <span className="text-sidebar-primary">Routiner</span>
+                  </h1>
+                  <p className="text-[10px] uppercase tracking-wider text-sidebar-foreground/50">Gestão Contábil</p>
                 </div>
               )}
             </Link>
           </div>
 
           {/* Navigation */}
-          <nav className="flex-1 p-2 space-y-1">
-            {menuItems.map((item) => {
-              const isActive = location.pathname === item.path || 
-                (item.path !== "/app" && location.pathname.startsWith(item.path));
-              const showBadge = item.showBadge && pendingConversations > 0;
-              
-              const linkContent = (
-                <Link
-                  key={item.path}
-                  to={item.path}
-                  className={cn(
-                    "flex items-center gap-3 px-3 py-2.5 rounded-lg transition-colors",
-                    sidebarCollapsed && "justify-center px-2",
-                    isActive
-                      ? "bg-sidebar-accent text-sidebar-primary"
-                      : "text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-foreground"
-                  )}
-                >
-                  <div className="relative">
-                    <item.icon className="h-5 w-5 flex-shrink-0" />
-                    {showBadge && sidebarCollapsed && (
-                      <span className="absolute -top-1 -right-1 h-2 w-2 bg-destructive rounded-full" />
-                    )}
-                  </div>
-                  {!sidebarCollapsed && (
-                    <>
-                      <span className="font-medium flex-1">{item.title}</span>
-                      {showBadge && (
-                        <Badge variant="destructive" className="h-5 min-w-5 flex items-center justify-center text-xs px-1.5">
-                          {pendingConversations > 99 ? "99+" : pendingConversations}
-                        </Badge>
-                      )}
-                    </>
-                  )}
-                </Link>
-              );
+          <nav className="flex-1 overflow-y-auto p-2 space-y-4" style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}>
+            {groupInternalMenu(menuItems).map((group) => (
+              <div key={group.label} className="space-y-1">
+                {!sidebarCollapsed ? (
+                  <p className="px-3 pb-1 text-[10px] font-semibold uppercase tracking-wider text-sidebar-foreground/40">
+                    {group.label}
+                  </p>
+                ) : (
+                  <div className="mx-2 mb-1 border-t border-sidebar-border/60" />
+                )}
+                {group.items.map((item) => {
+                  const isActive = location.pathname === item.path ||
+                    (item.path !== "/app" && location.pathname.startsWith(item.path));
+                  const showBadge = item.showBadge && pendingConversations > 0;
 
-              if (sidebarCollapsed) {
-                return (
-                  <Tooltip key={item.path}>
-                    <TooltipTrigger asChild>
-                      {linkContent}
-                    </TooltipTrigger>
-                    <TooltipContent side="right" className="flex items-center gap-2">
-                      {item.title}
-                      {showBadge && (
-                        <Badge variant="destructive" className="h-5 min-w-5 flex items-center justify-center text-xs px-1.5">
-                          {pendingConversations > 99 ? "99+" : pendingConversations}
-                        </Badge>
+                  const linkContent = (
+                    <Link
+                      key={item.path}
+                      to={item.path}
+                      className={cn(
+                        "flex items-center gap-3 rounded-xl transition-all relative group",
+                        sidebarCollapsed ? "justify-center px-2 py-3 mx-1" : "px-3 py-2.5 mx-1",
+                        isActive
+                          ? "bg-sidebar-accent text-sidebar-primary font-medium shadow-sm"
+                          : "text-sidebar-foreground/70 hover:bg-sidebar-accent/60 hover:text-sidebar-foreground"
                       )}
-                    </TooltipContent>
-                  </Tooltip>
-                );
-              }
+                    >
+                      {isActive && !sidebarCollapsed && (
+                        <span className="absolute left-0 top-1/2 -translate-y-1/2 h-5 w-1 rounded-r-full bg-sidebar-primary" />
+                      )}
+                      <div className="relative shrink-0">
+                        <item.icon className={cn("h-[18px] w-[18px] transition-transform group-hover:scale-105", isActive && "text-sidebar-primary")} />
+                        {showBadge && sidebarCollapsed && (
+                          <span className="absolute -top-1 -right-1 h-2.5 w-2.5 bg-destructive rounded-full border-2 border-sidebar" />
+                        )}
+                      </div>
+                      {!sidebarCollapsed && (
+                        <>
+                          <span className="flex-1 truncate text-sm">{item.title}</span>
+                          {showBadge && (
+                            <Badge variant="destructive" className="h-5 min-w-5 flex items-center justify-center text-[10px] px-1.5">
+                              {pendingConversations > 99 ? "99+" : pendingConversations}
+                            </Badge>
+                          )}
+                        </>
+                      )}
+                    </Link>
+                  );
 
-              return linkContent;
-            })}
+                  if (sidebarCollapsed) {
+                    return (
+                      <Tooltip key={item.path}>
+                        <TooltipTrigger asChild>
+                          {linkContent}
+                        </TooltipTrigger>
+                        <TooltipContent side="right" className="flex items-center gap-2">
+                          {item.title}
+                          {showBadge && (
+                            <Badge variant="destructive" className="h-5 min-w-5 flex items-center justify-center text-xs px-1.5">
+                              {pendingConversations > 99 ? "99+" : pendingConversations}
+                            </Badge>
+                          )}
+                        </TooltipContent>
+                      </Tooltip>
+                    );
+                  }
+
+                  return linkContent;
+                })}
+              </div>
+            ))}
           </nav>
 
           {/* Dark Mode Toggle */}
@@ -431,15 +490,19 @@ const AppLayoutContent = () => {
         sidebarOpen ? "translate-x-0" : "-translate-x-full"
       )}>
         <div className="p-4 border-b border-sidebar-border flex items-center justify-between">
-          <Link to="/app" className="flex items-center gap-2.5" onClick={() => setSidebarOpen(false)}>
-            <img
-              src={officeLogo || "/logo-transparent.png"}
-              alt="Gestor Routiner"
-              className="h-10 w-10 object-contain shrink-0"
-            />
+          <Link to="/app" className="flex items-center gap-3" onClick={() => setSidebarOpen(false)}>
+            <div className="h-10 w-10 rounded-xl bg-sidebar-primary/10 border border-sidebar-primary/20 flex items-center justify-center shrink-0 overflow-hidden">
+              <img
+                src={officeLogo || startcLogo}
+                alt="Gestor Routiner"
+                className="h-8 w-8 object-contain"
+              />
+            </div>
             <div>
-              <h1 className="font-display text-lg font-bold leading-tight">Gestor Routiner</h1>
-              <p className="text-xs text-sidebar-foreground/60">Gestão Contábil</p>
+              <h1 className="font-display text-base font-bold leading-tight">
+                Gestor <span className="text-sidebar-primary">Routiner</span>
+              </h1>
+              <p className="text-[10px] uppercase tracking-wider text-sidebar-foreground/50">Gestão Contábil</p>
             </div>
           </Link>
           <Button variant="ghost" size="icon" onClick={() => setSidebarOpen(false)} className="text-sidebar-foreground">
@@ -447,33 +510,43 @@ const AppLayoutContent = () => {
           </Button>
         </div>
 
-        <nav className="flex-1 p-4 space-y-1">
-          {menuItems.map((item) => {
-            const isActive = location.pathname === item.path || 
-              (item.path !== "/app" && location.pathname.startsWith(item.path));
-            const showBadge = item.showBadge && pendingConversations > 0;
-            return (
-              <Link
-                key={item.path}
-                to={item.path}
-                onClick={() => setSidebarOpen(false)}
-                className={cn(
-                  "flex items-center gap-3 px-3 py-2.5 rounded-lg transition-colors",
-                  isActive
-                    ? "bg-sidebar-accent text-sidebar-primary"
-                    : "text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-foreground"
-                )}
-              >
-                <item.icon className="h-5 w-5" />
-                <span className="font-medium flex-1">{item.title}</span>
-                {showBadge && (
-                  <Badge variant="destructive" className="h-5 min-w-5 flex items-center justify-center text-xs px-1.5">
-                    {pendingConversations > 99 ? "99+" : pendingConversations}
-                  </Badge>
-                )}
-              </Link>
-            );
-          })}
+        <nav className="flex-1 overflow-y-auto p-4 space-y-4">
+          {groupInternalMenu(menuItems).map((group) => (
+            <div key={group.label} className="space-y-1">
+              <p className="px-3 pb-1 text-[10px] font-semibold uppercase tracking-wider text-sidebar-foreground/40">
+                {group.label}
+              </p>
+              {group.items.map((item) => {
+                const isActive = location.pathname === item.path ||
+                  (item.path !== "/app" && location.pathname.startsWith(item.path));
+                const showBadge = item.showBadge && pendingConversations > 0;
+                return (
+                  <Link
+                    key={item.path}
+                    to={item.path}
+                    onClick={() => setSidebarOpen(false)}
+                    className={cn(
+                      "flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all relative",
+                      isActive
+                        ? "bg-sidebar-accent text-sidebar-primary font-medium"
+                        : "text-sidebar-foreground/70 hover:bg-sidebar-accent/60 hover:text-sidebar-foreground"
+                    )}
+                  >
+                    {isActive && (
+                      <span className="absolute left-0 top-1/2 -translate-y-1/2 h-5 w-1 rounded-r-full bg-sidebar-primary" />
+                    )}
+                    <item.icon className={cn("h-[18px] w-[18px] shrink-0", isActive && "text-sidebar-primary")} />
+                    <span className="flex-1 truncate text-sm">{item.title}</span>
+                    {showBadge && (
+                      <Badge variant="destructive" className="h-5 min-w-5 flex items-center justify-center text-[10px] px-1.5">
+                        {pendingConversations > 99 ? "99+" : pendingConversations}
+                      </Badge>
+                    )}
+                  </Link>
+                );
+              })}
+            </div>
+          ))}
         </nav>
       </aside>
 
@@ -486,12 +559,14 @@ const AppLayoutContent = () => {
               <Menu className="h-5 w-5" />
             </Button>
             <Link to="/app" className="flex items-center gap-2">
-              <img
-                src={officeLogo || "/logo-transparent.png"}
-                alt="Gestor Routiner"
-                className="h-8 w-8 object-contain shrink-0"
-              />
-              <span className="font-display font-bold">Gestor Routiner</span>
+              <div className="h-8 w-8 rounded-lg bg-sidebar-primary/10 border border-sidebar-primary/20 flex items-center justify-center shrink-0 overflow-hidden">
+                <img
+                  src={officeLogo || startcLogo}
+                  alt="Gestor Routiner"
+                  className="h-6 w-6 object-contain"
+                />
+              </div>
+              <span className="font-display font-bold">Gestor <span className="text-sidebar-primary">Routiner</span></span>
             </Link>
             <Button variant="ghost" size="icon" onClick={handleSignOut} className="text-sidebar-foreground">
               <LogOut className="h-5 w-5" />

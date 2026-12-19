@@ -66,7 +66,66 @@ import {
   Book,
 } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import startcLogo from "@/assets/startc-logo.png";
 
+type ClientMenuItem = { icon: typeof Home; title: string; path: string };
+
+const CLIENT_MENU_GROUPS: Array<{ label: string; match: (path: string) => boolean }> = [
+  {
+    label: "Principal",
+    match: (p) => p === "/cliente" || p.startsWith("/cliente/perfil") || p.startsWith("/cliente/manual"),
+  },
+  {
+    label: "Fiscal e Contábil",
+    match: (p) =>
+      p.startsWith("/cliente/meu-cadastro") ||
+      p.startsWith("/cliente/financeiro") ||
+      p.startsWith("/cliente/impostos") ||
+      p.startsWith("/cliente/declaracoes") ||
+      p.startsWith("/cliente/documentos") ||
+      p.startsWith("/cliente/processos"),
+  },
+  {
+    label: "Operação",
+    match: (p) =>
+      p.startsWith("/cliente/pdv") ||
+      p.startsWith("/cliente/pedidos") ||
+      p.startsWith("/cliente/clientes") ||
+      p.startsWith("/cliente/logistica") ||
+      p.startsWith("/cliente/armazem") ||
+      p.startsWith("/cliente/relatorio-gerencial") ||
+      p.startsWith("/cliente/servicos") ||
+      p.startsWith("/cliente/contratos") ||
+      p.startsWith("/cliente/site") ||
+      p.startsWith("/cliente/solicitacoes"),
+  },
+  {
+    label: "Pessoas e Gestão",
+    match: (p) =>
+      p.startsWith("/cliente/funcionarios") ||
+      p.startsWith("/cliente/rescisao") ||
+      p.startsWith("/cliente/vendedores") ||
+      p.startsWith("/cliente/demandas") ||
+      p.startsWith("/cliente/filiais"),
+  },
+  {
+    label: "Sistema",
+    match: (p) => p.startsWith("/cliente/configuracoes"),
+  },
+];
+
+const groupClientMenu = (items: ClientMenuItem[]) => {
+  const groups: Array<{ label: string; items: ClientMenuItem[] }> = [];
+  const used = new Set<string>();
+  for (const group of CLIENT_MENU_GROUPS) {
+    const matched = items.filter((item) => !used.has(item.path) && group.match(item.path));
+    matched.forEach((item) => used.add(item.path));
+    if (matched.length > 0) groups.push({ label: group.label, items: matched });
+  }
+  const rest = items.filter((item) => !used.has(item.path));
+  if (rest.length > 0) groups.push({ label: "Outros", items: rest });
+  return groups;
+};
 
 const ClientLayout = () => {
   const { user, profile, loading, signOut, roles } = useAuth();
@@ -544,13 +603,15 @@ const ClientLayout = () => {
         )}>
           {/* Sidebar Header */}
           <div className={cn("p-4 border-b border-sidebar-border flex items-center", sidebarCollapsed ? "justify-center" : "gap-3")}>
-            <div className="h-9 w-9 rounded-xl bg-sidebar-primary/20 text-sidebar-primary border border-sidebar-primary/30 flex items-center justify-center font-bold font-display text-sm shrink-0">
-              GR
+            <div className="h-10 w-10 rounded-xl bg-sidebar-primary/10 border border-sidebar-primary/20 flex items-center justify-center shrink-0 overflow-hidden">
+              <img src={startcLogo} alt="Gestor Routiner" className="h-8 w-8 object-contain" />
             </div>
             {!sidebarCollapsed && (
               <div className="min-w-0 flex-1">
-                <p className={cn("text-[10px] uppercase tracking-wider", subtleText)}>{t.welcome}</p>
-                <p className={cn("font-display font-bold text-sm leading-tight truncate", headerText)}>
+                <p className="font-display font-bold text-sm leading-tight truncate text-sidebar-foreground">
+                  Gestor <span className="text-sidebar-primary">Routiner</span>
+                </p>
+                <p className={cn("text-[10px] uppercase tracking-wider truncate mt-0.5", subtleText)}>
                   {selectedCompany?.nome_fantasia || selectedCompany?.razao_social || t.clientPortal}
                 </p>
                 {companies.length > 1 && (
@@ -570,51 +631,69 @@ const ClientLayout = () => {
 
 
           {/* Navigation */}
-          <nav className="flex-1 overflow-y-auto py-2 px-2" style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}>
+          <nav className="flex-1 overflow-y-auto py-3 px-2" style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}>
             <style>{`.client-sidebar-nav::-webkit-scrollbar { display: none; }`}</style>
-            <div className="space-y-1">
-              {menuItems.map((item) => {
-                const pendingCount = pathPendingMap[item.path] || 0;
-                const showBadge = pendingCount > 0;
-                const link = (
-                  <Link
-                    key={item.path}
-                    to={item.path}
-                    className={cn(
-                      "flex items-center gap-3 text-sm transition-all relative",
-                      sidebarCollapsed ? "justify-center px-2 py-3 mx-1 rounded-lg" : "px-4 py-2.5 mx-2 rounded-lg",
-                      isActive(item.path) ? sidebarItemActive : sidebarItemInactive
-                    )}
-                  >
-                    <div className="relative shrink-0">
-                      <item.icon className="h-5 w-5" />
-                      {showBadge && sidebarCollapsed && (
-                        <span className="absolute -top-1 -right-1 h-2.5 w-2.5 rounded-full bg-red-500 border-2 border-[#0a0a0a]" />
-                      )}
-                    </div>
-                    {!sidebarCollapsed && (
-                      <>
-                        <span className="truncate">{item.title}</span>
-                        {showBadge && (
-                          <span className="ml-auto flex h-5 min-w-5 items-center justify-center rounded-full bg-red-500 px-1.5 text-[10px] font-bold text-white">
-                            {pendingCount}
-                          </span>
+            <div className="space-y-4">
+              {groupClientMenu(menuItems).map((group) => (
+                <div key={group.label} className="space-y-1">
+                  {!sidebarCollapsed && (
+                    <p className="px-4 pb-1 text-[10px] font-semibold uppercase tracking-wider text-sidebar-foreground/40">
+                      {group.label}
+                    </p>
+                  )}
+                  {sidebarCollapsed && (
+                    <div className="mx-3 mb-1 border-t border-sidebar-border/60" />
+                  )}
+                  {group.items.map((item) => {
+                    const pendingCount = pathPendingMap[item.path] || 0;
+                    const showBadge = pendingCount > 0;
+                    const active = isActive(item.path);
+                    const link = (
+                      <Link
+                        key={item.path}
+                        to={item.path}
+                        className={cn(
+                          "flex items-center gap-3 text-sm transition-all relative group",
+                          sidebarCollapsed ? "justify-center px-2 py-3 mx-1 rounded-xl" : "px-3 py-2.5 mx-1 rounded-xl",
+                          active
+                            ? "bg-sidebar-accent text-sidebar-primary font-medium shadow-sm"
+                            : "text-sidebar-foreground/70 hover:bg-sidebar-accent/60 hover:text-sidebar-foreground"
                         )}
-                      </>
-                    )}
-                  </Link>
-                );
+                      >
+                        {active && !sidebarCollapsed && (
+                          <span className="absolute left-0 top-1/2 -translate-y-1/2 h-5 w-1 rounded-r-full bg-sidebar-primary" />
+                        )}
+                        <div className="relative shrink-0">
+                          <item.icon className={cn("h-[18px] w-[18px] transition-transform group-hover:scale-105", active && "text-sidebar-primary")} />
+                          {showBadge && sidebarCollapsed && (
+                            <span className="absolute -top-1 -right-1 h-2.5 w-2.5 rounded-full bg-red-500 border-2 border-sidebar" />
+                          )}
+                        </div>
+                        {!sidebarCollapsed && (
+                          <>
+                            <span className="truncate">{item.title}</span>
+                            {showBadge && (
+                              <span className="ml-auto flex h-5 min-w-5 items-center justify-center rounded-full bg-red-500 px-1.5 text-[10px] font-bold text-white">
+                                {pendingCount}
+                              </span>
+                            )}
+                          </>
+                        )}
+                      </Link>
+                    );
 
-                if (sidebarCollapsed) {
-                  return (
-                    <Tooltip key={item.path}>
-                      <TooltipTrigger asChild>{link}</TooltipTrigger>
-                      <TooltipContent side="right"><p>{item.title}</p></TooltipContent>
-                    </Tooltip>
-                  );
-                }
-                return link;
-              })}
+                    if (sidebarCollapsed) {
+                      return (
+                        <Tooltip key={item.path}>
+                          <TooltipTrigger asChild>{link}</TooltipTrigger>
+                          <TooltipContent side="right"><p>{item.title}</p></TooltipContent>
+                        </Tooltip>
+                      );
+                    }
+                    return link;
+                  })}
+                </div>
+              ))}
             </div>
           </nav>
 
@@ -722,14 +801,16 @@ const ClientLayout = () => {
           >
             <SheetHeader className="p-5 border-b border-sidebar-border">
               <div className="flex items-center gap-3">
-                <div className="h-10 w-10 rounded-xl bg-sidebar-primary/20 text-sidebar-primary border border-sidebar-primary/30 flex items-center justify-center font-bold font-display text-sm shrink-0">
-                  GR
+                <div className="h-11 w-11 rounded-xl bg-sidebar-primary/10 border border-sidebar-primary/20 flex items-center justify-center shrink-0 overflow-hidden">
+                  <img src={startcLogo} alt="Gestor Routiner" className="h-9 w-9 object-contain" />
                 </div>
                 <div className="min-w-0 flex-1 text-left">
-                  <p className={cn("text-xs uppercase tracking-wider", subtleText)}>{t.welcome}</p>
-                  <SheetTitle className={cn("font-semibold text-sm leading-tight truncate", headerText)}>
+                  <p className="font-display font-bold text-sm leading-tight text-sidebar-foreground">
+                    Gestor <span className="text-sidebar-primary">Routiner</span>
+                  </p>
+                  <p className={cn("text-[10px] uppercase tracking-wider truncate mt-0.5", subtleText)}>
                     {selectedCompany?.nome_fantasia || selectedCompany?.razao_social || t.clientPortal}
-                  </SheetTitle>
+                  </p>
                   {companies.length > 1 && (
                     <button
                       onClick={() => { setSelectedCompany(null); setMobileMenuOpen(false); }}
@@ -743,30 +824,43 @@ const ClientLayout = () => {
             </SheetHeader>
 
             <nav className="flex-1 min-h-0 overflow-y-auto py-4 pb-6 px-3">
-              <div className="space-y-1">
-                {menuItems.map((item) => {
-                  const pendingCount = pathPendingMap[item.path] || 0;
-                  const showBadge = pendingCount > 0;
-                  return (
-                    <Link
-                      key={item.path}
-                      to={item.path}
-                      onClick={() => setMobileMenuOpen(false)}
-                      className={cn(
-                        "flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium transition-all",
-                        isActive(item.path) ? sidebarItemActive : sidebarItemInactive
-                      )}
-                    >
-                      <item.icon className="h-5 w-5 shrink-0" />
-                      <span className="truncate">{item.title}</span>
-                      {showBadge && (
-                        <span className="ml-auto flex h-5 min-w-5 items-center justify-center rounded-full bg-red-500 px-1.5 text-[10px] font-bold text-white">
-                          {pendingCount}
-                        </span>
-                      )}
-                    </Link>
-                  );
-                })}
+              <div className="space-y-4">
+                {groupClientMenu(menuItems).map((group) => (
+                  <div key={group.label} className="space-y-1">
+                    <p className="px-3 pb-1 text-[10px] font-semibold uppercase tracking-wider text-sidebar-foreground/40">
+                      {group.label}
+                    </p>
+                    {group.items.map((item) => {
+                      const pendingCount = pathPendingMap[item.path] || 0;
+                      const showBadge = pendingCount > 0;
+                      const active = isActive(item.path);
+                      return (
+                        <Link
+                          key={item.path}
+                          to={item.path}
+                          onClick={() => setMobileMenuOpen(false)}
+                          className={cn(
+                            "flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition-all relative",
+                            active
+                              ? "bg-sidebar-accent text-sidebar-primary font-medium"
+                              : "text-sidebar-foreground/70 hover:bg-sidebar-accent/60 hover:text-sidebar-foreground"
+                          )}
+                        >
+                          {active && (
+                            <span className="absolute left-0 top-1/2 -translate-y-1/2 h-5 w-1 rounded-r-full bg-sidebar-primary" />
+                          )}
+                          <item.icon className={cn("h-[18px] w-[18px] shrink-0", active && "text-sidebar-primary")} />
+                          <span className="truncate">{item.title}</span>
+                          {showBadge && (
+                            <span className="ml-auto flex h-5 min-w-5 items-center justify-center rounded-full bg-red-500 px-1.5 text-[10px] font-bold text-white">
+                              {pendingCount}
+                            </span>
+                          )}
+                        </Link>
+                      );
+                    })}
+                  </div>
+                ))}
               </div>
 
             </nav>

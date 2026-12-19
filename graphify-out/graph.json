@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-19T23:11:57.843805+00:00",
+  "generated_at": "2026-12-19T23:39:19.918499+00:00",
   "files": [
     {
       "path": "last_part.sql",
@@ -1175,7 +1175,7 @@
     },
     {
       "path": "src/hooks/useResponsaveisTecnicos.ts",
-      "bytes": 6651
+      "bytes": 8542
     },
     {
       "path": "src/hooks/useNcmBase.ts",
@@ -3255,7 +3255,7 @@
     },
     {
       "path": "src/components/app/config/ResponsavelTecnicoFormDialog.tsx",
-      "bytes": 13105
+      "bytes": 12733
     },
     {
       "path": "src/components/app/config/FiscalSettings.tsx",
@@ -3283,7 +3283,7 @@
     },
     {
       "path": "src/components/app/config/ResponsaveisTecnicosManager.tsx",
-      "bytes": 10255
+      "bytes": 10468
     },
     {
       "path": "src/components/app/config/UserAccessCard.tsx",
@@ -3711,7 +3711,7 @@
     },
     {
       "path": "src/components/app/empresas/ResponsabilidadeTecnicaTab.tsx",
-      "bytes": 7865
+      "bytes": 7863
     },
     {
       "path": "src/components/app/empresas/ObrigacoesTab.tsx",
@@ -6464,6 +6464,10 @@
     {
       "path": "supabase/migrations/20260518190347_885f6048-414d-4693-b2fa-625c89ca4d31.sql",
       "bytes": 97
+    },
+    {
+      "path": "supabase/migrations/20261220000000_responsaveis_tecnicos.sql",
+      "bytes": 11731
     },
     {
       "path": "supabase/migrations/20260302105927_4bb610ea-5cf4-4861-bb57-0c758b8bc5d2.sql",

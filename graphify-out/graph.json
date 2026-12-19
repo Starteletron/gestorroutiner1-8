@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-19T19:44:40.038929+00:00",
+  "generated_at": "2026-12-19T19:57:16.521313+00:00",
   "files": [
     {
       "path": "last_part.sql",
@@ -1123,7 +1123,7 @@
     },
     {
       "path": "src/hooks/useSaleReceivables.ts",
-      "bytes": 11734
+      "bytes": 12550
     },
     {
       "path": "src/hooks/useServiceInvoices.ts",
@@ -1143,7 +1143,7 @@
     },
     {
       "path": "src/hooks/useLavaJato.ts",
-      "bytes": 41648
+      "bytes": 41602
     },
     {
       "path": "src/hooks/useLavaJatoApp.ts",
@@ -1291,7 +1291,7 @@
     },
     {
       "path": "src/lib/payment-methods.ts",
-      "bytes": 4263
+      "bytes": 5567
     },
     {
       "path": "src/lib/warehouse-flow.ts",
@@ -2859,7 +2859,7 @@
     },
     {
       "path": "src/components/lavajato/LavaJatoPaymentForm.tsx",
-      "bytes": 18573
+      "bytes": 21638
     },
     {
       "path": "src/components/lavajato/LavaJatoInspectionDialog.tsx",
@@ -3555,7 +3555,7 @@
     },
     {
       "path": "src/components/app/financeiro/ReceivablePaymentDialog.tsx",
-      "bytes": 7329
+      "bytes": 14310
     },
     {
       "path": "src/components/app/financeiro/ItemFiscalSheet.tsx",
@@ -30702,6 +30702,10 @@
     {
       "source": "src/components/app/financeiro/ReceivablePaymentDialog.tsx",
       "target": "@/lib/payment-methods"
+    },
+    {
+      "source": "src/components/app/financeiro/ReceivablePaymentDialog.tsx",
+      "target": "@/components/ui/select"
     },
     {
       "source": "src/components/app/financeiro/ReceivablePaymentDialog.tsx",

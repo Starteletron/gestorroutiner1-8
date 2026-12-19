@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useLavaJatoSettings } from "@/hooks/useLavaJatoApp";
 import { useLavaJatoOperations, useLavaJatoWashers } from "@/hooks/useLavaJatoOperations";
 import { useLavaJatoContractNames } from "@/hooks/useLavaJatoContracts";
-import { LavaJatoOrder, useLavaJatoServices } from "@/hooks/useLavaJato";
+import { LavaJatoOrder, useLavaJatoServices, useOrderActions } from "@/hooks/useLavaJato";
 import { runningStage, pendingStages, STAGE_LABEL } from "@/lib/lavajato-rules";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -10,7 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
-import { Play, Check, ClipboardCheck, ArrowLeftRight } from "lucide-react";
+import { Play, Check, ClipboardCheck, ArrowLeftRight, Ban } from "lucide-react";
 import LavaJatoInspectionDialog from "./LavaJatoInspectionDialog";
 
 const brl = (n: number) => Number(n || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
@@ -27,6 +27,10 @@ export default function LavaJatoOrderOperations({ order, readonly = false }: { o
   const [changingItemId, setChangingItemId] = useState<string | null>(null);
   const [newServiceId, setNewServiceId] = useState("");
   const [serviceSearch, setServiceSearch] = useState("");
+  const [cancelOpen, setCancelOpen] = useState(false);
+  const [cancelMotivo, setCancelMotivo] = useState("");
+  const actions = useOrderActions(order.company_id);
+  const canCancel = !readonly && !["finalizada", "cancelada"].includes(order.status);
   const items = order.lavajato_order_items || [];
   const changingItem = items.find((i) => i.id === changingItemId);
   const searchText = (value: string) => (value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase().trim();
@@ -64,7 +68,26 @@ export default function LavaJatoOrderOperations({ order, readonly = false }: { o
     {stages && active && <p className="text-xs text-muted-foreground">{pendingStages(items).length} etapa(s) pendente(s). Ao iniciar a próxima, a etapa em execução é concluída.</p>}
     {order.payment_splits?.length > 0 && <div className="rounded-lg border p-3 text-xs space-y-1"><p className="font-semibold">Pagamento dividido</p>{order.payment_splits.map((s, index) => <p key={index}>{s.label || s.method}: {brl(s.amount)}{s.revenue_generating === false ? " · sem receita" : ""}</p>)}</div>}
     <Button size="sm" variant="outline" className="w-full" onClick={() => setInspection(true)}><ClipboardCheck className="mr-2 h-4 w-4" />Vistoria e fotos</Button>
+    {canCancel && <Button size="sm" variant="outline" className="w-full min-h-11 border-destructive/40 text-destructive hover:bg-destructive/10 hover:text-destructive" onClick={() => { setCancelMotivo(""); setCancelOpen(true); }}><Ban className="mr-2 h-4 w-4" />Cancelar lavagem</Button>}
     <LavaJatoInspectionDialog order={order} open={inspection} onClose={() => setInspection(false)} readonly={readonly || order.status === "cancelada"} />
+    <Dialog open={cancelOpen} onOpenChange={(open) => { if (!open && !actions.cancelar.isPending) setCancelOpen(false); }}>
+      <DialogContent className="max-h-[90dvh] w-[calc(100%-2rem)] overflow-y-auto rounded-xl">
+        <DialogHeader>
+          <DialogTitle>Cancelar lavagem</DialogTitle>
+          <DialogDescription>Esta ação cancela a lavagem {order.placa ? `do veículo ${order.placa}` : ""} e remove a cobrança gerada. Não é possível desfazer.</DialogDescription>
+        </DialogHeader>
+        <div className="space-y-1.5">
+          <Label htmlFor="cancel-motivo">Motivo do cancelamento</Label>
+          <Input id="cancel-motivo" placeholder="Ex.: cliente desistiu, veículo não estava no local" value={cancelMotivo} onChange={(event) => setCancelMotivo(event.target.value)} disabled={actions.cancelar.isPending} />
+        </div>
+        <DialogFooter className="gap-2">
+          <Button variant="outline" disabled={actions.cancelar.isPending} onClick={() => setCancelOpen(false)}>Voltar</Button>
+          <Button variant="destructive" disabled={actions.cancelar.isPending} onClick={() => {
+            actions.cancelar.mutate({ order, motivo: cancelMotivo.trim() || "Cancelada pelo operador" }, { onSuccess: () => setCancelOpen(false) });
+          }}>{actions.cancelar.isPending ? "Cancelando..." : "Confirmar cancelamento"}</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
     <Dialog open={!!changingItem} onOpenChange={(open) => { if (!open && !ops.changeService.isPending) setChangingItemId(null); }}>
       <DialogContent className="max-h-[90dvh] w-[calc(100%-2rem)] overflow-y-auto rounded-xl">
         <DialogHeader>

@@ -179,6 +179,98 @@ export function useDeleteResponsavelTecnico() {
   });
 }
 
+export interface ResponsavelCompanyLink {
+  id: string;
+  company_id: string;
+  responsavel_id: string;
+  principal: boolean;
+  funcao: string | null;
+}
+
+/** Empresas às quais um responsável técnico está vinculado. */
+export function useResponsavelCompanyLinks(responsavelId: string | null | undefined) {
+  return useQuery({
+    queryKey: ["responsavel-company-links", responsavelId],
+    enabled: !!responsavelId,
+    queryFn: async (): Promise<ResponsavelCompanyLink[]> => {
+      const { data, error } = await db
+        .from("company_responsaveis_tecnicos")
+        .select("id, company_id, responsavel_id, principal, funcao")
+        .eq("responsavel_id", responsavelId);
+      if (error) throw error;
+      return (data || []) as ResponsavelCompanyLink[];
+    },
+  });
+}
+
+/** Substitui as empresas vinculadas a um responsável técnico (mantém principal/função). */
+export function useSaveResponsavelCompanies() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      responsavelId,
+      vinculos,
+    }: {
+      responsavelId: string;
+      vinculos: { company_id: string; principal: boolean; funcao: string | null }[];
+    }) => {
+      const { data: existing, error: exErr } = await db
+        .from("company_responsaveis_tecnicos")
+        .select("id, company_id")
+        .eq("responsavel_id", responsavelId);
+      if (exErr) throw exErr;
+
+      const existingMap = new Map<string, string>();
+      (existing || []).forEach((e: any) => existingMap.set(e.company_id, e.id));
+
+      const desiredIds = new Set(vinculos.map((v) => v.company_id));
+
+      // Remove vínculos de empresas que não estão mais selecionadas
+      for (const e of (existing || []) as any[]) {
+        if (!desiredIds.has(e.company_id)) {
+          const { error } = await db.from("company_responsaveis_tecnicos").delete().eq("id", e.id);
+          if (error) throw error;
+        }
+      }
+
+      // Garante um único principal por empresa: zera o principal dos demais responsáveis
+      for (const v of vinculos) {
+        if (!v.principal) continue;
+        const { error } = await db
+          .from("company_responsaveis_tecnicos")
+          .update({ principal: false })
+          .eq("company_id", v.company_id)
+          .neq("responsavel_id", responsavelId);
+        if (error) throw error;
+      }
+
+      for (const v of vinculos) {
+        const existingId = existingMap.get(v.company_id);
+        if (existingId) {
+          const { error } = await db
+            .from("company_responsaveis_tecnicos")
+            .update({ principal: v.principal, funcao: v.funcao })
+            .eq("id", existingId);
+          if (error) throw error;
+        } else {
+          const { error } = await db.from("company_responsaveis_tecnicos").insert({
+            company_id: v.company_id,
+            responsavel_id: responsavelId,
+            principal: v.principal,
+            funcao: v.funcao,
+          });
+          if (error) throw error;
+        }
+      }
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: [RESPONSAVEIS_KEY] });
+      qc.invalidateQueries({ queryKey: [COMPANY_RESPONSAVEIS_KEY] });
+      qc.invalidateQueries({ queryKey: ["responsavel-company-links"] });
+    },
+  });
+}
+
 /** Substitui os vínculos de uma empresa pelos informados (mantém principal/função). */
 export function useSaveCompanyResponsaveis() {
   const qc = useQueryClient();

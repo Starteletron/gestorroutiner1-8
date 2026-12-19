@@ -6,15 +6,18 @@ import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import { Eye, Loader2, Pencil, Plus, Power, Search, Trash2, UserRound } from "lucide-react";
+import { Building2, Eye, Loader2, Pencil, Plus, Power, Search, Trash2, UserRound } from "lucide-react";
 import { toast } from "sonner";
 import {
   friendlyResponsavelError,
   useDeleteResponsavelTecnico,
+  useResponsavelCompanyLinks,
   useResponsaveisTecnicos,
   useToggleResponsavelAtivo,
   type ResponsavelComVinculos,
 } from "@/hooks/useResponsaveisTecnicos";
+import { useOfficeCompanies } from "@/hooks/useOfficeCompanies";
+import { ResponsavelEmpresasDialog } from "./ResponsavelEmpresasDialog";
 import {
   crcLabel,
   enderecoProfissional,
@@ -34,6 +37,9 @@ export function ResponsaveisTecnicosManager() {
   const [editing, setEditing] = useState<ResponsavelComVinculos | null>(null);
   const [viewing, setViewing] = useState<ResponsavelComVinculos | null>(null);
   const [deleting, setDeleting] = useState<ResponsavelComVinculos | null>(null);
+  const [linking, setLinking] = useState<ResponsavelComVinculos | null>(null);
+  const { nameOf } = useOfficeCompanies();
+  const { data: viewingLinks = [] } = useResponsavelCompanyLinks(viewing?.id);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -141,6 +147,9 @@ export function ResponsaveisTecnicosManager() {
                         <Button variant="ghost" size="icon" title="Editar" onClick={() => { setEditing(r); setFormOpen(true); }}>
                           <Pencil className="h-4 w-4" />
                         </Button>
+                        <Button variant="ghost" size="icon" title="Empresas vinculadas" onClick={() => setLinking(r)}>
+                          <Building2 className="h-4 w-4" />
+                        </Button>
                         <Button variant="ghost" size="icon" title={r.ativo ? "Inativar" : "Ativar"} onClick={() => handleToggle(r)} disabled={toggleAtivo.isPending}>
                           <Power className={`h-4 w-4 ${r.ativo ? "text-amber-600" : "text-green-600"}`} />
                         </Button>
@@ -183,10 +192,31 @@ export function ResponsaveisTecnicosManager() {
               </div>
               <Info label="Endereço profissional" value={enderecoProfissional(viewing) || "—"} />
               {viewing.observacoes && <Info label="Observações" value={viewing.observacoes} />}
+              <div>
+                <p className="mb-1 text-xs text-muted-foreground">Empresas pelas quais é responsável</p>
+                {viewingLinks.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">Nenhuma empresa vinculada.</p>
+                ) : (
+                  <ul className="space-y-1">
+                    {viewingLinks.map((l) => (
+                      <li key={l.id} className="flex items-center justify-between gap-2 rounded-md border px-2 py-1.5 text-sm">
+                        <span className="truncate">{nameOf(l.company_id)}</span>
+                        {l.principal && <Badge variant="outline" className="shrink-0 text-[10px]">Principal</Badge>}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
             </div>
           )}
         </SheetContent>
       </Sheet>
+
+      <ResponsavelEmpresasDialog
+        open={!!linking}
+        onOpenChange={(o) => !o && setLinking(null)}
+        responsavel={linking}
+      />
 
       <AlertDialog open={!!deleting} onOpenChange={(o) => !o && setDeleting(null)}>
         <AlertDialogContent>

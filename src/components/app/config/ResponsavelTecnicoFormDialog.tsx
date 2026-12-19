@@ -23,7 +23,8 @@ import {
   type ResponsavelTecnico,
   type ResponsavelTecnicoInput,
 } from "@/lib/responsaveis-tecnicos";
-import { friendlyResponsavelError, useSaveResponsavelTecnico } from "@/hooks/useResponsaveisTecnicos";
+import { friendlyResponsavelError, useResponsavelCompanyLinks, useSaveResponsavelCompanies, useSaveResponsavelTecnico } from "@/hooks/useResponsaveisTecnicos";
+import { ResponsavelEmpresasPicker, type EmpresaVinculoRow } from "./ResponsavelEmpresasPicker";
 
 interface Props {
   open: boolean;
@@ -57,12 +58,30 @@ const emptyForm: ResponsavelTecnicoInput = {
 export function ResponsavelTecnicoFormDialog({ open, onOpenChange, responsavel }: Props) {
   const [form, setForm] = useState<ResponsavelTecnicoInput>(emptyForm);
   const [tab, setTab] = useState("dados");
+  const [empresas, setEmpresas] = useState<EmpresaVinculoRow[]>([]);
+  const [empresasLoaded, setEmpresasLoaded] = useState(false);
   const save = useSaveResponsavelTecnico();
+  const saveEmpresas = useSaveResponsavelCompanies();
+  const { data: links = [], isLoading: loadingLinks } = useResponsavelCompanyLinks(open ? responsavel?.id : null);
   const isEdit = !!responsavel?.id;
+
+  useEffect(() => {
+    if (!open || !responsavel?.id || loadingLinks || empresasLoaded) return;
+    setEmpresas(
+      links.map((l) => ({
+        company_id: l.company_id,
+        principal: l.principal,
+        funcao: l.funcao || "",
+      })),
+    );
+    setEmpresasLoaded(true);
+  }, [open, responsavel?.id, links, loadingLinks, empresasLoaded]);
 
   useEffect(() => {
     if (!open) return;
     setTab("dados");
+    setEmpresas([]);
+    setEmpresasLoaded(false);
     if (responsavel) {
       setForm({
         nome: responsavel.nome || "",
@@ -131,13 +150,26 @@ export function ResponsavelTecnicoFormDialog({ open, onOpenChange, responsavel }
     };
 
     try {
-      await save.mutateAsync({ id: responsavel?.id, input: payload });
+      const saved = await save.mutateAsync({ id: responsavel?.id, input: payload });
+      const responsavelId = responsavel?.id || saved?.id;
+      if (responsavelId) {
+        await saveEmpresas.mutateAsync({
+          responsavelId,
+          vinculos: empresas.map((e) => ({
+            company_id: e.company_id,
+            principal: e.principal,
+            funcao: e.funcao.trim() || null,
+          })),
+        });
+      }
       toast.success(isEdit ? "Responsável técnico atualizado!" : "Responsável técnico cadastrado!");
       onOpenChange(false);
     } catch (err: any) {
       toast.error(friendlyResponsavelError(err));
     }
   };
+
+  const isSaving = save.isPending || saveEmpresas.isPending;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -150,11 +182,14 @@ export function ResponsavelTecnicoFormDialog({ open, onOpenChange, responsavel }
         </DialogHeader>
 
         <Tabs value={tab} onValueChange={setTab}>
-          <TabsList className="grid w-full grid-cols-4">
+          <TabsList className="grid w-full grid-cols-5">
             <TabsTrigger value="dados">Dados</TabsTrigger>
             <TabsTrigger value="endereco">Endereço</TabsTrigger>
             <TabsTrigger value="contato">Contato</TabsTrigger>
             <TabsTrigger value="extras">Extras</TabsTrigger>
+            <TabsTrigger value="empresas">
+              Empresas{empresas.length > 0 ? ` (${empresas.length})` : ""}
+            </TabsTrigger>
           </TabsList>
 
           <TabsContent value="dados" className="mt-4 space-y-4">
@@ -279,12 +314,23 @@ export function ResponsavelTecnicoFormDialog({ open, onOpenChange, responsavel }
               </div>
             </div>
           </TabsContent>
+
+          <TabsContent value="empresas" className="mt-4 space-y-3">
+            <p className="text-sm text-muted-foreground">
+              Marque as empresas pelas quais este contador é responsável. O vínculo é salvo junto com o cadastro e aparece na aba Resp. Técnica da empresa e no painel do módulo Fiscal.
+            </p>
+            <ResponsavelEmpresasPicker
+              value={empresas}
+              onChange={setEmpresas}
+              defaultFuncao={form.cargo || "Contador Responsável"}
+            />
+          </TabsContent>
         </Tabs>
 
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={save.isPending}>Cancelar</Button>
-          <Button className="btn-gold" onClick={handleSubmit} disabled={save.isPending}>
-            {save.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={isSaving}>Cancelar</Button>
+          <Button className="btn-gold" onClick={handleSubmit} disabled={isSaving}>
+            {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
             {isEdit ? "Salvar alterações" : "Cadastrar"}
           </Button>
         </DialogFooter>

@@ -88,7 +88,7 @@ const Navbar = () => {
             </Button>
           </Link>
           <Link to="/auth?mode=internal">
-            <Button variant="outline" size="sm" className="btn-outline-glow">
+            <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-foreground">
               Portal Interno
             </Button>
           </Link>
@@ -130,8 +130,13 @@ const Navbar = () => {
             ))}
             <div className="mt-4 pt-4 border-t border-primary/10 flex flex-col gap-3">
               <Link to="/auth" onClick={() => setMobileMenuOpen(false)}>
-                <Button variant="outline" className="w-full btn-outline-glow">
+                <Button variant="ghost" className="w-full text-muted-foreground hover:text-foreground">
                   Área do Cliente
+                </Button>
+              </Link>
+              <Link to="/auth?mode=internal" onClick={() => setMobileMenuOpen(false)}>
+                <Button variant="ghost" className="w-full text-muted-foreground hover:text-foreground">
+                  Portal Interno
                 </Button>
               </Link>
               <a href={`https://wa.me/${SITE_CONFIG.whatsapp}`} target="_blank" rel="noopener noreferrer">

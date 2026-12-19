@@ -8,8 +8,19 @@ import { supabase } from "@/integrations/supabase/client";
 export const SEFAZ_TOKEN_KEY = "sefaz_api_token";
 export const SEFAZ_URL_KEY = "sefaz_api_url";
 
+/** URL oficial da API Central SEFAZ (usada quando VITE_SEFAZ_API_URL não está definida). */
+export const SEFAZ_API_DEFAULT_URL = "https://robo.gestorroutiner.com";
+
 const envUrl = ((import.meta.env.VITE_SEFAZ_API_URL as string | undefined) ?? "").trim();
 const envToken = ((import.meta.env.VITE_SEFAZ_API_TOKEN as string | undefined) ?? "").trim();
+
+/** Normaliza a URL digitada: remove espaços e barras finais; aceita "robo.dominio.com" sem esquema. */
+export function normalizeSefazUrl(raw?: string | null): string {
+  let v = (raw ?? "").trim();
+  if (!v) return "";
+  if (!/^https?:\/\//i.test(v)) v = `https://${v}`;
+  return v.replace(/\/+$/, "");
+}
 
 let tenantId: string | null = null;
 let storedUrl: string | null = null;
@@ -17,15 +28,17 @@ let storedToken: string | null = null;
 
 export function configureSefazApi(cfg: { tenantId?: string | null; url?: string | null; token?: string | null }) {
   if ("tenantId" in cfg) tenantId = cfg.tenantId?.trim() || null;
-  if ("url" in cfg) storedUrl = cfg.url?.trim() || null;
+  if ("url" in cfg) storedUrl = normalizeSefazUrl(cfg.url) || null;
   if ("token" in cfg) storedToken = cfg.token?.trim() || null;
 }
 
-/** URL base efetiva (variável de ambiente tem prioridade; senão, a URL salva nas configurações). */
-export const sefazApiBaseUrl = () => (envUrl || storedUrl || "").replace(/\/+$/, "");
+/** URL base efetiva: variável de ambiente > URL salva nas configurações > URL oficial da API. */
+export const sefazApiBaseUrl = () => normalizeSefazUrl(envUrl || storedUrl || SEFAZ_API_DEFAULT_URL);
 export const sefazApiUrlFromEnv = () => !!envUrl;
 export const sefazApiEnvUrl = () => envUrl;
 export const sefazApiTenantId = () => tenantId;
+/** URL salva nas configurações (sem a variável de ambiente nem o padrão). */
+export const sefazApiStoredUrl = () => storedUrl;
 
 /** Token Bearer: salvo no escritório > variável de ambiente. Nunca é exposto em logs ou mensagens. */
 export async function getSefazToken(): Promise<string | null> {

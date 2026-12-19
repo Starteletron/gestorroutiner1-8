@@ -3,14 +3,17 @@ import { getSefazToken, sefazApiBaseUrl } from "./auth";
 /** Erro padronizado da API Central SEFAZ. Nunca carrega o token. */
 export class SefazApiError extends Error {
   status: number;
-  code: "no_url" | "no_token" | "timeout" | "network" | "http" | "parse";
+  code: "no_url" | "no_token" | "timeout" | "network" | "cors" | "offline" | "http" | "parse";
   detail?: unknown;
-  constructor(message: string, opts: { status?: number; code?: SefazApiError["code"]; detail?: unknown } = {}) {
+  /** Detalhe técnico seguro (sem token) para diagnóstico na tela. */
+  technical?: string;
+  constructor(message: string, opts: { status?: number; code?: SefazApiError["code"]; detail?: unknown; technical?: string } = {}) {
     super(message);
     this.name = "SefazApiError";
     this.status = opts.status ?? 0;
     this.code = opts.code ?? "http";
     this.detail = opts.detail;
+    this.technical = opts.technical;
   }
 }
 
@@ -30,7 +33,12 @@ export interface RequestOptions {
 function buildUrl(path: string, query?: RequestOptions["query"]): string {
   const base = sefazApiBaseUrl();
   if (!base) throw new SefazApiError("A URL da API Central SEFAZ não está configurada.", { code: "no_url" });
-  const url = new URL(`${base}${path.startsWith("/") ? path : `/${path}`}`);
+  let url: URL;
+  try {
+    url = new URL(`${base}${path.startsWith("/") ? path : `/${path}`}`);
+  } catch {
+    throw new SefazApiError("A URL configurada para a API Central SEFAZ não é válida.", { code: "no_url", technical: base });
+  }
   for (const [k, v] of Object.entries(query ?? {})) {
     if (v !== null && v !== undefined && v !== "") url.searchParams.set(k, String(v));
   }
@@ -80,12 +88,23 @@ async function rawFetch(path: string, opts: RequestOptions): Promise<Response> {
   const onAbort = () => controller.abort();
   opts.signal?.addEventListener("abort", onAbort);
   try {
-    return await fetch(url, { method: opts.method ?? "GET", headers, body, signal: controller.signal });
+    return await fetch(url, { method: opts.method ?? "GET", headers, body, signal: controller.signal, mode: "cors", credentials: "omit" });
   } catch (e) {
     if ((e as Error)?.name === "AbortError") {
-      throw new SefazApiError("A API Central SEFAZ demorou para responder (tempo esgotado).", { code: "timeout" });
+      throw new SefazApiError("A API Central SEFAZ demorou para responder (tempo esgotado).", { code: "timeout", technical: `Tempo esgotado em ${url}` });
     }
-    throw new SefazApiError("Não foi possível conectar à API Central SEFAZ. Verifique a internet e a URL configurada.", { code: "network" });
+    // O navegador não expõe o motivo real de uma falha de fetch (CORS, DNS, TLS, offline).
+    // Quando o navegador está sem internet, é falha de rede; caso contrário, o mais provável
+    // é CORS bloqueando a leitura da resposta ou o host da API inacessível.
+    const offline = typeof navigator !== "undefined" && navigator.onLine === false;
+    const raw = (e as Error)?.message || String(e);
+    if (offline) {
+      throw new SefazApiError("Sem conexão com a internet neste dispositivo.", { code: "offline", technical: raw });
+    }
+    throw new SefazApiError(
+      "Não foi possível ler a resposta da API Central SEFAZ. Pode ser bloqueio de CORS na API, certificado/host inválido ou a API fora do ar.",
+      { code: "cors", technical: `${raw} · ${url}` },
+    );
   } finally {
     clearTimeout(timeout);
     opts.signal?.removeEventListener("abort", onAbort);

@@ -9,8 +9,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useTenant } from "@/contexts/TenantContext";
 import { useSefazApiConfig, useSefazDiagnostic, useSefazHealth } from "@/hooks/useSefazApi";
-import { SEFAZ_TOKEN_KEY, SEFAZ_URL_KEY, loadSefazApiSettings, saveSefazApiSetting, sefazApiBaseUrl, sefazApiEnvUrl, sefazApiUrlFromEnv } from "@/lib/sefaz-api/auth";
+import { SEFAZ_API_DEFAULT_URL, SEFAZ_TOKEN_KEY, SEFAZ_URL_KEY, loadSefazApiSettings, normalizeSefazUrl, saveSefazApiSetting, sefazApiBaseUrl, sefazApiEnvUrl, sefazApiUrlFromEnv } from "@/lib/sefaz-api/auth";
 import { sefazErrorMessage } from "@/lib/sefaz-api/client";
+import { testSefazConnection, type ConnectionTestResult } from "@/lib/sefaz-api/connection-test";
 import { TONE_CLASS, dateTimeBR } from "@/lib/central-rules";
 
 /** Configuração da API Central SEFAZ (FastAPI): URL base, token Bearer e teste de conexão. */
@@ -22,6 +23,8 @@ export function SefazApiSettingsCard() {
   const [token, setToken] = useState("");
   const [showToken, setShowToken] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [testing, setTesting] = useState(false);
+  const [testResult, setTestResult] = useState<ConnectionTestResult | null>(null);
 
   useEffect(() => {
     if (!tenant?.id || !ready) return;
@@ -39,13 +42,26 @@ export function SefazApiSettingsCard() {
     if (!tenant?.id) return;
     setSaving(true);
     try {
-      await saveSefazApiSetting(tenant.id, SEFAZ_URL_KEY, url);
+      await saveSefazApiSetting(tenant.id, SEFAZ_URL_KEY, normalizeSefazUrl(url));
       await saveSefazApiSetting(tenant.id, SEFAZ_TOKEN_KEY, token);
       toast.success("Configuração da API Central SEFAZ salva.");
       queryClient.invalidateQueries({ predicate: (q) => String(q.queryKey[0]).startsWith("sefaz-api-") });
     } catch (e) {
       toast.error(sefazErrorMessage(e));
     } finally { setSaving(false); }
+  };
+
+  // Teste completo: URL → /health → status → versão → token → /diagnostico.
+  const runTest = async () => {
+    setTesting(true);
+    setTestResult(null);
+    try {
+      const result = await testSefazConnection(url, token);
+      setTestResult(result);
+      if (result.outcome === "online") toast.success(result.summary);
+      else toast.error(result.summary);
+      queryClient.invalidateQueries({ predicate: (q) => String(q.queryKey[0]).startsWith("sefaz-api-") });
+    } finally { setTesting(false); }
   };
 
   const online = health.isSuccess && health.data?.status === "online";
@@ -63,11 +79,13 @@ export function SefazApiSettingsCard() {
         <CardContent className="space-y-4">
           <div className="space-y-2">
             <Label htmlFor="sefaz-api-url">URL da API</Label>
-            <Input id="sefaz-api-url" placeholder="https://sua-api-sefaz.exemplo.com" value={url} onChange={(e) => setUrl(e.target.value)} disabled={sefazApiUrlFromEnv()} />
+            <Input id="sefaz-api-url" placeholder={SEFAZ_API_DEFAULT_URL} value={url} onChange={(e) => setUrl(e.target.value)} disabled={sefazApiUrlFromEnv()} />
             {sefazApiUrlFromEnv() ? (
               <p className="text-xs text-muted-foreground">Definida pela variável de ambiente VITE_SEFAZ_API_URL: <span className="font-mono">{envUrl}</span></p>
             ) : (
-              <p className="text-xs text-muted-foreground">Também pode ser definida pela variável de ambiente VITE_SEFAZ_API_URL.</p>
+              <p className="text-xs text-muted-foreground">
+                Em branco, o sistema usa a API oficial <span className="font-mono">{SEFAZ_API_DEFAULT_URL}</span>. Também pode ser definida pela variável de ambiente VITE_SEFAZ_API_URL.
+              </p>
             )}
           </div>
           <div className="space-y-2">
@@ -87,8 +105,8 @@ export function SefazApiSettingsCard() {
             <Button onClick={save} disabled={saving || !tenant?.id}>
               {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}Salvar configuração
             </Button>
-            <Button variant="outline" onClick={() => health.refetch()} disabled={!baseUrl || health.isFetching}>
-              {health.isFetching ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Activity className="mr-2 h-4 w-4" />}Testar conexão
+            <Button variant="outline" onClick={runTest} disabled={testing}>
+              {testing ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Activity className="mr-2 h-4 w-4" />}Testar conexão
             </Button>
             <Button variant="outline" onClick={() => diag.refetch()} disabled={!baseUrl || !token.trim() || diag.isFetching}>
               {diag.isFetching ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Bot className="mr-2 h-4 w-4" />}Diagnóstico técnico
@@ -116,10 +134,46 @@ export function SefazApiSettingsCard() {
               </div>
             )}
           </div>
+
+          {testResult && (
+            <div className="rounded-lg border p-3 text-sm" data-testid="sefaz-connection-test">
+              <p className="mb-2 flex flex-wrap items-center gap-2 font-medium">
+                {testResult.outcome === "online" ? <CheckCircle2 className="h-4 w-4 text-success" /> : <XCircle className="h-4 w-4 text-destructive" />}
+                <span>{testResult.summary}</span>
+                <Badge className={TONE_CLASS[testResult.outcome === "online" ? "success" : testResult.outcome === "token_invalid" ? "warning" : "danger"]}>
+                  {testResult.outcome === "online" ? "API online" : testResult.outcome === "offline" ? "API offline"
+                    : testResult.outcome === "token_invalid" ? "Token inválido" : testResult.outcome === "cors" ? "CORS bloqueando"
+                    : testResult.outcome === "config" ? "Erro de configuração" : "Erro na API"}
+                </Badge>
+              </p>
+              <ul className="space-y-1">
+                {testResult.steps.map((s) => (
+                  <li key={s.id} className="flex items-start gap-2">
+                    {s.state === "ok" ? <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-success" />
+                      : s.state === "error" ? <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-destructive" />
+                      : <Loader2 className="mt-0.5 h-4 w-4 shrink-0 animate-spin text-muted-foreground" />}
+                    <span className="min-w-0 flex-1">
+                      <span className="font-medium">{s.label}: </span>
+                      <span className={s.state === "error" ? "text-destructive" : "text-muted-foreground"}>{s.detail}</span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              {testResult.outcome === "cors" && (
+                <p className="mt-2 text-xs text-muted-foreground">
+                  No servidor da API (FastAPI), autorize a origem <span className="font-mono">https://gestorroutiner.com</span> no CORSMiddleware
+                  com os métodos GET, POST, DELETE, OPTIONS e os cabeçalhos Authorization e Content-Type.
+                </p>
+              )}
+              {testResult.technical && (
+                <p className="mt-2 break-words font-mono text-xs text-muted-foreground">Detalhe técnico: {testResult.technical}</p>
+              )}
+            </div>
+          )}
         </CardContent>
       </Card>
 
-      {diag.data && (
+      {(diag.data ?? testResult?.diagnostic) && (
         <Card>
           <CardHeader>
             <CardTitle className="text-base">Diagnóstico do servidor</CardTitle>
@@ -127,7 +181,7 @@ export function SefazApiSettingsCard() {
           </CardHeader>
           <CardContent>
             <dl className="grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-3">
-              {Object.entries(diag.data).map(([k, v]) => (
+              {Object.entries(diag.data ?? testResult?.diagnostic ?? {}).map(([k, v]) => (
                 <div key={k} className="rounded-md border p-2">
                   <dt className="text-xs text-muted-foreground">{k}</dt>
                   <dd className="break-words font-medium">{typeof v === "object" && v !== null ? JSON.stringify(v) : String(v ?? "—")}</dd>

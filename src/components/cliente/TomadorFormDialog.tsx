@@ -87,9 +87,17 @@ const TRIBUTACAO_FEDERAL_OPTIONS = [
 ];
 
 const PAISES_COMUNS = [
-  "Brasil", "Estados Unidos", "Argentina", "Paraguai", "Uruguai", 
+  "Brasil", "Estados Unidos", "Argentina", "Paraguai", "Uruguai",
   "Chile", "Portugal", "Espanha", "Alemanha", "China", "Japão"
 ];
+
+const maskPhone = (raw: string) => {
+  const d = raw.replace(/\D/g, "").slice(0, 11);
+  if (d.length <= 2) return d.length ? `(${d}` : "";
+  if (d.length <= 6) return `(${d.slice(0, 2)}) ${d.slice(2)}`;
+  if (d.length <= 10) return `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}`;
+  return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`;
+};
 
 const tomadorSchema = z.object({
   // Dados básicos
@@ -306,12 +314,14 @@ export function TomadorFormDialog({
     ? ((selectedCompany?.configuracoes as any).site_submodulos as string[]).includes("site_lavajato")
     : false;
   const [activeTab, setActiveTab] = useState<string>("identificacao");
+  const [mainTab, setMainTab] = useState<"dados" | "carros">("dados");
   const [pendingVehicles, setPendingVehicles] = useState<VehicleDraft[]>([]);
   const [isLoadingCep, setIsLoadingCep] = useState(false);
 
   useEffect(() => {
     if (open) {
       setActiveTab("identificacao");
+      setMainTab("dados");
       setPendingVehicles([]);
     }
   }, [open]);
@@ -437,15 +447,23 @@ export function TomadorFormDialog({
     }
   };
 
-  // Reset form when tomador changes
+  // Reset form when tomador changes (evita resetar enquanto o usuário digita)
+  const lastResetKeyRef = useRef<string>("");
   useEffect(() => {
-    if (open) {
+    if (!open) {
+      lastResetKeyRef.current = "";
+      return;
+    }
+    {
+      const resetKey = `${tomador?.id ?? "novo"}|${effectiveCompanyId ?? ""}`;
+      if (lastResetKeyRef.current === resetKey) return;
+      lastResetKeyRef.current = resetKey;
       const isNewTomador = !tomador;
       
       // Parse legacy address if new fields are empty
       const hasNewAddressFields = tomador?.endereco_rua || tomador?.endereco_cidade;
-      const legacyParsed = !hasNewAddressFields && tomador?.endereco 
-        ? parseLegacyAddress(tomador.endereco) 
+      const legacyParsed: ReturnType<typeof parseLegacyAddress> = !hasNewAddressFields && tomador?.endereco
+        ? parseLegacyAddress(tomador.endereco)
         : {};
       
       // For new tomadores, pre-fill based on company (provider) data
@@ -655,7 +673,7 @@ export function TomadorFormDialog({
     }
   };
 
-  const parseNumericValue = (value: string | undefined, decimals: number = 2): number | null => {
+  const parseNumericValue = (value: string | undefined, _decimals: number = 2): number | null => {
     if (!value) return null;
     const parsed = parseFloat(value.replace(",", "."));
     return isNaN(parsed) || parsed < 0 ? null : parsed;
@@ -724,13 +742,14 @@ export function TomadorFormDialog({
         aliquota_iss: parseNumericValue(data.aliquota_iss, 4),
       };
 
+      let savedTomadorId: string | undefined;
       if (tomador?.id) {
         const { error } = await supabase
           .from("tomadores")
           .update(payload as any)
           .eq("id", tomador.id);
         if (error) throw error;
-        return tomador.id as string;
+        savedTomadorId = tomador.id as string;
       } else {
         const { data: inserted, error } = await supabase
           .from("tomadores")
@@ -738,7 +757,7 @@ export function TomadorFormDialog({
           .select("id")
           .single();
         if (error) throw error;
-        return inserted?.id as string | undefined;
+        savedTomadorId = inserted?.id as string | undefined;
       }
 
       // Mantém o cliente do PDV sincronizado (evita registro duplicado na lista de clientes)
@@ -768,6 +787,7 @@ export function TomadorFormDialog({
         mac_dispositivo: data.mac_dispositivo?.trim() || null,
       };
 
+      let targetCustomerId: string | null = pdvCustomerId || null;
       if (pdvCustomerId) {
         const { error: pdvError } = await supabase
           .from("pdv_customers")
@@ -781,27 +801,29 @@ export function TomadorFormDialog({
           .select("id")
           .single();
         if (pdvError) throw pdvError;
-
-        // Carros informados na aba "Carros" do cliente novo
-        if (pendingVehicles.length > 0) {
-          const { error: vehError } = await (supabase as any).from("lavajato_vehicles").insert(
-            pendingVehicles.map((v) => ({
-              company_id: effectiveCompanyId,
-              customer_id: (createdCustomer as any).id,
-              placa: v.placa,
-              marca: v.marca?.trim() || null,
-              modelo: v.modelo?.trim() || null,
-              cor: v.cor?.trim() || null,
-              ano: v.ano ? Number(v.ano) : null,
-              tipo: v.tipo || "carro",
-              responsavel: data.nome.trim(),
-              telefone: data.telefone?.trim() || null,
-            })),
-          );
-          if (vehError) throw vehError;
-        }
+        targetCustomerId = (createdCustomer as any)?.id ?? null;
       }
 
+      // Carros informados na aba "Carros" (cliente novo ou já existente)
+      if (targetCustomerId && pendingVehicles.length > 0) {
+        const { error: vehError } = await (supabase as any).from("lavajato_vehicles").insert(
+          pendingVehicles.map((v) => ({
+            company_id: effectiveCompanyId,
+            customer_id: targetCustomerId,
+            placa: v.placa,
+            marca: v.marca?.trim() || null,
+            modelo: v.modelo?.trim() || null,
+            cor: v.cor?.trim() || null,
+            ano: v.ano ? Number(v.ano) : null,
+            tipo: v.tipo || "carro",
+            responsavel: data.nome.trim(),
+            telefone: data.telefone?.trim() || null,
+          })),
+        );
+        if (vehError) throw vehError;
+      }
+
+      return savedTomadorId;
     },
     onSuccess: (newTomadorId) => {
       toast.success(tomador ? "Cliente atualizado!" : "Cliente cadastrado!");
@@ -823,9 +845,28 @@ export function TomadorFormDialog({
     setIsSubmitting(true);
     try {
       await mutation.mutateAsync(data);
+    } catch {
+      // erro já exibido pelo onError da mutation
     } finally {
       setIsSubmitting(false);
     }
+  };
+
+  const onInvalid = (errors: any) => {
+    const firstKey = Object.keys(errors)[0];
+    const msg = firstKey ? errors[firstKey]?.message : null;
+    toast.error(msg || "Verifique os campos obrigatórios antes de salvar.");
+    // Leva o usuário para a aba onde está o campo com erro
+    const fieldTab: Record<string, string> = {
+      nome: "identificacao", cpf_cnpj: "identificacao", tipo_pessoa: "identificacao",
+      telefone: "identificacao", telefone_secundario: "identificacao",
+      email: "identificacao", email_secundario: "identificacao",
+      endereco_cep: "endereco", endereco_rua: "endereco", endereco_numero: "endereco",
+      endereco_bairro: "endereco", endereco_cidade: "endereco", endereco_uf: "endereco",
+      endereco_pais: "endereco", codigo_municipio_ibge: "endereco",
+      indicador_ie: "fiscal", inscricao_estadual: "fiscal",
+    };
+    if (firstKey && fieldTab[firstKey]) setActiveTab(fieldTab[firstKey]);
   };
 
   const showTributacaoFederal = !prestadorSimplesNacional;
@@ -833,7 +874,7 @@ export function TomadorFormDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className={cn("mobile-native-dialog max-w-2xl max-h-[90vh] overflow-y-auto", isDark && "bg-card text-card-foreground border-border [&_input]:bg-input [&_input]:border-border [&_input]:text-foreground [&_textarea]:bg-input [&_textarea]:border-border [&_textarea]:text-foreground [&_[role=combobox]]:bg-input [&_[role=combobox]]:border-border [&_[role=combobox]]:text-foreground")}>
+      <DialogContent className={cn("mobile-native-dialog max-w-3xl max-h-[90vh] overflow-y-auto", isDark && "bg-card text-card-foreground border-border [&_input]:bg-input [&_input]:border-border [&_input]:text-foreground [&_textarea]:bg-input [&_textarea]:border-border [&_textarea]:text-foreground [&_[role=combobox]]:bg-input [&_[role=combobox]]:border-border [&_[role=combobox]]:text-foreground")}>
         <DialogHeader className="mobile-native-dialog-header">
           <DialogTitle className="flex items-center gap-2">
             <UserPlus className="h-5 w-5 text-primary" />
@@ -842,15 +883,15 @@ export function TomadorFormDialog({
         </DialogHeader>
 
         {lavaJatoAtivo && (
-          <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as "dados" | "carros")}>
-            <TabsList>
+          <Tabs value={mainTab} onValueChange={(v) => setMainTab(v as "dados" | "carros")}>
+            <TabsList className="grid w-full grid-cols-2">
               <TabsTrigger value="dados">Dados do cliente</TabsTrigger>
               <TabsTrigger value="carros">Carros</TabsTrigger>
             </TabsList>
           </Tabs>
         )}
 
-        {lavaJatoAtivo && activeTab === "carros" && (
+        {lavaJatoAtivo && mainTab === "carros" && (
           <div className="space-y-4">
             <CustomerVehiclesTab
               companyId={effectiveCompanyId}
@@ -858,7 +899,7 @@ export function TomadorFormDialog({
               pendingVehicles={pendingVehicles}
               onPendingChange={setPendingVehicles}
             />
-            <Button type="button" variant="outline" className="w-full" onClick={() => setActiveTab("dados")}>
+            <Button type="button" variant="outline" className="w-full" onClick={() => setMainTab("dados")}>
               Voltar aos dados do cliente
             </Button>
           </div>
@@ -866,8 +907,8 @@ export function TomadorFormDialog({
 
         <Form {...form}>
           <form
-            onSubmit={form.handleSubmit(onSubmit)}
-            className={cn("space-y-4", lavaJatoAtivo && activeTab !== "dados" && "hidden")}
+            onSubmit={form.handleSubmit(onSubmit, onInvalid)}
+            className={cn("space-y-4", lavaJatoAtivo && mainTab !== "dados" && "hidden")}
           >
 
             {/* Botão para Importar Cartão CNPJ - apenas para novo tomador */}
@@ -1030,7 +1071,7 @@ export function TomadorFormDialog({
 
             {/* Navegação por Abas Organizadas */}
             <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-              <TabsList className="grid w-full grid-cols-4 sm:grid-cols-5 h-auto p-1 bg-muted/60 rounded-xl gap-1">
+              <TabsList className="grid w-full grid-cols-4 h-auto p-1 bg-muted/60 rounded-xl gap-1">
                 <TabsTrigger value="identificacao" className="text-xs py-2 data-[state=active]:bg-background data-[state=active]:shadow-sm rounded-lg flex items-center gap-1.5">
                   <UserPlus className="h-3.5 w-3.5 shrink-0" />
                   <span className="truncate">Identificação</span>
@@ -1045,13 +1086,8 @@ export function TomadorFormDialog({
                 </TabsTrigger>
                 <TabsTrigger value="servico" className="text-xs py-2 data-[state=active]:bg-background data-[state=active]:shadow-sm rounded-lg flex items-center gap-1.5">
                   <Receipt className="h-3.5 w-3.5 shrink-0" />
-                  <span className="truncate">Plano / Acesso</span>
+                  <span className="truncate">Serviço / Fiscal</span>
                 </TabsTrigger>
-                {lavaJatoAtivo && (
-                  <TabsTrigger value="carros" className="text-xs py-2 data-[state=active]:bg-background data-[state=active]:shadow-sm rounded-lg flex items-center gap-1.5">
-                    🚗 <span className="truncate">Veículos</span>
-                  </TabsTrigger>
-                )}
               </TabsList>
             </Tabs>
 
@@ -1090,7 +1126,31 @@ export function TomadorFormDialog({
                           <FormItem>
                             <FormLabel className="text-xs font-medium">CPF ou CNPJ *</FormLabel>
                             <FormControl>
-                              <Input placeholder="000.000.000-00 ou 00.000.000/0000-00" {...field} />
+                              <Input
+                                placeholder="000.000.000-00 ou 00.000.000/0000-00"
+                                inputMode="numeric"
+                                maxLength={18}
+                                {...field}
+                                onChange={(e) => {
+                                  const d = e.target.value.replace(/\D/g, "").slice(0, 14);
+                                  let masked = d;
+                                  if (d.length <= 11) {
+                                    masked = d
+                                      .replace(/^(\d{3})(\d)/, "$1.$2")
+                                      .replace(/^(\d{3})\.(\d{3})(\d)/, "$1.$2.$3")
+                                      .replace(/\.(\d{3})(\d)/, ".$1-$2");
+                                  } else {
+                                    masked = d
+                                      .replace(/^(\d{2})(\d)/, "$1.$2")
+                                      .replace(/^(\d{2})\.(\d{3})(\d)/, "$1.$2.$3")
+                                      .replace(/\.(\d{3})(\d)/, ".$1/$2")
+                                      .replace(/(\d{4})(\d)/, "$1-$2");
+                                  }
+                                  field.onChange(masked);
+                                  if (d.length === 14) form.setValue("tipo_pessoa", "juridica");
+                                  else if (d.length === 11) form.setValue("tipo_pessoa", "fisica");
+                                }}
+                              />
                             </FormControl>
                             <FormMessage />
                           </FormItem>
@@ -1129,7 +1189,13 @@ export function TomadorFormDialog({
                           <FormItem>
                             <FormLabel className="text-xs font-medium">Telefone / Celular</FormLabel>
                             <FormControl>
-                              <Input placeholder="(00) 00000-0000" {...field} />
+                              <Input
+                                placeholder="(00) 00000-0000"
+                                inputMode="tel"
+                                maxLength={15}
+                                {...field}
+                                onChange={(e) => field.onChange(maskPhone(e.target.value))}
+                              />
                             </FormControl>
                             <FormMessage />
                           </FormItem>
@@ -1143,7 +1209,13 @@ export function TomadorFormDialog({
                           <FormItem>
                             <FormLabel className="text-xs font-medium">Telefone Secundário / WhatsApp</FormLabel>
                             <FormControl>
-                              <Input placeholder="(00) 00000-0000" {...field} />
+                              <Input
+                                placeholder="(00) 00000-0000"
+                                inputMode="tel"
+                                maxLength={15}
+                                {...field}
+                                onChange={(e) => field.onChange(maskPhone(e.target.value))}
+                              />
                             </FormControl>
                             <FormMessage />
                           </FormItem>
@@ -1205,7 +1277,7 @@ export function TomadorFormDialog({
               </div>
             )}
 
-            <Accordion type="multiple" defaultValue={["fiscal", "endereco", "servicos"]} className="w-full">
+            <Accordion type="multiple" defaultValue={["fiscal", "endereco", "servico", "prestador", "localizacao", "reducao", "tributacao_federal", "issqn"]} className="w-full">
               {/* Dados Fiscais / Inscrições */}
               <AccordionItem value="fiscal" className={activeTab === "fiscal" ? "block" : "hidden"}>
                 <AccordionTrigger className="hover:no-underline hidden">
@@ -1214,14 +1286,33 @@ export function TomadorFormDialog({
                     <span>Dados Fiscais / Inscrições</span>
                   </div>
                 </AccordionTrigger>
-                <AccordionContent className="space-y-4 pt-4">
+                <AccordionContent className="space-y-4 pt-2">
+                  <div className="flex justify-start">
+                    <Button type="button" variant="ghost" size="sm" onClick={() => setActiveTab("identificacao")}>
+                      ← Voltar para Identificação
+                    </Button>
+                  </div>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                     <FormField
                       control={form.control}
-                      name="tipo_pessoa"
+                      name="nome_fantasia"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>Tipo de Pessoa</FormLabel>
+                          <FormLabel>Nome Fantasia</FormLabel>
+                          <FormControl>
+                            <Input placeholder="Nome fantasia" {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    <FormField
+                      control={form.control}
+                      name="regime_tributario_tomador"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Regime Tributário</FormLabel>
                           <Select
                             value={field.value || "__none__"}
                             onValueChange={(v) => field.onChange(v === "__none__" ? "" : v)}
@@ -1233,25 +1324,13 @@ export function TomadorFormDialog({
                             </FormControl>
                             <SelectContent>
                               <SelectItem value="__none__">--</SelectItem>
-                              <SelectItem value="juridica">Pessoa Jurídica</SelectItem>
-                              <SelectItem value="fisica">Pessoa Física</SelectItem>
-                              <SelectItem value="estrangeiro">Estrangeiro</SelectItem>
+                              {REGIME_TRIBUTARIO_OPTIONS.map((o) => (
+                                <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
+                              ))}
+                              <SelectItem value="mei">MEI</SelectItem>
+                              <SelectItem value="pessoa_fisica">Pessoa Física</SelectItem>
                             </SelectContent>
                           </Select>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-
-                    <FormField
-                      control={form.control}
-                      name="nome_fantasia"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Nome Fantasia</FormLabel>
-                          <FormControl>
-                            <Input placeholder="Nome fantasia" {...field} />
-                          </FormControl>
                           <FormMessage />
                         </FormItem>
                       )}
@@ -1305,7 +1384,7 @@ export function TomadorFormDialog({
                     />
                   </div>
 
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                     <FormField
                       control={form.control}
                       name="inscricao_municipal"
@@ -1329,35 +1408,6 @@ export function TomadorFormDialog({
                           <FormControl>
                             <Input placeholder="SUFRAMA" {...field} />
                           </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-
-                    <FormField
-                      control={form.control}
-                      name="regime_tributario_tomador"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Regime Tributário</FormLabel>
-                          <Select
-                            value={field.value || "__none__"}
-                            onValueChange={(v) => field.onChange(v === "__none__" ? "" : v)}
-                          >
-                            <FormControl>
-                              <SelectTrigger>
-                                <SelectValue placeholder="Selecione" />
-                              </SelectTrigger>
-                            </FormControl>
-                            <SelectContent>
-                              <SelectItem value="__none__">--</SelectItem>
-                              {REGIME_TRIBUTARIO_OPTIONS.map((o) => (
-                                <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
-                              ))}
-                              <SelectItem value="mei">MEI</SelectItem>
-                              <SelectItem value="pessoa_fisica">Pessoa Física</SelectItem>
-                            </SelectContent>
-                          </Select>
                           <FormMessage />
                         </FormItem>
                       )}
@@ -1398,81 +1448,82 @@ export function TomadorFormDialog({
                     />
                   </div>
 
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                    <FormField
-                      control={form.control}
-                      name="responsavel_contato"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Responsável / Contato</FormLabel>
-                          <FormControl>
-                            <Input placeholder="Nome do contato" {...field} />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-
-                    <FormField
-                      control={form.control}
-                      name="telefone_secundario"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Telefone Secundário</FormLabel>
-                          <FormControl>
-                            <Input placeholder="(00) 00000-0000" {...field} />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-
-                    <FormField
-                      control={form.control}
-                      name="email_secundario"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>E-mail Secundário</FormLabel>
-                          <FormControl>
-                            <Input type="email" placeholder="email@exemplo.com" {...field} />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
+                  <div className="flex justify-end gap-2 pt-1">
+                    <Button type="button" variant="secondary" size="sm" onClick={() => setActiveTab("endereco")}>
+                      Avançar para Endereço →
+                    </Button>
                   </div>
                 </AccordionContent>
               </AccordionItem>
 
               {/* Endereço */}
-              <AccordionItem value="endereco">
-                <AccordionTrigger className="hover:no-underline">
+              <AccordionItem value="endereco" className={activeTab === "endereco" ? "block" : "hidden"}>
+                <AccordionTrigger className="hover:no-underline hidden">
                   <div className="flex items-center gap-2">
                     <MapPin className="h-4 w-4 text-muted-foreground" />
                     <span>Endereço</span>
                   </div>
                 </AccordionTrigger>
-                <AccordionContent className="space-y-4 pt-4">
-                  <FormField
-                    control={form.control}
-                    name="endereco_cep"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>CEP</FormLabel>
-                        <FormControl>
-                          <Input placeholder="00000-000" className="max-w-[140px]" {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
+                <AccordionContent className="space-y-4 pt-2">
+                  <div className="flex justify-start">
+                    <Button type="button" variant="ghost" size="sm" onClick={() => setActiveTab("fiscal")}>
+                      ← Voltar para Fiscal / IE
+                    </Button>
+                  </div>
 
-                  <div className="grid grid-cols-4 gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <FormField
+                      control={form.control}
+                      name="endereco_cep"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>CEP</FormLabel>
+                          <div className="flex items-center gap-2">
+                            <FormControl>
+                              <Input
+                                placeholder="00000-000"
+                                inputMode="numeric"
+                                maxLength={9}
+                                {...field}
+                                onChange={(e) => {
+                                  const digits = e.target.value.replace(/\D/g, "").slice(0, 8);
+                                  const masked = digits.length > 5 ? `${digits.slice(0, 5)}-${digits.slice(5)}` : digits;
+                                  field.onChange(masked);
+                                }}
+                                onBlur={(e) => {
+                                  field.onBlur();
+                                  handleCepLookup(e.target.value);
+                                }}
+                              />
+                            </FormControl>
+                            {isLoadingCep && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground shrink-0" />}
+                          </div>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    <FormField
+                      control={form.control}
+                      name="codigo_municipio_ibge"
+                      render={({ field }) => (
+                        <FormItem className="sm:col-span-2">
+                          <FormLabel>Código IBGE do Município</FormLabel>
+                          <FormControl>
+                            <Input placeholder="Ex.: 2111300" inputMode="numeric" maxLength={7} {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
                     <FormField
                       control={form.control}
                       name="endereco_rua"
                       render={({ field }) => (
-                        <FormItem className="col-span-3">
+                        <FormItem className="sm:col-span-3">
                           <FormLabel>Logradouro</FormLabel>
                           <FormControl>
                             <Input placeholder="Rua, Av., etc." {...field} />
@@ -1497,21 +1548,21 @@ export function TomadorFormDialog({
                     />
                   </div>
 
-                  <FormField
-                    control={form.control}
-                    name="endereco_bairro"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Bairro</FormLabel>
-                        <FormControl>
-                          <Input placeholder="Bairro" {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <FormField
+                      control={form.control}
+                      name="endereco_bairro"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Bairro</FormLabel>
+                          <FormControl>
+                            <Input placeholder="Bairro" {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
 
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                     <FormField
                       control={form.control}
                       name="endereco_complemento"
@@ -1525,42 +1576,40 @@ export function TomadorFormDialog({
                         </FormItem>
                       )}
                     />
+                  </div>
 
+                  <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
                     <FormField
                       control={form.control}
-                      name="codigo_municipio_ibge"
+                      name="endereco_pais"
                       render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Código IBGE do Município</FormLabel>
-                          <FormControl>
-                            <Input placeholder="Ex.: 2111300" {...field} />
-                          </FormControl>
+                        <FormItem className="sm:col-span-2">
+                          <FormLabel>País</FormLabel>
+                          <Select
+                            value={field.value || "Brasil"}
+                            onValueChange={field.onChange}
+                          >
+                            <FormControl>
+                              <SelectTrigger>
+                                <SelectValue placeholder="Selecione o país" />
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                              {PAISES_COMUNS.map((pais) => (
+                                <SelectItem key={pais} value={pais}>{pais}</SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
                           <FormMessage />
                         </FormItem>
                       )}
                     />
-                  </div>
 
-                  <FormField
-                    control={form.control}
-                    name="endereco_pais"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>País</FormLabel>
-                        <FormControl>
-                          <Input placeholder="Brasil" {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-
-                  <div className="grid grid-cols-3 gap-3">
                     <FormField
                       control={form.control}
                       name="endereco_cidade"
                       render={({ field }) => (
-                        <FormItem className="col-span-2">
+                        <FormItem>
                           <FormLabel>Município</FormLabel>
                           <FormControl>
                             <Input placeholder="Cidade" {...field} />
@@ -1599,18 +1648,29 @@ export function TomadorFormDialog({
                       )}
                     />
                   </div>
+
+                  <div className="flex justify-end gap-2 pt-1">
+                    <Button type="button" variant="secondary" size="sm" onClick={() => setActiveTab("servico")}>
+                      Avançar para Serviço →
+                    </Button>
+                  </div>
                 </AccordionContent>
               </AccordionItem>
 
               {/* Dados do Serviço */}
-              <AccordionItem value="servico">
-                <AccordionTrigger className="hover:no-underline">
+              <AccordionItem value="servico" id="accordion-servico" className={activeTab === "servico" ? "block" : "hidden"}>
+                <AccordionTrigger className="hover:no-underline hidden">
                   <div className="flex items-center gap-2">
                     <FileText className="h-4 w-4 text-muted-foreground" />
                     <span>Dados do Serviço</span>
                   </div>
                 </AccordionTrigger>
-                <AccordionContent className="space-y-4 pt-4">
+                <AccordionContent className="space-y-4 pt-2">
+                  <div className="flex justify-start">
+                    <Button type="button" variant="ghost" size="sm" onClick={() => setActiveTab("endereco")}>
+                      ← Voltar para Endereço
+                    </Button>
+                  </div>
                   <FormField
                     control={form.control}
                     name="descricao_servico_padrao"
@@ -1629,7 +1689,7 @@ export function TomadorFormDialog({
                     )}
                   />
 
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <FormField
                       control={form.control}
                       name="cnae_servico"
@@ -1676,10 +1736,7 @@ export function TomadorFormDialog({
                     )}
                   />
 
-                  <div className="grid grid-cols-2 gap-4">
-                  </div>
-
-                  <div className="grid grid-cols-3 gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <FormField
                       control={form.control}
                       name="valor_servico_padrao"
@@ -1723,7 +1780,7 @@ export function TomadorFormDialog({
                     />
                   </div>
 
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <FormField
                       control={form.control}
                       name="tipo_tributacao"
@@ -1804,11 +1861,25 @@ export function TomadorFormDialog({
                       }}
                     />
                   </div>
+
+                  <div className="flex justify-end gap-2 pt-1">
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => {
+                        const el = document.getElementById("accordion-prestador");
+                        el?.scrollIntoView({ behavior: "smooth", block: "start" });
+                      }}
+                    >
+                      Continuar para Prestador de Serviço →
+                    </Button>
+                  </div>
                 </AccordionContent>
               </AccordionItem>
 
               {/* 1. Dados do Prestador */}
-              <AccordionItem value="prestador">
+              <AccordionItem value="prestador" id="accordion-prestador" className={activeTab === "servico" ? "block" : "hidden"}>
                 <AccordionTrigger className="hover:no-underline">
                   <div className="flex items-center gap-2">
                     <Building2 className="h-4 w-4 text-muted-foreground" />
@@ -1872,7 +1943,7 @@ export function TomadorFormDialog({
               </AccordionItem>
 
               {/* 2. Localização do Tomador */}
-              <AccordionItem value="localizacao">
+              <AccordionItem value="localizacao" className={activeTab === "servico" ? "block" : "hidden"}>
                 <AccordionTrigger className="hover:no-underline">
                   <div className="flex items-center gap-2">
                     <MapPin className="h-4 w-4 text-muted-foreground" />
@@ -1984,7 +2055,7 @@ export function TomadorFormDialog({
               </AccordionItem>
 
               {/* 3. Redução de Base de Cálculo */}
-              <AccordionItem value="reducao">
+              <AccordionItem value="reducao" className={activeTab === "servico" ? "block" : "hidden"}>
                 <AccordionTrigger className="hover:no-underline">
                   <div className="flex items-center gap-2">
                     <Calculator className="h-4 w-4 text-muted-foreground" />
@@ -2060,7 +2131,7 @@ export function TomadorFormDialog({
               </AccordionItem>
 
               {/* 4. Tributação Federal (PIS/COFINS/CSLL) */}
-              <AccordionItem value="tributacao_federal">
+              <AccordionItem value="tributacao_federal" className={activeTab === "servico" ? "block" : "hidden"}>
                 <AccordionTrigger className="hover:no-underline">
                   <div className="flex items-center gap-2">
                     <Receipt className="h-4 w-4 text-muted-foreground" />
@@ -2184,7 +2255,7 @@ export function TomadorFormDialog({
               </AccordionItem>
 
               {/* 5. ISSQN */}
-              <AccordionItem value="issqn">
+              <AccordionItem value="issqn" className={activeTab === "servico" ? "block" : "hidden"}>
                 <AccordionTrigger className="hover:no-underline">
                   <div className="flex items-center gap-2">
                     <Receipt className="h-4 w-4 text-muted-foreground" />
@@ -2245,6 +2316,20 @@ export function TomadorFormDialog({
                       </FormItem>
                     )}
                   />
+
+                  <div className="flex justify-start gap-2 pt-1">
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => {
+                        const el = document.getElementById("accordion-servico");
+                        el?.scrollIntoView({ behavior: "smooth", block: "start" });
+                      }}
+                    >
+                      ↑ Voltar ao início de Serviço
+                    </Button>
+                  </div>
                 </AccordionContent>
               </AccordionItem>
             </Accordion>

@@ -30,7 +30,7 @@ async function resolveTenantId(tenantId?: string | null): Promise<string | null>
 export function friendlyResponsavelError(err: any): string {
   const msg = String(err?.message || err?.details || err || "");
   if (/schema cache|does not exist|relation .* does not exist/i.test(msg)) {
-    return "A estrutura de Responsáveis Técnicos ainda não foi criada no banco. Execute a migration pendente (supabase/migrations/20261220000000_responsaveis_tecnicos.sql) e recarregue a página.";
+    return "A estrutura de Responsáveis Técnicos ainda não está disponível no banco. Aguarde alguns instantes e recarregue a página.";
   }
   if (msg.includes("uq_responsaveis_tecnicos_tenant_cpf")) {
     return "Já existe um responsável técnico cadastrado com este CPF.";
@@ -54,10 +54,24 @@ export interface ResponsavelComVinculos extends ResponsavelTecnico {
   empresas_vinculadas: number;
 }
 
+/** Tenant efetivo do usuário: contexto do escritório com fallback para o perfil no banco. */
+export function useResolvedTenantId() {
+  const { tenant } = useTenant();
+  const contextTenantId = tenant?.id || null;
+
+  return useQuery({
+    queryKey: ["resolved-tenant-id", contextTenantId],
+    enabled: !contextTenantId,
+    staleTime: 5 * 60 * 1000,
+    queryFn: () => resolveTenantId(null),
+  });
+}
+
 /** Lista os responsáveis técnicos do escritório (tenant) com a contagem de empresas vinculadas. */
 export function useResponsaveisTecnicos() {
   const { tenant } = useTenant();
-  const tenantId = tenant?.id;
+  const { data: fallbackTenantId } = useResolvedTenantId();
+  const tenantId = tenant?.id || fallbackTenantId || null;
 
   return useQuery({
     queryKey: [RESPONSAVEIS_KEY, tenantId],

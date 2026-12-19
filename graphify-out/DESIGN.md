@@ -1,6 +1,6 @@
 # Design system
 
-Generated: 2026-12-19T22:47:58.372174+00:00
+Generated: 2026-12-19T23:11:57.843805+00:00
 
 ## Tokens
 - --background: 214 32% 93% (src/index.css)
@@ -243,6 +243,8 @@ Generated: 2026-12-19T22:47:58.372174+00:00
 - src/components/app/config/FiscalSettings.tsx
 - src/components/app/config/OverviewChartCard.tsx
 - src/components/app/config/OverviewKPICard.tsx
+- src/components/app/config/ResponsaveisTecnicosManager.tsx
+- src/components/app/config/ResponsavelTecnicoFormDialog.tsx
 - src/components/app/config/SefazApiSettingsCard.tsx
 - src/components/app/config/SubtasksManagerDialog.tsx
 - src/components/app/config/UserAccessCard.tsx
@@ -286,6 +288,7 @@ Generated: 2026-12-19T22:47:58.372174+00:00
 - src/components/app/empresas/ParcelamentosTab.tsx
 - src/components/app/empresas/PlanoAcessosTab.tsx
 - src/components/app/empresas/PlanoConfigCard.tsx
+- src/components/app/empresas/ResponsabilidadeTecnicaTab.tsx
 - src/components/app/empresas/ResponsaveisTab.tsx
 - src/components/app/empresas/SiteSubmodulesSelector.tsx
 - src/components/app/empresas/SocioFormDialog.tsx
@@ -383,6 +386,7 @@ Generated: 2026-12-19T22:47:58.372174+00:00
 - src/components/app/fiscal/FiscalMovementNotice.tsx
 - src/components/app/fiscal/FiscalObligationsStage.tsx
 - src/components/app/fiscal/FiscalPendenciesStage.tsx
+- src/components/app/fiscal/FiscalResponsaveisTecnicosPanel.tsx
 - src/components/app/fiscal/FiscalTaxesStage.tsx
 - src/components/app/fiscal/FiscalWorkflow.tsx
 - src/components/app/fiscal/FiscalWorkflowStage.tsx

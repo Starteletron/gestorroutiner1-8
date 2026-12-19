@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-19T22:47:58.372174+00:00",
+  "generated_at": "2026-12-19T23:11:57.843805+00:00",
   "files": [
     {
       "path": "last_part.sql",
@@ -1174,6 +1174,10 @@
       "bytes": 3056
     },
     {
+      "path": "src/hooks/useResponsaveisTecnicos.ts",
+      "bytes": 6651
+    },
+    {
       "path": "src/hooks/useNcmBase.ts",
       "bytes": 3954
     },
@@ -1320,6 +1324,10 @@
     {
       "path": "src/lib/quote-pdf-rules.ts",
       "bytes": 2236
+    },
+    {
+      "path": "src/lib/responsaveis-tecnicos.ts",
+      "bytes": 4943
     },
     {
       "path": "src/lib/payroll-payments.vitest.ts",
@@ -1831,7 +1839,7 @@
     },
     {
       "path": "src/pages/app/Configuracoes.tsx",
-      "bytes": 24625
+      "bytes": 25074
     },
     {
       "path": "src/pages/app/ConsultaTributariaNCM.tsx",
@@ -3246,6 +3254,10 @@
       "bytes": 3422
     },
     {
+      "path": "src/components/app/config/ResponsavelTecnicoFormDialog.tsx",
+      "bytes": 13105
+    },
+    {
       "path": "src/components/app/config/FiscalSettings.tsx",
       "bytes": 15903
     },
@@ -3268,6 +3280,10 @@
     {
       "path": "src/components/app/config/CodeBlock.tsx",
       "bytes": 2532
+    },
+    {
+      "path": "src/components/app/config/ResponsaveisTecnicosManager.tsx",
+      "bytes": 10255
     },
     {
       "path": "src/components/app/config/UserAccessCard.tsx",
@@ -3435,7 +3451,11 @@
     },
     {
       "path": "src/components/app/fiscal/FiscalCompanyHeader.tsx",
-      "bytes": 40984
+      "bytes": 41268
+    },
+    {
+      "path": "src/components/app/fiscal/FiscalResponsaveisTecnicosPanel.tsx",
+      "bytes": 7946
     },
     {
       "path": "src/components/app/fiscal/FiscalPendenciesStage.tsx",
@@ -3690,6 +3710,10 @@
       "bytes": 6080
     },
     {
+      "path": "src/components/app/empresas/ResponsabilidadeTecnicaTab.tsx",
+      "bytes": 7865
+    },
+    {
       "path": "src/components/app/empresas/ObrigacoesTab.tsx",
       "bytes": 26792
     },
@@ -3747,7 +3771,7 @@
     },
     {
       "path": "src/components/app/empresas/EmpresaFormDialog.tsx",
-      "bytes": 94843
+      "bytes": 95461
     },
     {
       "path": "src/components/app/empresas/DocumentoFormDialog.tsx",
@@ -4976,6 +5000,10 @@
     {
       "path": "supabase/migrations/20260818174904_3d284063-a0fa-4e55-bbbf-d948c209f618.sql",
       "bytes": 2698
+    },
+    {
+      "path": "supabase/migrations/20261003120000_responsaveis_tecnicos.sql",
+      "bytes": 6468
     },
     {
       "path": "supabase/migrations/20260704171622_15f1a1e7-f8cb-4a5a-99fc-1fb51d5242dc.sql",
@@ -8652,6 +8680,22 @@
       "target": "@/lib/offline/sync"
     },
     {
+      "source": "src/hooks/useResponsaveisTecnicos.ts",
+      "target": "@tanstack/react-query"
+    },
+    {
+      "source": "src/hooks/useResponsaveisTecnicos.ts",
+      "target": "@/integrations/supabase/client"
+    },
+    {
+      "source": "src/hooks/useResponsaveisTecnicos.ts",
+      "target": "@/contexts/TenantContext"
+    },
+    {
+      "source": "src/hooks/useResponsaveisTecnicos.ts",
+      "target": "@/lib/responsaveis-tecnicos"
+    },
+    {
       "source": "src/hooks/useNcmBase.ts",
       "target": "react"
     },
@@ -11994,6 +12038,10 @@
     {
       "source": "src/pages/app/Configuracoes.tsx",
       "target": "@/components/ui/reorderable-tabs-list"
+    },
+    {
+      "source": "src/pages/app/Configuracoes.tsx",
+      "target": "@/components/app/config/ResponsaveisTecnicosManager"
     },
     {
       "source": "src/pages/app/ConsultaTributariaNCM.tsx",
@@ -25992,6 +26040,58 @@
       "target": "lucide-react"
     },
     {
+      "source": "src/components/app/config/ResponsavelTecnicoFormDialog.tsx",
+      "target": "react"
+    },
+    {
+      "source": "src/components/app/config/ResponsavelTecnicoFormDialog.tsx",
+      "target": "@/components/ui/dialog"
+    },
+    {
+      "source": "src/components/app/config/ResponsavelTecnicoFormDialog.tsx",
+      "target": "@/components/ui/button"
+    },
+    {
+      "source": "src/components/app/config/ResponsavelTecnicoFormDialog.tsx",
+      "target": "@/components/ui/input"
+    },
+    {
+      "source": "src/components/app/config/ResponsavelTecnicoFormDialog.tsx",
+      "target": "@/components/ui/label"
+    },
+    {
+      "source": "src/components/app/config/ResponsavelTecnicoFormDialog.tsx",
+      "target": "@/components/ui/textarea"
+    },
+    {
+      "source": "src/components/app/config/ResponsavelTecnicoFormDialog.tsx",
+      "target": "@/components/ui/switch"
+    },
+    {
+      "source": "src/components/app/config/ResponsavelTecnicoFormDialog.tsx",
+      "target": "@/components/ui/select"
+    },
+    {
+      "source": "src/components/app/config/ResponsavelTecnicoFormDialog.tsx",
+      "target": "@/components/ui/tabs"
+    },
+    {
+      "source": "src/components/app/config/ResponsavelTecnicoFormDialog.tsx",
+      "target": "lucide-react"
+    },
+    {
+      "source": "src/components/app/config/ResponsavelTecnicoFormDialog.tsx",
+      "target": "sonner"
+    },
+    {
+      "source": "src/components/app/config/ResponsavelTecnicoFormDialog.tsx",
+      "target": "@/lib/responsaveis-tecnicos"
+    },
+    {
+      "source": "src/components/app/config/ResponsavelTecnicoFormDialog.tsx",
+      "target": "@/hooks/useResponsaveisTecnicos"
+    },
+    {
       "source": "src/components/app/config/FiscalSettings.tsx",
       "target": "react"
     },
@@ -26274,6 +26374,58 @@
     {
       "source": "src/components/app/config/CodeBlock.tsx",
       "target": "@/lib/utils"
+    },
+    {
+      "source": "src/components/app/config/ResponsaveisTecnicosManager.tsx",
+      "target": "react"
+    },
+    {
+      "source": "src/components/app/config/ResponsaveisTecnicosManager.tsx",
+      "target": "@/components/ui/card"
+    },
+    {
+      "source": "src/components/app/config/ResponsaveisTecnicosManager.tsx",
+      "target": "@/components/ui/button"
+    },
+    {
+      "source": "src/components/app/config/ResponsaveisTecnicosManager.tsx",
+      "target": "@/components/ui/input"
+    },
+    {
+      "source": "src/components/app/config/ResponsaveisTecnicosManager.tsx",
+      "target": "@/components/ui/badge"
+    },
+    {
+      "source": "src/components/app/config/ResponsaveisTecnicosManager.tsx",
+      "target": "@/components/ui/table"
+    },
+    {
+      "source": "src/components/app/config/ResponsaveisTecnicosManager.tsx",
+      "target": "@/components/ui/alert-dialog"
+    },
+    {
+      "source": "src/components/app/config/ResponsaveisTecnicosManager.tsx",
+      "target": "@/components/ui/sheet"
+    },
+    {
+      "source": "src/components/app/config/ResponsaveisTecnicosManager.tsx",
+      "target": "lucide-react"
+    },
+    {
+      "source": "src/components/app/config/ResponsaveisTecnicosManager.tsx",
+      "target": "sonner"
+    },
+    {
+      "source": "src/components/app/config/ResponsaveisTecnicosManager.tsx",
+      "target": "@/hooks/useResponsaveisTecnicos"
+    },
+    {
+      "source": "src/components/app/config/ResponsaveisTecnicosManager.tsx",
+      "target": "@/lib/responsaveis-tecnicos"
+    },
+    {
+      "source": "src/components/app/config/ResponsaveisTecnicosManager.tsx",
+      "target": "./ResponsavelTecnicoFormDialog"
     },
     {
       "source": "src/components/app/config/UserAccessCard.tsx",
@@ -28634,6 +28786,42 @@
     {
       "source": "src/components/app/fiscal/FiscalCompanyHeader.tsx",
       "target": "./FiscalMovementNotice"
+    },
+    {
+      "source": "src/components/app/fiscal/FiscalCompanyHeader.tsx",
+      "target": "./FiscalResponsaveisTecnicosPanel"
+    },
+    {
+      "source": "src/components/app/fiscal/FiscalResponsaveisTecnicosPanel.tsx",
+      "target": "react"
+    },
+    {
+      "source": "src/components/app/fiscal/FiscalResponsaveisTecnicosPanel.tsx",
+      "target": "@/components/ui/badge"
+    },
+    {
+      "source": "src/components/app/fiscal/FiscalResponsaveisTecnicosPanel.tsx",
+      "target": "@/components/ui/button"
+    },
+    {
+      "source": "src/components/app/fiscal/FiscalResponsaveisTecnicosPanel.tsx",
+      "target": "@/components/ui/sheet"
+    },
+    {
+      "source": "src/components/app/fiscal/FiscalResponsaveisTecnicosPanel.tsx",
+      "target": "lucide-react"
+    },
+    {
+      "source": "src/components/app/fiscal/FiscalResponsaveisTecnicosPanel.tsx",
+      "target": "sonner"
+    },
+    {
+      "source": "src/components/app/fiscal/FiscalResponsaveisTecnicosPanel.tsx",
+      "target": "@/hooks/useResponsaveisTecnicos"
+    },
+    {
+      "source": "src/components/app/fiscal/FiscalResponsaveisTecnicosPanel.tsx",
+      "target": "@/lib/responsaveis-tecnicos"
     },
     {
       "source": "src/components/app/fiscal/FiscalPendenciesStage.tsx",
@@ -32288,6 +32476,50 @@
       "target": "lucide-react"
     },
     {
+      "source": "src/components/app/empresas/ResponsabilidadeTecnicaTab.tsx",
+      "target": "react"
+    },
+    {
+      "source": "src/components/app/empresas/ResponsabilidadeTecnicaTab.tsx",
+      "target": "@/components/ui/button"
+    },
+    {
+      "source": "src/components/app/empresas/ResponsabilidadeTecnicaTab.tsx",
+      "target": "@/components/ui/badge"
+    },
+    {
+      "source": "src/components/app/empresas/ResponsabilidadeTecnicaTab.tsx",
+      "target": "@/components/ui/input"
+    },
+    {
+      "source": "src/components/app/empresas/ResponsabilidadeTecnicaTab.tsx",
+      "target": "@/components/ui/label"
+    },
+    {
+      "source": "src/components/app/empresas/ResponsabilidadeTecnicaTab.tsx",
+      "target": "@/components/ui/select"
+    },
+    {
+      "source": "src/components/app/empresas/ResponsabilidadeTecnicaTab.tsx",
+      "target": "@/components/ui/switch"
+    },
+    {
+      "source": "src/components/app/empresas/ResponsabilidadeTecnicaTab.tsx",
+      "target": "lucide-react"
+    },
+    {
+      "source": "src/components/app/empresas/ResponsabilidadeTecnicaTab.tsx",
+      "target": "sonner"
+    },
+    {
+      "source": "src/components/app/empresas/ResponsabilidadeTecnicaTab.tsx",
+      "target": "@/hooks/useResponsaveisTecnicos"
+    },
+    {
+      "source": "src/components/app/empresas/ResponsabilidadeTecnicaTab.tsx",
+      "target": "@/lib/responsaveis-tecnicos"
+    },
+    {
       "source": "src/components/app/empresas/ObrigacoesTab.tsx",
       "target": "react"
     },
@@ -33090,6 +33322,10 @@
     {
       "source": "src/components/app/empresas/EmpresaFormDialog.tsx",
       "target": "@/lib/cnpj-card-parser"
+    },
+    {
+      "source": "src/components/app/empresas/EmpresaFormDialog.tsx",
+      "target": "./ResponsabilidadeTecnicaTab"
     },
     {
       "source": "src/components/app/empresas/DocumentoFormDialog.tsx",

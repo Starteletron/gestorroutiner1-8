@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-18T17:49:52.540396+00:00",
+  "generated_at": "2026-12-19T16:49:56.992907+00:00",
   "files": [
     {
       "path": "last_part.sql",
@@ -2895,7 +2895,7 @@
     },
     {
       "path": "src/components/layout/Navbar.tsx",
-      "bytes": 5683
+      "bytes": 6005
     },
     {
       "path": "src/components/ui/badge.tsx",

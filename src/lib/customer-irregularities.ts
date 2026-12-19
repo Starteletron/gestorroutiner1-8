@@ -161,15 +161,10 @@ export function findCustomerIrregularities({
     const docDigits = onlyDigits(c.cpf_cnpj);
     const phoneDigits = onlyDigits(c.telefone);
 
+    // CPF/CNPJ é opcional: não informar o documento não é irregularidade.
+    // Só apontamos problema quando um documento foi preenchido e é inválido.
     if (!docDigits) {
-      push({
-        type: "documento",
-        severity: "media",
-        title: "CPF/CNPJ não informado",
-        description: `${nome} está sem CPF ou CNPJ cadastrado, o que impede a emissão de notas fiscais.`,
-        customerId: c.id,
-        customerName: nome,
-      });
+      // sem documento: nada a validar
     } else if (!isValidDocument(docDigits)) {
       push({
         type: "documento",

@@ -50,12 +50,21 @@ export default function ClienteDisparoMassa() {
   });
 
   const filteredCustomers = useMemo(() => {
-    const q = busca.trim().toLowerCase();
+    const normalize = (value?: string | null) =>
+      (value ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
+    const onlyDigits = (value?: string | null) => (value ?? "").replace(/\D/g, "");
+    const tokens = normalize(busca).split(" ").filter(Boolean);
     return customers.filter((c: any) => {
       if (!c.telefone) return false;
       if (filtro !== "todos" && c.status_financeiro !== filtro) return false;
-      if (q && !c.nome?.toLowerCase().includes(q) && !c.telefone?.includes(q)) return false;
-      return true;
+      if (tokens.length === 0) return true;
+      const haystack = normalize([c.nome, c.telefone, c.status_financeiro].filter(Boolean).join(" "));
+      const digitsHaystack = onlyDigits(c.telefone);
+      return tokens.every((t) => {
+        if (haystack.includes(t)) return true;
+        const d = onlyDigits(t);
+        return d.length >= 2 && /^[\d.\-/()+]+$/.test(t) && digitsHaystack.includes(d);
+      });
     });
   }, [customers, filtro, busca]);
 
@@ -252,7 +261,7 @@ export default function ClienteDisparoMassa() {
               </div>
               <Input
                 type="search"
-                placeholder="Pesquisar por nome ou telefone..."
+                placeholder="Pesquisar por nome, telefone ou status..."
                 value={busca}
                 onChange={(e) => setBusca(e.target.value)}
                 className="h-8 text-xs"

@@ -470,13 +470,39 @@ export default function ClientesGestaoTab({ selectedMonth }: ClientesGestaoTabPr
     });
   }, [companies, income, incomeHistory]);
 
-  // Filtrar clientes
+  // Filtrar clientes — busca em qualquer informação do cliente (nome, fantasia, CNPJ, telefone, e-mail, plano, status, observações...)
   const filteredClients = useMemo(() => {
+    const normalize = (value?: string | null) =>
+      (value ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
+    const onlyDigits = (value?: string | null) => (value ?? "").replace(/\D/g, "");
+    const statusLabels: Record<string, string> = {
+      em_dia: "em dia",
+      pendente: "pendente",
+      vencido: "vencido",
+      sem_cobranca: "sem cobranca",
+    };
+    const tokens = normalize(searchTerm).split(" ").filter(Boolean);
+
     return clientPaymentStatus.filter((client) => {
-      const matchesSearch =
-        client.razao_social.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        client.nome_fantasia?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        client.cnpj.includes(searchTerm);
+      const haystack = normalize([
+        client.razao_social,
+        client.nome_fantasia,
+        client.cnpj,
+        client.email,
+        client.telefone,
+        client.plano_nome,
+        client.observacoes,
+        statusLabels[client.status] || client.status,
+        client.valor_plano != null ? formatCurrency(client.valor_plano) : "",
+        client.dia_vencimento_honorario != null ? `dia ${client.dia_vencimento_honorario}` : "",
+      ].filter(Boolean).join(" "));
+      const digitsHaystack = [onlyDigits(client.cnpj), onlyDigits(client.telefone)].join(" ");
+
+      const matchesSearch = tokens.every((t) => {
+        if (haystack.includes(t)) return true;
+        const d = onlyDigits(t);
+        return d.length >= 2 && /^[\d.\-/()+]+$/.test(t) && digitsHaystack.includes(d);
+      });
 
       const matchesFilter = filterStatus === "all" || client.status === filterStatus;
 
@@ -824,14 +850,24 @@ export default function ClientesGestaoTab({ selectedMonth }: ClientesGestaoTabPr
         {/* Ações e Filtros */}
         <div className="flex flex-col sm:flex-row gap-4 justify-between">
           <div className="flex flex-1 gap-2">
-            <div className="relative flex-1 max-w-sm">
+            <div className="relative flex-1 max-w-md">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input
-                placeholder="Buscar cliente..."
+                placeholder="Buscar por nome, CNPJ, telefone, e-mail, plano, status..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="pl-9"
+                className="pl-9 pr-9"
               />
+              {searchTerm && (
+                <button
+                  type="button"
+                  onClick={() => setSearchTerm("")}
+                  aria-label="Limpar busca"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded hover:bg-muted text-muted-foreground"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              )}
             </div>
             <Select value={filterStatus} onValueChange={setFilterStatus}>
               <SelectTrigger className="w-[150px]">
@@ -855,6 +891,12 @@ export default function ClientesGestaoTab({ selectedMonth }: ClientesGestaoTabPr
             </Button>
           </div>
         </div>
+
+        {searchTerm && (
+          <p className="text-sm text-muted-foreground">
+            Mostrando {filteredClients.length} de {clientPaymentStatus.length} cliente(s) para "{searchTerm}"
+          </p>
+        )}
 
         {/* Tabela de Clientes */}
         <Card>
@@ -1036,7 +1078,9 @@ export default function ClientesGestaoTab({ selectedMonth }: ClientesGestaoTabPr
                 {filteredClients.length === 0 && (
                   <TableRow>
                     <TableCell colSpan={8} className="text-center text-muted-foreground py-8">
-                      Nenhum cliente encontrado
+                      {searchTerm
+                        ? `Nenhum cliente encontrado para "${searchTerm}"`
+                        : "Nenhum cliente encontrado"}
                     </TableCell>
                   </TableRow>
                 )}

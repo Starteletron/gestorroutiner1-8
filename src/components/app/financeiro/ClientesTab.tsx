@@ -59,6 +59,7 @@ import {
   CheckSquare,
   FileText,
   Loader2,
+  X,
 } from "lucide-react";
 import { toast } from "sonner";
 import CustomerImportDialog from "@/components/cliente/CustomerImportDialog";
@@ -445,13 +446,36 @@ export default function ClientesTab({ companyId }: ClientesTabProps) {
     toast.success("Planilha exportada!");
   };
 
-  // ── Filters ──
+  // ── Filters ── busca em qualquer informação do cliente (nome, documento, contato, endereço, observações...)
   const filteredCustomers = customers.filter((c) => {
-    const matchesSearch =
-      c.nome?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      c.cpf_cnpj?.includes(searchTerm) ||
-      c.email?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      c.telefone?.includes(searchTerm);
+    const normalize = (value?: string | null) =>
+      (value ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
+    const onlyDigits = (value?: string | null) => (value ?? "").replace(/\D/g, "");
+    const tokens = normalize(searchTerm).split(" ").filter(Boolean);
+    const any = c as any;
+    const haystack = normalize([
+      c.nome,
+      c.razao,
+      c.cpf_cnpj,
+      c.email,
+      c.telefone,
+      any.endereco_cidade,
+      any.endereco_uf,
+      any.endereco_bairro,
+      any.endereco_rua,
+      any.endereco_cep,
+      any.observacoes,
+      any.inscricao_estadual,
+      any.inscricao_municipal,
+      c.ativo ? "ativo" : "inativo",
+    ].filter(Boolean).join(" "));
+    const digitsHaystack = [onlyDigits(c.cpf_cnpj), onlyDigits(c.telefone), onlyDigits(any.endereco_cep)].join(" ");
+
+    const matchesSearch = tokens.every((t) => {
+      if (haystack.includes(t)) return true;
+      const d = onlyDigits(t);
+      return d.length >= 2 && /^[\d.\-/()+]+$/.test(t) && digitsHaystack.includes(d);
+    });
 
     const matchesStatus =
       statusFilter === "todos" ||
@@ -536,11 +560,21 @@ export default function ClientesTab({ companyId }: ClientesTabProps) {
               <div className="relative">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                 <Input
-                  placeholder="Buscar por nome, CPF/CNPJ, email..."
+                  placeholder="Buscar por nome, CPF/CNPJ, telefone, e-mail, cidade..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  className="pl-10 w-[280px]"
+                  className="pl-10 pr-9 w-[320px]"
                 />
+                {searchTerm && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchTerm("")}
+                    aria-label="Limpar busca"
+                    className="absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded hover:bg-muted text-muted-foreground"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                )}
               </div>
               <Select value={statusFilter} onValueChange={setStatusFilter}>
                 <SelectTrigger className="w-[130px]">

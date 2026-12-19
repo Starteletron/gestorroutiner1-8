@@ -27,7 +27,8 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Plus, Pencil, Trash2, Users, Building2, Mail, Phone, Download, Upload, MapPin, RotateCcw, AlertTriangle, CheckSquare, X } from "lucide-react";
+import { Plus, Pencil, Trash2, Users, Building2, Mail, Phone, Download, Upload, MapPin, RotateCcw, AlertTriangle, CheckSquare, X, Search } from "lucide-react";
+import { Input } from "@/components/ui/input";
 import { TomadorFormDialog } from "./TomadorFormDialog";
 import { TomadorImportDialog } from "./TomadorImportDialog";
 import { TomadorBulkEditDialog } from "./TomadorBulkEditDialog";
@@ -120,6 +121,7 @@ export function TomadoresList() {
   const [permanentDeleteDialogOpen, setPermanentDeleteDialogOpen] = useState(false);
   const [tomadorToDelete, setTomadorToDelete] = useState<Tomador | null>(null);
   const [statusFilter, setStatusFilter] = usePersistentFilter<string>("TomadoresList:statusFilter", "ativos");
+  const [searchTerm, setSearchTerm] = usePersistentFilter<string>("TomadoresList:searchTerm", "");
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [selectionMode, setSelectionMode] = useState(false);
 
@@ -138,12 +140,43 @@ export function TomadoresList() {
     enabled: !!selectedCompany?.id,
   });
 
-  // Filtrar tomadores baseado no status
-  const filteredTomadores = tomadores?.filter(t => {
-    if (statusFilter === "ativos") return t.ativo;
-    if (statusFilter === "inativos") return !t.ativo;
-    return true; // "todos"
-  }) || [];
+  // Filtrar tomadores baseado no status e na busca (qualquer informação do cliente)
+  const filteredTomadores = (tomadores || []).filter(t => {
+    const matchesStatus =
+      statusFilter === "todos" ? true : statusFilter === "ativos" ? t.ativo : !t.ativo;
+    if (!matchesStatus) return false;
+
+    const normalize = (value?: string | null) =>
+      (value ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
+    const onlyDigits = (value?: string | null) => (value ?? "").replace(/\D/g, "");
+    const tokens = normalize(searchTerm).split(" ").filter(Boolean);
+    if (tokens.length === 0) return true;
+
+    const haystack = normalize([
+      t.nome,
+      t.cpf_cnpj,
+      t.email,
+      t.telefone,
+      t.endereco,
+      t.endereco_rua,
+      t.endereco_numero,
+      t.endereco_bairro,
+      t.endereco_cidade,
+      t.endereco_uf,
+      t.endereco_cep,
+      t.descricao_servico_padrao,
+      t.cnae_servico,
+      t.observacoes,
+      t.ativo ? "ativo" : "inativo",
+    ].filter(Boolean).join(" "));
+    const digitsHaystack = [onlyDigits(t.cpf_cnpj), onlyDigits(t.telefone), onlyDigits(t.endereco_cep)].join(" ");
+
+    return tokens.every((token) => {
+      if (haystack.includes(token)) return true;
+      const d = onlyDigits(token);
+      return d.length >= 2 && /^[\d.\-/()+]+$/.test(token) && digitsHaystack.includes(d);
+    });
+  });
 
   const inactiveCount = tomadores?.filter(t => !t.ativo).length || 0;
 
@@ -307,6 +340,36 @@ export function TomadoresList() {
           </Button>
         </div>
 
+        {/* Barra de pesquisa */}
+        <div className="relative">
+          <Search className={cn(
+            "absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4",
+            isDark ? "text-gray-400" : "text-muted-foreground"
+          )} />
+          <Input
+            placeholder="Buscar por nome, CPF/CNPJ, telefone, e-mail, cidade, serviço..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            className={cn(
+              "pl-9 pr-9",
+              isDark && "bg-[#161b22] border-white/10 text-white placeholder:text-gray-500"
+            )}
+          />
+          {searchTerm && (
+            <button
+              type="button"
+              onClick={() => setSearchTerm("")}
+              aria-label="Limpar busca"
+              className={cn(
+                "absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded",
+                isDark ? "hover:bg-white/10 text-gray-400" : "hover:bg-muted text-muted-foreground"
+              )}
+            >
+              <X className="h-4 w-4" />
+            </button>
+          )}
+        </div>
+
         {/* Action bar */}
         <div className="flex flex-wrap items-center gap-2">
           <Select value={statusFilter} onValueChange={setStatusFilter}>
@@ -392,6 +455,12 @@ export function TomadoresList() {
       <p className={cn("text-sm", theme.textSecondary)}>
         Cadastre seus clientes aqui para agilizar a solicitação de Notas Fiscais de Serviço.
       </p>
+
+      {searchTerm && (
+        <p className={cn("text-sm", theme.textSecondary)}>
+          Mostrando {filteredTomadores.length} de {(tomadores || []).length} cliente(s) para "{searchTerm}"
+        </p>
+      )}
 
       {/* Selection bar */}
       {selectionMode && filteredTomadores && filteredTomadores.length > 0 && (
@@ -602,7 +671,22 @@ export function TomadoresList() {
               "h-12 w-12 mx-auto mb-4 opacity-50",
               isDark && "text-gray-600"
             )} />
-            {statusFilter === "inativos" ? (
+            {searchTerm ? (
+              <>
+                <p className={theme.textSecondary}>Nenhum cliente encontrado para "{searchTerm}"</p>
+                <p className={cn("text-sm mt-1", theme.textSecondary)}>
+                  Tente buscar por outro nome, documento, telefone, e-mail ou cidade
+                </p>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setSearchTerm("")}
+                  className="mt-4"
+                >
+                  Limpar busca
+                </Button>
+              </>
+            ) : statusFilter === "inativos" ? (
               <>
                 <p className={theme.textSecondary}>Nenhum tomador inativo</p>
                 <p className={cn("text-sm mt-1", theme.textSecondary)}>

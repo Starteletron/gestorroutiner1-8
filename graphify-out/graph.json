@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-20T00:44:40.198217+00:00",
+  "generated_at": "2026-12-20T01:05:30.585115+00:00",
   "files": [
     {
       "path": "last_part.sql",
@@ -1170,6 +1170,10 @@
       "bytes": 9463
     },
     {
+      "path": "src/hooks/useSefazSync.ts",
+      "bytes": 2160
+    },
+    {
       "path": "src/hooks/useMultiStockProducts.ts",
       "bytes": 10382
     },
@@ -1354,6 +1358,10 @@
       "bytes": 5773
     },
     {
+      "path": "src/lib/sefaz-sync-runner.ts",
+      "bytes": 7532
+    },
+    {
       "path": "src/lib/chart-theme.ts",
       "bytes": 798
     },
@@ -1450,6 +1458,10 @@
       "bytes": 9340
     },
     {
+      "path": "src/lib/sefaz-sync.ts",
+      "bytes": 6406
+    },
+    {
       "path": "src/lib/certificados-view.ts",
       "bytes": 6787
     },
@@ -1468,6 +1480,10 @@
     {
       "path": "src/lib/fiscal-defaults.ts",
       "bytes": 1485
+    },
+    {
+      "path": "src/lib/sefaz-sync-import.ts",
+      "bytes": 5642
     },
     {
       "path": "src/lib/sales-to-financeiro.ts",
@@ -1548,6 +1564,10 @@
     {
       "path": "src/lib/payroll-rules.ts",
       "bytes": 2701
+    },
+    {
+      "path": "src/lib/sefaz-xml-parse.ts",
+      "bytes": 4449
     },
     {
       "path": "src/lib/send-templates.ts",
@@ -1951,7 +1971,7 @@
     },
     {
       "path": "src/pages/app/CentralSefaz.tsx",
-      "bytes": 32028
+      "bytes": 33463
     },
     {
       "path": "src/pages/app/TutorialEditor.tsx",
@@ -3238,6 +3258,10 @@
       "bytes": 24302
     },
     {
+      "path": "src/components/app/central/SefazSyncProgressCard.tsx",
+      "bytes": 5462
+    },
+    {
       "path": "src/components/app/central/SefazManualQueryDialog.tsx",
       "bytes": 11566
     },
@@ -3254,8 +3278,20 @@
       "bytes": 2745
     },
     {
+      "path": "src/components/app/central/SefazSyncDetailsSheet.tsx",
+      "bytes": 5402
+    },
+    {
+      "path": "src/components/app/central/SefazSyncHistoryTab.tsx",
+      "bytes": 5391
+    },
+    {
       "path": "src/components/app/central/SefazApiHistoryTab.tsx",
       "bytes": 7939
+    },
+    {
+      "path": "src/components/app/central/SefazSyncDialog.tsx",
+      "bytes": 8263
     },
     {
       "path": "src/components/app/mensagens/TemplatesTab.tsx",
@@ -3531,7 +3567,7 @@
     },
     {
       "path": "src/components/app/fiscal/FiscalMovementNotice.tsx",
-      "bytes": 4592
+      "bytes": 5500
     },
     {
       "path": "src/components/app/fiscal/VerificarComprasSubstage.tsx",
@@ -5488,6 +5524,10 @@
     {
       "path": "supabase/migrations/20260108145554_681ac844-299b-4306-8a1d-12e74a214c1c.sql",
       "bytes": 1236
+    },
+    {
+      "path": "supabase/migrations/20261224000000_sefaz_manual_sync.sql",
+      "bytes": 8355
     },
     {
       "path": "supabase/migrations/20260328192329_b80a5437-d956-4c7c-a1c3-e525acd66a7b.sql",
@@ -8776,6 +8816,22 @@
       "target": "@/lib/cert-notifications"
     },
     {
+      "source": "src/hooks/useSefazSync.ts",
+      "target": "react"
+    },
+    {
+      "source": "src/hooks/useSefazSync.ts",
+      "target": "@tanstack/react-query"
+    },
+    {
+      "source": "src/hooks/useSefazSync.ts",
+      "target": "@/integrations/supabase/client"
+    },
+    {
+      "source": "src/hooks/useSefazSync.ts",
+      "target": "@/lib/sefaz-sync"
+    },
+    {
       "source": "src/hooks/useMultiStockProducts.ts",
       "target": "react"
     },
@@ -9272,6 +9328,30 @@
       "target": "@/lib/payment-methods"
     },
     {
+      "source": "src/lib/sefaz-sync-runner.ts",
+      "target": "@/integrations/supabase/client"
+    },
+    {
+      "source": "src/lib/sefaz-sync-runner.ts",
+      "target": "@/lib/sefaz-robot"
+    },
+    {
+      "source": "src/lib/sefaz-sync-runner.ts",
+      "target": "@/lib/sefaz-sync-import"
+    },
+    {
+      "source": "src/lib/sefaz-sync-runner.ts",
+      "target": "@/lib/central-rules"
+    },
+    {
+      "source": "src/lib/sefaz-sync-runner.ts",
+      "target": "@/lib/sefaz-sync"
+    },
+    {
+      "source": "src/lib/sefaz-sync-runner.ts",
+      "target": "@/lib/sefaz-api/types"
+    },
+    {
       "source": "src/lib/payroll-activity.vitest.ts",
       "target": "vitest"
     },
@@ -9416,6 +9496,10 @@
       "target": "exceljs"
     },
     {
+      "source": "src/lib/sefaz-sync.ts",
+      "target": "@/lib/central-rules"
+    },
+    {
       "source": "src/lib/certificados-view.ts",
       "target": "@/lib/certificados"
     },
@@ -9446,6 +9530,22 @@
     {
       "source": "src/lib/lavajato-vehicle-types.vitest.ts",
       "target": "./lavajato-vehicle-types"
+    },
+    {
+      "source": "src/lib/sefaz-sync-import.ts",
+      "target": "jszip"
+    },
+    {
+      "source": "src/lib/sefaz-sync-import.ts",
+      "target": "@/integrations/supabase/client"
+    },
+    {
+      "source": "src/lib/sefaz-sync-import.ts",
+      "target": "@/lib/sefaz-api/client"
+    },
+    {
+      "source": "src/lib/sefaz-sync-import.ts",
+      "target": "@/lib/sefaz-xml-parse"
     },
     {
       "source": "src/lib/sales-to-financeiro.ts",
@@ -13718,6 +13818,22 @@
     {
       "source": "src/pages/app/CentralSefaz.tsx",
       "target": "@/components/app/central/SefazApiDocumentsTab"
+    },
+    {
+      "source": "src/pages/app/CentralSefaz.tsx",
+      "target": "@/components/app/central/SefazSyncDialog"
+    },
+    {
+      "source": "src/pages/app/CentralSefaz.tsx",
+      "target": "@/components/app/central/SefazSyncHistoryTab"
+    },
+    {
+      "source": "src/pages/app/CentralSefaz.tsx",
+      "target": "@/components/app/central/SefazSyncProgressCard"
+    },
+    {
+      "source": "src/pages/app/CentralSefaz.tsx",
+      "target": "@/hooks/useSefazSync"
     },
     {
       "source": "src/pages/app/CentralSefaz.tsx",
@@ -25720,6 +25836,46 @@
       "target": "date-fns"
     },
     {
+      "source": "src/components/app/central/SefazSyncProgressCard.tsx",
+      "target": "react"
+    },
+    {
+      "source": "src/components/app/central/SefazSyncProgressCard.tsx",
+      "target": "@tanstack/react-query"
+    },
+    {
+      "source": "src/components/app/central/SefazSyncProgressCard.tsx",
+      "target": "lucide-react"
+    },
+    {
+      "source": "src/components/app/central/SefazSyncProgressCard.tsx",
+      "target": "sonner"
+    },
+    {
+      "source": "src/components/app/central/SefazSyncProgressCard.tsx",
+      "target": "@/components/ui/badge"
+    },
+    {
+      "source": "src/components/app/central/SefazSyncProgressCard.tsx",
+      "target": "@/components/ui/button"
+    },
+    {
+      "source": "src/components/app/central/SefazSyncProgressCard.tsx",
+      "target": "@/components/ui/card"
+    },
+    {
+      "source": "src/components/app/central/SefazSyncProgressCard.tsx",
+      "target": "@/lib/central-rules"
+    },
+    {
+      "source": "src/components/app/central/SefazSyncProgressCard.tsx",
+      "target": "@/lib/sefaz-sync"
+    },
+    {
+      "source": "src/components/app/central/SefazSyncProgressCard.tsx",
+      "target": "@/lib/sefaz-sync-runner"
+    },
+    {
       "source": "src/components/app/central/SefazManualQueryDialog.tsx",
       "target": "react"
     },
@@ -25884,6 +26040,74 @@
       "target": "@/hooks/useOfficeCompanies"
     },
     {
+      "source": "src/components/app/central/SefazSyncDetailsSheet.tsx",
+      "target": "lucide-react"
+    },
+    {
+      "source": "src/components/app/central/SefazSyncDetailsSheet.tsx",
+      "target": "@/components/ui/badge"
+    },
+    {
+      "source": "src/components/app/central/SefazSyncDetailsSheet.tsx",
+      "target": "@/components/ui/sheet"
+    },
+    {
+      "source": "src/components/app/central/SefazSyncDetailsSheet.tsx",
+      "target": "@/components/ui/table"
+    },
+    {
+      "source": "src/components/app/central/SefazSyncDetailsSheet.tsx",
+      "target": "@/hooks/useSefazSync"
+    },
+    {
+      "source": "src/components/app/central/SefazSyncDetailsSheet.tsx",
+      "target": "@/lib/central-rules"
+    },
+    {
+      "source": "src/components/app/central/SefazSyncDetailsSheet.tsx",
+      "target": "@/lib/sefaz-sync"
+    },
+    {
+      "source": "src/components/app/central/SefazSyncHistoryTab.tsx",
+      "target": "react"
+    },
+    {
+      "source": "src/components/app/central/SefazSyncHistoryTab.tsx",
+      "target": "lucide-react"
+    },
+    {
+      "source": "src/components/app/central/SefazSyncHistoryTab.tsx",
+      "target": "@/components/ui/badge"
+    },
+    {
+      "source": "src/components/app/central/SefazSyncHistoryTab.tsx",
+      "target": "@/components/ui/button"
+    },
+    {
+      "source": "src/components/app/central/SefazSyncHistoryTab.tsx",
+      "target": "@/components/ui/card"
+    },
+    {
+      "source": "src/components/app/central/SefazSyncHistoryTab.tsx",
+      "target": "@/components/ui/table"
+    },
+    {
+      "source": "src/components/app/central/SefazSyncHistoryTab.tsx",
+      "target": "@/hooks/useSefazSync"
+    },
+    {
+      "source": "src/components/app/central/SefazSyncHistoryTab.tsx",
+      "target": "@/lib/central-rules"
+    },
+    {
+      "source": "src/components/app/central/SefazSyncHistoryTab.tsx",
+      "target": "@/lib/sefaz-sync"
+    },
+    {
+      "source": "src/components/app/central/SefazSyncHistoryTab.tsx",
+      "target": "@/components/app/central/SefazSyncDetailsSheet"
+    },
+    {
       "source": "src/components/app/central/SefazApiHistoryTab.tsx",
       "target": "react"
     },
@@ -25942,6 +26166,70 @@
     {
       "source": "src/components/app/central/SefazApiHistoryTab.tsx",
       "target": "@/lib/sefaz-robot"
+    },
+    {
+      "source": "src/components/app/central/SefazSyncDialog.tsx",
+      "target": "react"
+    },
+    {
+      "source": "src/components/app/central/SefazSyncDialog.tsx",
+      "target": "@tanstack/react-query"
+    },
+    {
+      "source": "src/components/app/central/SefazSyncDialog.tsx",
+      "target": "lucide-react"
+    },
+    {
+      "source": "src/components/app/central/SefazSyncDialog.tsx",
+      "target": "sonner"
+    },
+    {
+      "source": "src/components/app/central/SefazSyncDialog.tsx",
+      "target": "@/components/ui/button"
+    },
+    {
+      "source": "src/components/app/central/SefazSyncDialog.tsx",
+      "target": "@/components/ui/dialog"
+    },
+    {
+      "source": "src/components/app/central/SefazSyncDialog.tsx",
+      "target": "@/components/ui/input"
+    },
+    {
+      "source": "src/components/app/central/SefazSyncDialog.tsx",
+      "target": "@/components/ui/label"
+    },
+    {
+      "source": "src/components/app/central/SefazSyncDialog.tsx",
+      "target": "@/components/ui/select"
+    },
+    {
+      "source": "src/components/app/central/SefazSyncDialog.tsx",
+      "target": "@/components/app/central/CompanyPicker"
+    },
+    {
+      "source": "src/components/app/central/SefazSyncDialog.tsx",
+      "target": "@/contexts/AuthContext"
+    },
+    {
+      "source": "src/components/app/central/SefazSyncDialog.tsx",
+      "target": "@/hooks/useSefazSync"
+    },
+    {
+      "source": "src/components/app/central/SefazSyncDialog.tsx",
+      "target": "@/hooks/useOfficeCompanies"
+    },
+    {
+      "source": "src/components/app/central/SefazSyncDialog.tsx",
+      "target": "@/lib/central-rules"
+    },
+    {
+      "source": "src/components/app/central/SefazSyncDialog.tsx",
+      "target": "@/lib/sefaz-sync"
+    },
+    {
+      "source": "src/components/app/central/SefazSyncDialog.tsx",
+      "target": "@/lib/sefaz-sync-runner"
     },
     {
       "source": "src/components/app/mensagens/TemplatesTab.tsx",
@@ -29358,6 +29646,18 @@
     {
       "source": "src/components/app/fiscal/FiscalMovementNotice.tsx",
       "target": "@/components/app/central/SefazManualQueryDialog"
+    },
+    {
+      "source": "src/components/app/fiscal/FiscalMovementNotice.tsx",
+      "target": "@/components/app/central/SefazSyncDialog"
+    },
+    {
+      "source": "src/components/app/fiscal/FiscalMovementNotice.tsx",
+      "target": "@/components/app/central/SefazSyncProgressCard"
+    },
+    {
+      "source": "src/components/app/fiscal/FiscalMovementNotice.tsx",
+      "target": "@/hooks/useSefazSync"
     },
     {
       "source": "src/components/app/fiscal/FiscalMovementNotice.tsx",

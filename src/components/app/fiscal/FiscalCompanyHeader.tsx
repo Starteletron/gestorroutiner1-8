@@ -787,9 +787,8 @@ export function FiscalCompanyHeader({ company, competenceAnoMes, onOpenNotes }: 
         </div>
 
         {/* Acessos Governamentais */}
-        <div className="mt-4 flex flex-col gap-4 border-t border-primary/20 pt-4 lg:flex-row lg:items-start">
         {govAccess && hasGovAccess && (
-          <div className="min-w-0 flex-1">
+          <div className="mt-4 border-t border-primary/20 pt-4">
             <div className="flex items-center gap-2 mb-3">
               <KeyRound className="h-4 w-4 text-primary" />
               <span className="text-sm font-medium">Acessos Governamentais</span>
@@ -970,17 +969,18 @@ export function FiscalCompanyHeader({ company, competenceAnoMes, onOpenNotes }: 
             </div>
           </div>
         )}
+
+        {/* Responsáveis Técnicos da Empresa (esquerda) + Movimentação de notas (direita) */}
+        <div className="mt-4 flex flex-col gap-4 border-t border-primary/20 pt-4 lg:flex-row lg:items-stretch">
+          <div className="min-w-0 lg:flex-[2]">
+            <FiscalResponsaveisTecnicosPanel companyId={company.id} />
+          </div>
           <FiscalMovementNotice
             companyId={company.id}
             competenceAnoMes={competenceAnoMes}
             onOpen={onOpenNotes}
-            className="w-full lg:ml-auto lg:w-[400px] lg:shrink-0"
+            className="w-full lg:w-[32%] lg:shrink-0"
           />
-        </div>
-
-        {/* Responsáveis Técnicos da Empresa */}
-        <div className="mt-4 border-t border-primary/20 pt-4">
-          <FiscalResponsaveisTecnicosPanel companyId={company.id} />
         </div>
       </CardContent>
     </Card>

@@ -29,7 +29,7 @@ export function FiscalResponsaveisTecnicosPanel({ companyId }: { companyId: stri
   const [selected, setSelected] = useState<CompanyResponsavelLink | null>(null);
 
   return (
-    <section aria-label="Responsáveis Técnicos da Empresa" className="rounded-lg border border-primary/20 bg-card p-4">
+    <section aria-label="Responsáveis Técnicos da Empresa" className="flex h-full flex-col rounded-lg border border-primary/20 bg-card p-4">
       <div className="mb-3 flex items-center gap-2">
         <UserRound className="h-4 w-4 text-primary" />
         <h2 className="text-sm font-semibold text-foreground">Responsáveis Técnicos da Empresa</h2>
@@ -45,7 +45,7 @@ export function FiscalResponsaveisTecnicosPanel({ companyId }: { companyId: stri
       ) : links.length === 0 ? (
         <p className="text-sm text-muted-foreground">Nenhum responsável técnico vinculado a esta empresa.</p>
       ) : (
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 2xl:grid-cols-3">
           {links.map((link) => {
             const r = link.responsavel;
             if (!r) return null;

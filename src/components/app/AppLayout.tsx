@@ -11,6 +11,7 @@ import { useNotificationSound } from "@/hooks/useNotificationSound";
 import { supabase } from "@/integrations/supabase/client";
 import DepartmentSelector from "@/components/app/DepartmentSelector";
 import { ChangePasswordModal } from "@/components/ChangePasswordModal";
+import { RouteErrorBoundary } from "@/components/RouteErrorBoundary";
 import AgendaAlert from "@/components/app/AgendaAlert";
 import { PendingRequestsFloating } from "@/components/app/PendingRequestsFloating";
 import { Button } from "@/components/ui/button";
@@ -576,7 +577,9 @@ const AppLayoutContent = () => {
 
         {/* Page Content */}
         <main className="flex-1 p-4 lg:p-6">
-          <Outlet />
+          <RouteErrorBoundary>
+            <Outlet />
+          </RouteErrorBoundary>
         </main>
       </div>
 

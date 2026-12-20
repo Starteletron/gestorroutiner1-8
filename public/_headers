@@ -1,0 +1,29 @@
+# Política de cache do Gestor Routiner
+# O HTML principal nunca fica em cache permanente: garante que uma nova publicação
+# seja carregada e evita misturar HTML antigo com arquivos JS/CSS de outra versão.
+
+/index.html
+  Cache-Control: no-cache, no-store, must-revalidate
+  Pragma: no-cache
+  Expires: 0
+
+/
+  Cache-Control: no-cache, no-store, must-revalidate
+
+# Arquivos com hash no nome podem ficar em cache longo (o nome muda a cada build).
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# Service worker e manifest sempre revalidam.
+/sw.js
+  Cache-Control: no-cache, no-store, must-revalidate
+  Service-Worker-Allowed: /
+
+/registerSW.js
+  Cache-Control: no-cache, no-store, must-revalidate
+
+/manifest.webmanifest
+  Cache-Control: no-cache, must-revalidate
+
+/manifest.json
+  Cache-Control: no-cache, must-revalidate

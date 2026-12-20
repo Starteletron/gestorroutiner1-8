@@ -12,6 +12,7 @@ export const UpdateNotification = () => {
   const [show, setShow] = useState(false);
   const [waitingWorker, setWaitingWorker] = useState<ServiceWorker | null>(null);
   const autoReloadTimer = useRef<number | null>(null);
+  const autoReloadedRef = useRef(false);
 
   useEffect(() => {
     const handleUpdate = (event?: Event) => {
@@ -24,6 +25,10 @@ export const UpdateNotification = () => {
         description: "O sistema será recarregado automaticamente em instantes.",
         duration: 4000,
       });
+
+      // Evita ciclos: só recarrega sozinho uma vez por sessão.
+      if (autoReloadedRef.current) return;
+      autoReloadedRef.current = true;
 
       // Ativa o service worker pendente e recarrega sozinho
       if (autoReloadTimer.current) window.clearTimeout(autoReloadTimer.current);

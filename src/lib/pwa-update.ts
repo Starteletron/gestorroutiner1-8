@@ -12,6 +12,20 @@
 
 const RECOVERY_KEY = "lov3-cache-recovery-at";
 const RECOVERY_COOLDOWN_MS = 60_000;
+/** Evita ciclos de atualização: no máximo 2 recuperações automáticas por sessão. */
+const RECOVERY_COUNT_KEY = "lov3-cache-recovery-count";
+const MAX_AUTO_RECOVERIES = 2;
+
+const canAutoRecover = (): boolean => {
+  try {
+    const count = Number(sessionStorage.getItem(RECOVERY_COUNT_KEY) ?? "0");
+    if (count >= MAX_AUTO_RECOVERIES) return false;
+    sessionStorage.setItem(RECOVERY_COUNT_KEY, String(count + 1));
+    return true;
+  } catch {
+    return true;
+  }
+};
 
 const CHUNK_ERROR_PATTERN =
   /Loading chunk|Loading CSS chunk|dynamically imported module|Importing a module script failed|Failed to fetch dynamically imported module|error loading dynamically imported module/i;
@@ -77,6 +91,7 @@ export const reloadBypassingCache = (): void => {
 /** Remove service workers + caches antigos e recarrega a página (equivalente ao Ctrl+Shift+R). */
 export const recoverFromStaleCache = async (): Promise<void> => {
   if (!canRecoverNow()) return;
+  if (!canAutoRecover()) return;
   await Promise.all([unregisterServiceWorkers(), clearAllCaches()]);
   reloadBypassingCache();
 };
@@ -229,4 +244,9 @@ export const setupServiceWorkerAutoUpdate = (): void => {
   window.addEventListener("online", () => {
     void syncLatestAppVersion();
   });
+
+  // Verificação periódica (a cada 5 min) para detectar publicação de nova versão sem recarregar a página.
+  window.setInterval(() => {
+    if (document.visibilityState === "visible") void syncLatestAppVersion();
+  }, 5 * 60_000);
 };

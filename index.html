@@ -3,6 +3,10 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <!-- O HTML principal nunca deve ficar em cache permanente: garante que uma nova publicação seja carregada -->
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+    <meta http-equiv="Pragma" content="no-cache" />
+    <meta http-equiv="Expires" content="0" />
 
     <title>Gestor Routiner - Gestão Inteligente para sua Empresa</title>
     <meta name="description" content="Plataforma de gestão para escritórios contábeis, comércio, serviços e indústria. Gerencie empresas, obrigações, vendas, estoque e equipe em um só lugar.">
@@ -95,12 +99,17 @@
     <script>
       (function () {
         var RECOVERY_KEY = "lov3-boot-recovery-at";
+        var RECOVERY_COUNT_KEY = "lov3-boot-recovery-count";
         var COOLDOWN_MS = 60000;
+        var MAX_RECOVERIES = 2;
 
         function canRecover() {
           try {
             var last = Number(sessionStorage.getItem(RECOVERY_KEY) || "0");
             if (Date.now() - last < COOLDOWN_MS) return false;
+            var count = Number(sessionStorage.getItem(RECOVERY_COUNT_KEY) || "0");
+            if (count >= MAX_RECOVERIES) return false;
+            sessionStorage.setItem(RECOVERY_COUNT_KEY, String(count + 1));
             sessionStorage.setItem(RECOVERY_KEY, String(Date.now()));
             return true;
           } catch (e) {

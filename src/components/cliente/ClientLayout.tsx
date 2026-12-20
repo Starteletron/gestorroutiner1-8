@@ -8,6 +8,7 @@ import { useClientTheme } from "@/contexts/ClientThemeContext";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { ChangePasswordModal } from "@/components/ChangePasswordModal";
+import { RouteErrorBoundary } from "@/components/RouteErrorBoundary";
 import { ClientNotifications } from "@/components/cliente/ClientNotifications";
 import { QuickRequestDialog } from "@/components/cliente/QuickRequestDialog";
 import TransactionCreateDialog from "@/components/cliente/TransactionCreateDialog";
@@ -871,7 +872,9 @@ const ClientLayout = () => {
               ? "p-3 lg:p-4"
               : "p-6 lg:p-8"
           )}>
-            <Outlet />
+            <RouteErrorBoundary>
+              <Outlet />
+            </RouteErrorBoundary>
           </div>
         </main>
       </div>
@@ -1048,7 +1051,9 @@ const ClientLayout = () => {
             : "p-4",
           isClientesPath(location.pathname) && "pb-28"
         )}>
-          <Outlet />
+          <RouteErrorBoundary>
+            <Outlet />
+          </RouteErrorBoundary>
         </main>
       </div>
 

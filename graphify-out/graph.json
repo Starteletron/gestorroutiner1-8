@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-20T00:23:35.342834+00:00",
+  "generated_at": "2026-12-20T00:38:57.332966+00:00",
   "files": [
     {
       "path": "last_part.sql",
@@ -1162,6 +1162,10 @@
       "bytes": 4568
     },
     {
+      "path": "src/hooks/useCertNotifications.ts",
+      "bytes": 9463
+    },
+    {
       "path": "src/hooks/useMultiStockProducts.ts",
       "bytes": 10382
     },
@@ -1304,6 +1308,10 @@
     {
       "path": "src/lib/invoice-status.ts",
       "bytes": 772
+    },
+    {
+      "path": "src/lib/cert-notifications.ts",
+      "bytes": 5887
     },
     {
       "path": "src/lib/pwa-update.ts",
@@ -1947,7 +1955,7 @@
     },
     {
       "path": "src/pages/app/GerenciadorCertificados.tsx",
-      "bytes": 9390
+      "bytes": 10267
     },
     {
       "path": "src/pages/app/TutorialDetalhe.tsx",
@@ -3266,6 +3274,10 @@
       "bytes": 3264
     },
     {
+      "path": "src/components/app/certificados/CertNotificationRecipientsPanel.tsx",
+      "bytes": 13929
+    },
+    {
       "path": "src/components/app/certificados/CertHistoryDialog.tsx",
       "bytes": 3371
     },
@@ -3286,8 +3298,16 @@
       "bytes": 6172
     },
     {
+      "path": "src/components/app/certificados/CertNotificationSettingsPanel.tsx",
+      "bytes": 11283
+    },
+    {
       "path": "src/components/app/certificados/CertFilters.tsx",
       "bytes": 5192
+    },
+    {
+      "path": "src/components/app/certificados/CertNotificationCenter.tsx",
+      "bytes": 11004
     },
     {
       "path": "src/components/app/certificados/CertEditDialog.tsx",
@@ -4640,6 +4660,10 @@
     {
       "path": "supabase/migrations/20260121131427_25920241-5d1f-44b5-b71d-04ae51f553e6.sql",
       "bytes": 1421
+    },
+    {
+      "path": "supabase/migrations/20261222000000_certificate_notifications.sql",
+      "bytes": 11699
     },
     {
       "path": "supabase/migrations/20260718170837_aefcd380-24ab-455e-b742-425630a30c9f.sql",
@@ -7402,6 +7426,10 @@
       "bytes": 8237
     },
     {
+      "path": "supabase/functions/certificate-due-notifications/index.ts",
+      "bytes": 20995
+    },
+    {
       "path": "supabase/functions/spedy-api/index.ts",
       "bytes": 1769
     },
@@ -8690,6 +8718,26 @@
     {
       "source": "src/hooks/useLavaJatoApp.ts",
       "target": "@/lib/payment-methods"
+    },
+    {
+      "source": "src/hooks/useCertNotifications.ts",
+      "target": "@tanstack/react-query"
+    },
+    {
+      "source": "src/hooks/useCertNotifications.ts",
+      "target": "@supabase/supabase-js"
+    },
+    {
+      "source": "src/hooks/useCertNotifications.ts",
+      "target": "@/integrations/supabase/client"
+    },
+    {
+      "source": "src/hooks/useCertNotifications.ts",
+      "target": "@/contexts/AuthContext"
+    },
+    {
+      "source": "src/hooks/useCertNotifications.ts",
+      "target": "@/lib/cert-notifications"
     },
     {
       "source": "src/hooks/useMultiStockProducts.ts",
@@ -13801,7 +13849,7 @@
     },
     {
       "source": "src/pages/app/GerenciadorCertificados.tsx",
-      "target": "@tanstack/react-query"
+      "target": "lucide-react"
     },
     {
       "source": "src/pages/app/GerenciadorCertificados.tsx",
@@ -13809,7 +13857,7 @@
     },
     {
       "source": "src/pages/app/GerenciadorCertificados.tsx",
-      "target": "@/components/ui/button"
+      "target": "@/components/ui/tabs"
     },
     {
       "source": "src/pages/app/GerenciadorCertificados.tsx",
@@ -13817,23 +13865,7 @@
     },
     {
       "source": "src/pages/app/GerenciadorCertificados.tsx",
-      "target": "@/components/ui/badge"
-    },
-    {
-      "source": "src/pages/app/GerenciadorCertificados.tsx",
-      "target": "lucide-react"
-    },
-    {
-      "source": "src/pages/app/GerenciadorCertificados.tsx",
-      "target": "@/hooks/useCertificados"
-    },
-    {
-      "source": "src/pages/app/GerenciadorCertificados.tsx",
-      "target": "@/lib/certificados-view"
-    },
-    {
-      "source": "src/pages/app/GerenciadorCertificados.tsx",
-      "target": "@/lib/certificados"
+      "target": "@/components/ui/button"
     },
     {
       "source": "src/pages/app/GerenciadorCertificados.tsx",
@@ -13853,11 +13885,11 @@
     },
     {
       "source": "src/pages/app/GerenciadorCertificados.tsx",
-      "target": "@/components/app/certificados/CertTable"
+      "target": "@/components/app/certificados/CertFilters"
     },
     {
       "source": "src/pages/app/GerenciadorCertificados.tsx",
-      "target": "@/components/app/certificados/CertFilters"
+      "target": "@/components/app/certificados/CertTable"
     },
     {
       "source": "src/pages/app/GerenciadorCertificados.tsx",
@@ -13866,6 +13898,34 @@
     {
       "source": "src/pages/app/GerenciadorCertificados.tsx",
       "target": "@/components/app/certificados/CertHistoryDialog"
+    },
+    {
+      "source": "src/pages/app/GerenciadorCertificados.tsx",
+      "target": "@/components/app/certificados/CertNotificationCenter"
+    },
+    {
+      "source": "src/pages/app/GerenciadorCertificados.tsx",
+      "target": "@/components/app/certificados/CertNotificationSettingsPanel"
+    },
+    {
+      "source": "src/pages/app/GerenciadorCertificados.tsx",
+      "target": "@/components/app/certificados/CertNotificationRecipientsPanel"
+    },
+    {
+      "source": "src/pages/app/GerenciadorCertificados.tsx",
+      "target": "@/hooks/useCertificados"
+    },
+    {
+      "source": "src/pages/app/GerenciadorCertificados.tsx",
+      "target": "@/hooks/useCertNotifications"
+    },
+    {
+      "source": "src/pages/app/GerenciadorCertificados.tsx",
+      "target": "@/lib/certificados-view"
+    },
+    {
+      "source": "src/pages/app/GerenciadorCertificados.tsx",
+      "target": "@/lib/certificados"
     },
     {
       "source": "src/pages/app/TutorialDetalhe.tsx",
@@ -26120,6 +26180,66 @@
       "target": "@/lib/utils"
     },
     {
+      "source": "src/components/app/certificados/CertNotificationRecipientsPanel.tsx",
+      "target": "react"
+    },
+    {
+      "source": "src/components/app/certificados/CertNotificationRecipientsPanel.tsx",
+      "target": "@/components/ui/card"
+    },
+    {
+      "source": "src/components/app/certificados/CertNotificationRecipientsPanel.tsx",
+      "target": "@/components/ui/button"
+    },
+    {
+      "source": "src/components/app/certificados/CertNotificationRecipientsPanel.tsx",
+      "target": "@/components/ui/input"
+    },
+    {
+      "source": "src/components/app/certificados/CertNotificationRecipientsPanel.tsx",
+      "target": "@/components/ui/label"
+    },
+    {
+      "source": "src/components/app/certificados/CertNotificationRecipientsPanel.tsx",
+      "target": "@/components/ui/badge"
+    },
+    {
+      "source": "src/components/app/certificados/CertNotificationRecipientsPanel.tsx",
+      "target": "@/components/ui/switch"
+    },
+    {
+      "source": "src/components/app/certificados/CertNotificationRecipientsPanel.tsx",
+      "target": "@/components/ui/select"
+    },
+    {
+      "source": "src/components/app/certificados/CertNotificationRecipientsPanel.tsx",
+      "target": "@/components/ui/table"
+    },
+    {
+      "source": "src/components/app/certificados/CertNotificationRecipientsPanel.tsx",
+      "target": "@/components/ui/dialog"
+    },
+    {
+      "source": "src/components/app/certificados/CertNotificationRecipientsPanel.tsx",
+      "target": "@/components/ui/checkbox"
+    },
+    {
+      "source": "src/components/app/certificados/CertNotificationRecipientsPanel.tsx",
+      "target": "lucide-react"
+    },
+    {
+      "source": "src/components/app/certificados/CertNotificationRecipientsPanel.tsx",
+      "target": "sonner"
+    },
+    {
+      "source": "src/components/app/certificados/CertNotificationRecipientsPanel.tsx",
+      "target": "@/hooks/useCertNotifications"
+    },
+    {
+      "source": "src/components/app/certificados/CertNotificationRecipientsPanel.tsx",
+      "target": "@/lib/cert-notifications"
+    },
+    {
       "source": "src/components/app/certificados/CertHistoryDialog.tsx",
       "target": "@/components/ui/dialog"
     },
@@ -26208,6 +26328,58 @@
       "target": "@/lib/certificados"
     },
     {
+      "source": "src/components/app/certificados/CertNotificationSettingsPanel.tsx",
+      "target": "react"
+    },
+    {
+      "source": "src/components/app/certificados/CertNotificationSettingsPanel.tsx",
+      "target": "@/components/ui/card"
+    },
+    {
+      "source": "src/components/app/certificados/CertNotificationSettingsPanel.tsx",
+      "target": "@/components/ui/button"
+    },
+    {
+      "source": "src/components/app/certificados/CertNotificationSettingsPanel.tsx",
+      "target": "@/components/ui/input"
+    },
+    {
+      "source": "src/components/app/certificados/CertNotificationSettingsPanel.tsx",
+      "target": "@/components/ui/label"
+    },
+    {
+      "source": "src/components/app/certificados/CertNotificationSettingsPanel.tsx",
+      "target": "@/components/ui/switch"
+    },
+    {
+      "source": "src/components/app/certificados/CertNotificationSettingsPanel.tsx",
+      "target": "@/components/ui/textarea"
+    },
+    {
+      "source": "src/components/app/certificados/CertNotificationSettingsPanel.tsx",
+      "target": "@/components/ui/badge"
+    },
+    {
+      "source": "src/components/app/certificados/CertNotificationSettingsPanel.tsx",
+      "target": "@/components/ui/select"
+    },
+    {
+      "source": "src/components/app/certificados/CertNotificationSettingsPanel.tsx",
+      "target": "lucide-react"
+    },
+    {
+      "source": "src/components/app/certificados/CertNotificationSettingsPanel.tsx",
+      "target": "sonner"
+    },
+    {
+      "source": "src/components/app/certificados/CertNotificationSettingsPanel.tsx",
+      "target": "@/lib/cert-notifications"
+    },
+    {
+      "source": "src/components/app/certificados/CertNotificationSettingsPanel.tsx",
+      "target": "@/hooks/useCertNotifications"
+    },
+    {
       "source": "src/components/app/certificados/CertFilters.tsx",
       "target": "@/components/ui/input"
     },
@@ -26230,6 +26402,54 @@
     {
       "source": "src/components/app/certificados/CertFilters.tsx",
       "target": "@/lib/certificados"
+    },
+    {
+      "source": "src/components/app/certificados/CertNotificationCenter.tsx",
+      "target": "react"
+    },
+    {
+      "source": "src/components/app/certificados/CertNotificationCenter.tsx",
+      "target": "@/components/ui/card"
+    },
+    {
+      "source": "src/components/app/certificados/CertNotificationCenter.tsx",
+      "target": "@/components/ui/badge"
+    },
+    {
+      "source": "src/components/app/certificados/CertNotificationCenter.tsx",
+      "target": "@/components/ui/button"
+    },
+    {
+      "source": "src/components/app/certificados/CertNotificationCenter.tsx",
+      "target": "@/components/ui/input"
+    },
+    {
+      "source": "src/components/app/certificados/CertNotificationCenter.tsx",
+      "target": "@/components/ui/select"
+    },
+    {
+      "source": "src/components/app/certificados/CertNotificationCenter.tsx",
+      "target": "@/components/ui/table"
+    },
+    {
+      "source": "src/components/app/certificados/CertNotificationCenter.tsx",
+      "target": "lucide-react"
+    },
+    {
+      "source": "src/components/app/certificados/CertNotificationCenter.tsx",
+      "target": "@/lib/utils"
+    },
+    {
+      "source": "src/components/app/certificados/CertNotificationCenter.tsx",
+      "target": "@/lib/certificados"
+    },
+    {
+      "source": "src/components/app/certificados/CertNotificationCenter.tsx",
+      "target": "@/lib/cert-notifications"
+    },
+    {
+      "source": "src/components/app/certificados/CertNotificationCenter.tsx",
+      "target": "@/hooks/useCertNotifications"
     },
     {
       "source": "src/components/app/certificados/CertEditDialog.tsx",
@@ -39861,6 +40081,10 @@
     },
     {
       "source": "supabase/functions/api-tomadores/index.ts",
+      "target": "https://esm.sh/@supabase/supabase-js@2"
+    },
+    {
+      "source": "supabase/functions/certificate-due-notifications/index.ts",
       "target": "https://esm.sh/@supabase/supabase-js@2"
     },
     {

@@ -1,6 +1,6 @@
 # Design system
 
-Generated: 2026-12-20T00:23:35.342834+00:00
+Generated: 2026-12-20T00:38:57.332966+00:00
 
 ## Tokens
 - --background: 214 32% 93% (src/index.css)
@@ -241,6 +241,9 @@ Generated: 2026-12-20T00:23:35.342834+00:00
 - src/components/app/certificados/CertFilters.tsx
 - src/components/app/certificados/CertHistoryDialog.tsx
 - src/components/app/certificados/CertKpiCards.tsx
+- src/components/app/certificados/CertNotificationCenter.tsx
+- src/components/app/certificados/CertNotificationRecipientsPanel.tsx
+- src/components/app/certificados/CertNotificationSettingsPanel.tsx
 - src/components/app/certificados/CertTable.tsx
 - src/components/app/config/AccessLogsReport.tsx
 - src/components/app/config/ApiDocsSection.tsx

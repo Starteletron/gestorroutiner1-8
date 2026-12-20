@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-20T00:06:08.961450+00:00",
+  "generated_at": "2026-12-20T00:13:08.665339+00:00",
   "files": [
     {
       "path": "last_part.sql",
@@ -1203,7 +1203,7 @@
     },
     {
       "path": "src/hooks/useFiscalMovement.ts",
-      "bytes": 3476
+      "bytes": 3838
     },
     {
       "path": "src/hooks/useNotificationSound.ts",
@@ -1543,7 +1543,7 @@
     },
     {
       "path": "src/lib/fiscal-movement.vitest.ts",
-      "bytes": 4376
+      "bytes": 4876
     },
     {
       "path": "src/lib/sefaz-robot.ts",
@@ -1559,7 +1559,7 @@
     },
     {
       "path": "src/lib/fiscal-movement.ts",
-      "bytes": 6510
+      "bytes": 7383
     },
     {
       "path": "src/lib/sefaz-xml.ts",
@@ -3451,7 +3451,7 @@
     },
     {
       "path": "src/components/app/fiscal/FiscalMovementNotice.tsx",
-      "bytes": 4370
+      "bytes": 4592
     },
     {
       "path": "src/components/app/fiscal/VerificarComprasSubstage.tsx",

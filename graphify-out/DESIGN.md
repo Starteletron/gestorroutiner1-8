@@ -1,6 +1,6 @@
 # Design system
 
-Generated: 2026-12-20T00:38:57.332966+00:00
+Generated: 2026-12-20T00:44:40.198217+00:00
 
 ## Tokens
 - --background: 214 32% 93% (src/index.css)
@@ -271,6 +271,8 @@ Generated: 2026-12-20T00:38:57.332966+00:00
 - src/components/app/demandas/DemandasDashboard.tsx
 - src/components/app/dp/ContractsTab.tsx
 - src/components/app/dp/DPPendencias.tsx
+- src/components/app/dp/DecimoColaboradoresDialog.tsx
+- src/components/app/dp/DecimoConfigDialog.tsx
 - src/components/app/dp/EmployeeExportDialog.tsx
 - src/components/app/dp/EmployeeFormDialog.tsx
 - src/components/app/dp/EmployeeImportDialog.tsx

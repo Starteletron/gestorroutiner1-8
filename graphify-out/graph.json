@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-20T00:38:57.332966+00:00",
+  "generated_at": "2026-12-20T00:44:40.198217+00:00",
   "files": [
     {
       "path": "last_part.sql",
@@ -1150,6 +1150,10 @@
       "bytes": 5006
     },
     {
+      "path": "src/hooks/useDecimoTerceiro.ts",
+      "bytes": 4017
+    },
+    {
       "path": "src/hooks/useUnreadInternalMessages.ts",
       "bytes": 2769
     },
@@ -1538,6 +1542,10 @@
       "bytes": 10982
     },
     {
+      "path": "src/lib/decimo-terceiro.ts",
+      "bytes": 4514
+    },
+    {
       "path": "src/lib/payroll-rules.ts",
       "bytes": 2701
     },
@@ -1879,7 +1887,7 @@
     },
     {
       "path": "src/pages/app/DP.tsx",
-      "bytes": 85888
+      "bytes": 92549
     },
     {
       "path": "src/pages/app/DepartmentTasks.tsx",
@@ -3418,6 +3426,10 @@
       "bytes": 25574
     },
     {
+      "path": "src/components/app/dp/DecimoColaboradoresDialog.tsx",
+      "bytes": 7810
+    },
+    {
       "path": "src/components/app/dp/PayrollPaymentSheet.tsx",
       "bytes": 14601
     },
@@ -3440,6 +3452,10 @@
     {
       "path": "src/components/app/dp/ContractsTab.tsx",
       "bytes": 19249
+    },
+    {
+      "path": "src/components/app/dp/DecimoConfigDialog.tsx",
+      "bytes": 4772
     },
     {
       "path": "src/components/app/dp/PayrollEmployeeActivity.tsx",
@@ -7174,6 +7190,10 @@
       "bytes": 805
     },
     {
+      "path": "supabase/migrations/20261223000000_decimo_terceiro.sql",
+      "bytes": 4577
+    },
+    {
       "path": "supabase/migrations/20260605165337_11b0fd6a-392d-411a-9210-7019cb04df37.sql",
       "bytes": 932
     },
@@ -8666,6 +8686,22 @@
     {
       "source": "src/hooks/useLavaJatoOperations.ts",
       "target": "@/hooks/useLavaJato"
+    },
+    {
+      "source": "src/hooks/useDecimoTerceiro.ts",
+      "target": "@tanstack/react-query"
+    },
+    {
+      "source": "src/hooks/useDecimoTerceiro.ts",
+      "target": "@/integrations/supabase/client"
+    },
+    {
+      "source": "src/hooks/useDecimoTerceiro.ts",
+      "target": "sonner"
+    },
+    {
+      "source": "src/hooks/useDecimoTerceiro.ts",
+      "target": "@/lib/decimo-terceiro"
     },
     {
       "source": "src/hooks/useUnreadInternalMessages.ts",
@@ -12570,6 +12606,22 @@
     {
       "source": "src/pages/app/DP.tsx",
       "target": "@/components/app/SendDocumentsButton"
+    },
+    {
+      "source": "src/pages/app/DP.tsx",
+      "target": "@/components/app/dp/DecimoConfigDialog"
+    },
+    {
+      "source": "src/pages/app/DP.tsx",
+      "target": "@/components/app/dp/DecimoColaboradoresDialog"
+    },
+    {
+      "source": "src/pages/app/DP.tsx",
+      "target": "@/hooks/useDecimoTerceiro"
+    },
+    {
+      "source": "src/pages/app/DP.tsx",
+      "target": "@/lib/decimo-terceiro"
     },
     {
       "source": "src/pages/app/DP.tsx",
@@ -27836,6 +27888,58 @@
       "target": "@/lib/payroll-rules"
     },
     {
+      "source": "src/components/app/dp/DecimoColaboradoresDialog.tsx",
+      "target": "react"
+    },
+    {
+      "source": "src/components/app/dp/DecimoColaboradoresDialog.tsx",
+      "target": "@/integrations/supabase/client"
+    },
+    {
+      "source": "src/components/app/dp/DecimoColaboradoresDialog.tsx",
+      "target": "@tanstack/react-query"
+    },
+    {
+      "source": "src/components/app/dp/DecimoColaboradoresDialog.tsx",
+      "target": "@/components/ui/dialog"
+    },
+    {
+      "source": "src/components/app/dp/DecimoColaboradoresDialog.tsx",
+      "target": "@/components/ui/button"
+    },
+    {
+      "source": "src/components/app/dp/DecimoColaboradoresDialog.tsx",
+      "target": "@/components/ui/input"
+    },
+    {
+      "source": "src/components/app/dp/DecimoColaboradoresDialog.tsx",
+      "target": "@/components/ui/badge"
+    },
+    {
+      "source": "src/components/app/dp/DecimoColaboradoresDialog.tsx",
+      "target": "@/components/ui/select"
+    },
+    {
+      "source": "src/components/app/dp/DecimoColaboradoresDialog.tsx",
+      "target": "@/components/ui/table"
+    },
+    {
+      "source": "src/components/app/dp/DecimoColaboradoresDialog.tsx",
+      "target": "lucide-react"
+    },
+    {
+      "source": "src/components/app/dp/DecimoColaboradoresDialog.tsx",
+      "target": "sonner"
+    },
+    {
+      "source": "src/components/app/dp/DecimoColaboradoresDialog.tsx",
+      "target": "@/hooks/useDecimoTerceiro"
+    },
+    {
+      "source": "src/components/app/dp/DecimoColaboradoresDialog.tsx",
+      "target": "@/lib/decimo-terceiro"
+    },
+    {
       "source": "src/components/app/dp/PayrollPaymentSheet.tsx",
       "target": "react"
     },
@@ -28206,6 +28310,42 @@
     {
       "source": "src/components/app/dp/ContractsTab.tsx",
       "target": "./SaasContractDialog"
+    },
+    {
+      "source": "src/components/app/dp/DecimoConfigDialog.tsx",
+      "target": "react"
+    },
+    {
+      "source": "src/components/app/dp/DecimoConfigDialog.tsx",
+      "target": "@/components/ui/dialog"
+    },
+    {
+      "source": "src/components/app/dp/DecimoConfigDialog.tsx",
+      "target": "@/components/ui/button"
+    },
+    {
+      "source": "src/components/app/dp/DecimoConfigDialog.tsx",
+      "target": "@/components/ui/label"
+    },
+    {
+      "source": "src/components/app/dp/DecimoConfigDialog.tsx",
+      "target": "@/components/ui/select"
+    },
+    {
+      "source": "src/components/app/dp/DecimoConfigDialog.tsx",
+      "target": "@/components/ui/switch"
+    },
+    {
+      "source": "src/components/app/dp/DecimoConfigDialog.tsx",
+      "target": "lucide-react"
+    },
+    {
+      "source": "src/components/app/dp/DecimoConfigDialog.tsx",
+      "target": "@/hooks/useDecimoTerceiro"
+    },
+    {
+      "source": "src/components/app/dp/DecimoConfigDialog.tsx",
+      "target": "@/lib/decimo-terceiro"
     },
     {
       "source": "src/components/app/dp/PayrollEmployeeActivity.tsx",

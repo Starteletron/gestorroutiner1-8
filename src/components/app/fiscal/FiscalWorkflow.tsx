@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
-import { TaxRatesConfig } from "@/components/app/empresas/TaxRatesConfig";
+import { SimuladorImpostos } from "./simulador/SimuladorImpostos";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { RoutinesPanel } from "@/components/routines/RoutinesPanel";
 import { Loader2, ArrowLeft, CheckCircle, ClipboardList, AlertTriangle, Calculator } from "lucide-react";
@@ -1045,7 +1045,12 @@ export function FiscalWorkflow({ company, competenceId, competenceAnoMes, onBack
         </TabsContent>
 
         <TabsContent value="simulador">
-          <TaxRatesConfig companyId={company.id} />
+          <SimuladorImpostos
+            companyId={company.id}
+            companyName={company.razao_social}
+            regimeTributario={company.regime_tributario}
+            competenceAnoMes={competenceAnoMes}
+          />
         </TabsContent>
 
       </Tabs>

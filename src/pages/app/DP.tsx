@@ -29,6 +29,7 @@ import {
   TrendingUp,
   Download,
   MessageCircle as DpWhatsIcon,
+  Settings2,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -58,6 +59,10 @@ import { ReorderableTabsList } from "@/components/ui/reorderable-tabs-list";
 import { useCompetenceSelector } from "@/hooks/useCompetenceSelector";
 import { CompetenceNavigator } from "@/components/app/CompetenceNavigator";
 import { SendDocumentsButton } from "@/components/app/SendDocumentsButton";
+import { DecimoConfigDialog } from "@/components/app/dp/DecimoConfigDialog";
+import { DecimoColaboradoresDialog } from "@/components/app/dp/DecimoColaboradoresDialog";
+import { useDecimoConfig, useDecimoColaboradores } from "@/hooks/useDecimoTerceiro";
+import { getDecimoTasksForMonth, formatBRL } from "@/lib/decimo-terceiro";
 import { findTaskByLabel } from "@/lib/competenceTasks";
 import { competenciaFromVencimento } from "@/lib/competencia";
 import {
@@ -113,6 +118,22 @@ const DP = () => {
 
   const [expandedTasks, setExpandedTasks] = useState<string[]>([]);
   const [isZipping, setIsZipping] = useState(false);
+  const [decimoConfigOpen, setDecimoConfigOpen] = useState(false);
+  const [decimoColabOpen, setDecimoColabOpen] = useState(false);
+
+  // Configuração do 13º salário da empresa selecionada (duas parcelas ou integral)
+  const { config: decimoConfig } = useDecimoConfig(selectedCompany);
+  const decimoAno = selectedCompetenceAnoMes ? Number(selectedCompetenceAnoMes.split("-")[0]) : new Date().getFullYear();
+  const decimoTasks = useMemo(
+    () => (decimoConfig ? getDecimoTasksForMonth(selectedCompetenceAnoMes, decimoConfig) : []),
+    [decimoConfig, selectedCompetenceAnoMes],
+  );
+  const { rows: decimoColabRows } = useDecimoColaboradores(selectedCompany, decimoAno);
+  const decimoColabByEmployee = useMemo(() => {
+    const map = new Map<string, (typeof decimoColabRows)[number]>();
+    decimoColabRows.forEach((r) => map.set(r.employee_id, r));
+    return map;
+  }, [decimoColabRows]);
 
   // Fetch active employees of the selected company (used to build per-employee Folha de Pagamento subtasks)
   const { data: companyEmployees = [] } = useQuery({
@@ -211,12 +232,52 @@ const DP = () => {
         description: `Obrigação DP (${co.obligation_catalog.codigo})`,
       }));
 
-    return [...base, ...taxTasks, ...obligationTasks];
-  }, [companyEmployees, companyFolhaTaxes, companyDpObligations]);
+    // Tarefas de 13º salário (aparecem apenas no período configurado: nov/dez ou integral)
+    const decimoTaskItems: DPTask[] = decimoTasks.map((dt) => {
+      const subItems: DPSubItem[] = [
+        { id: `${dt.id}_folha`, label: dt.folhaLabel, icon: Banknote },
+        { id: `${dt.id}_comprovantes`, label: dt.comprovantesLabel, icon: FileCheck },
+        ...companyEmployees.map((emp: any) => ({
+          id: `${dt.id}_emp_${emp.id}`,
+          label: emp.nome,
+          icon: User,
+          children: [
+            {
+              id: `${dt.id}_recibo_${emp.id}`,
+              label: dt.reciboLabel(emp.nome),
+              icon: FileText,
+            },
+          ],
+        })),
+      ];
+      return {
+        id: dt.id,
+        label: dt.label,
+        icon: Banknote,
+        description: dt.description,
+        isCollapsible: true,
+        subItems,
+      };
+    });
+
+    return [...base, ...taxTasks, ...obligationTasks, ...decimoTaskItems];
+  }, [companyEmployees, companyFolhaTaxes, companyDpObligations, decimoTasks]);
 
   // Mapeia o título da tarefa para o imposto correspondente (para espelhar na área do cliente)
   const getTaxIdForLabel = (taskLabel: string): string | null =>
     DP_TASKS.find((t) => t.label === taskLabel)?.taxId ?? null;
+
+  // Prazo legal das tarefas de 13º salário (30/11 na 1ª parcela, 20/12 na 2ª/integral)
+  const getTaskPrazo = (taskLabel: string): string | undefined => {
+    const dt = decimoTasks.find(
+      (d) =>
+        taskLabel === d.label ||
+        taskLabel === d.folhaLabel ||
+        taskLabel === d.comprovantesLabel ||
+        taskLabel.startsWith(`${d.label} — Recibo`),
+    );
+    return dt?.prazo;
+  };
 
   /**
    * Espelha o anexo/estado da tarefa de imposto do DP em company_tax_documents,
@@ -468,6 +529,7 @@ const DP = () => {
             departamento: "dp",
             titulo: taskLabel,
             descricao: taskDescription || "",
+            prazo: getTaskPrazo(taskLabel) || null,
             status: completed ? "concluido" : "pendente",
             concluido_em: completed ? new Date().toISOString() : null,
             concluido_por: completed ? user?.id : null,
@@ -540,6 +602,7 @@ const DP = () => {
               departamento: "dp",
               titulo: taskLabel,
               descricao: `Arquivo: ${taskLabel}`,
+              prazo: getTaskPrazo(taskLabel) || null,
               status: "concluido",
               concluido_em: new Date().toISOString(),
               concluido_por: user?.id,
@@ -603,6 +666,7 @@ const DP = () => {
             departamento: "dp",
             titulo: taskLabel,
             descricao: `Arquivo: ${taskLabel}`,
+            prazo: getTaskPrazo(taskLabel) || null,
             status: "concluido",
             concluido_em: new Date().toISOString(),
             concluido_por: user?.id,
@@ -1115,6 +1179,10 @@ const DP = () => {
               <ExternalLink className="h-4 w-4 mr-2" />
               Abrir Drive
             </Button>
+            <Button variant="outline" size="sm" onClick={() => setDecimoConfigOpen(true)} title="Configurar 13º salário">
+              <Settings2 className="h-4 w-4 mr-2" />
+              13º salário
+            </Button>
             <CompetenceNavigator
               competences={competences}
               selectedId={selectedCompetence}
@@ -1343,6 +1411,36 @@ const DP = () => {
                             <Badge variant="secondary" className="mr-2">
                               {task.subItems.filter(sub => isSubItemCompleted(sub)).length}/{task.subItems.length}
                             </Badge>
+                            {task.id.startsWith("decimo_") && (() => {
+                              const doneSubs = task.subItems.filter(sub => isSubItemCompleted(sub)).length;
+                              const totalSubs = task.subItems.length;
+                              const attachedDocs = task.subItems.reduce((acc, sub) => {
+                                if (sub.children?.length) {
+                                  return acc + sub.children.filter(c => !!getTaskFileInfo(c.label)).length;
+                                }
+                                return acc + (getTaskFileInfo(sub.label) ? 1 : 0);
+                              }, 0);
+                              const statusLabel = doneSubs === totalSubs && totalSubs > 0
+                                ? "Concluído"
+                                : attachedDocs > 0
+                                  ? "Documentos anexados"
+                                  : doneSubs > 0
+                                    ? "Em andamento"
+                                    : "Pendente";
+                              return (
+                                <Badge
+                                  variant="outline"
+                                  className={cn(
+                                    "mr-2 text-xs",
+                                    statusLabel === "Concluído" && "border-green-500 text-green-700",
+                                    statusLabel === "Documentos anexados" && "border-blue-500 text-blue-700",
+                                    statusLabel === "Em andamento" && "border-amber-500 text-amber-700",
+                                  )}
+                                >
+                                  {statusLabel} • {attachedDocs} doc{attachedDocs !== 1 ? "s" : ""}
+                                </Badge>
+                              );
+                            })()}
                             <ChevronRight className={cn(
                               "h-5 w-5 text-muted-foreground transition-transform",
                               isExpanded && "rotate-90"
@@ -1407,6 +1505,10 @@ const DP = () => {
                                           const fileInfo = getTaskFileInfo(child.label);
                                           const hasFile = !!fileInfo;
                                           const ChildIcon = child.icon;
+                                          const decimoEmpId = child.id.startsWith("decimo_")
+                                            ? child.id.split("_recibo_")[1]
+                                            : undefined;
+                                          const decimoRow = decimoEmpId ? decimoColabByEmployee.get(decimoEmpId) : undefined;
                                           return (
                                             <div
                                               key={child.id}
@@ -1428,6 +1530,15 @@ const DP = () => {
                                                 )}>
                                                   {child.label}
                                                 </p>
+                                                {decimoRow && (
+                                                  <p className="text-xs text-muted-foreground">
+                                                    {decimoConfig?.modalidade === "integral"
+                                                      ? `Integral: ${formatBRL(decimoRow.valor_integral)}`
+                                                      : `1ª parcela: ${formatBRL(decimoRow.valor_primeira_parcela)} • 2ª parcela: ${formatBRL(decimoRow.valor_segunda_parcela)}`}
+                                                    {" • "}
+                                                    {decimoRow.situacao_pagamento === "pago" ? "Pago" : "Pendente"}
+                                                  </p>
+                                                )}
                                                 {hasFile && (
                                                   <div className="flex items-center gap-1">
                                                     <p className="text-xs text-muted-foreground truncate">
@@ -1688,6 +1799,24 @@ const DP = () => {
             />
           </TabsContent>
         </Tabs>
+
+        <DecimoConfigDialog
+          open={decimoConfigOpen}
+          onOpenChange={setDecimoConfigOpen}
+          companyId={selectedCompany}
+          companyName={selectedCompanyData?.nome_fantasia || selectedCompanyData?.razao_social}
+          onOpenColaboradores={() => {
+            setDecimoConfigOpen(false);
+            setDecimoColabOpen(true);
+          }}
+        />
+        <DecimoColaboradoresDialog
+          open={decimoColabOpen}
+          onOpenChange={setDecimoColabOpen}
+          companyId={selectedCompany}
+          ano={decimoAno}
+          modalidade={decimoConfig?.modalidade || "duas_parcelas"}
+        />
 
         <Dialog open={!!payDialog} onOpenChange={(open) => !open && setPayDialog(null)}>
           <DialogContent className="sm:max-w-md">

@@ -3,11 +3,16 @@ import { supabase } from "@/integrations/supabase/client";
 import { fetchAllPages } from "@/hooks/useOfficeCompanies";
 import { monthToCompetencia } from "@/lib/central-rules";
 import {
-  countsAsMovement, issuedKind, manualKind, monthBounds, movementSummary, sefazKind, type MovementNote,
+  countsAsMovement, issuedKind, manualKind, monthBounds, movementSummary, previousMonth, sefazKind, type MovementNote,
 } from "@/lib/fiscal-movement";
 
-/** Notas fiscais da empresa na competência (AAAA-MM), contadas por tipo de movimentação. */
-export function useFiscalMovement(companyId: string, anoMes: string) {
+/**
+ * Notas fiscais da empresa na competência ANTERIOR à competência trabalhada (AAAA-MM),
+ * contadas por tipo de movimentação. Ex.: competência 2026-12 → busca 2026-11;
+ * competência 2027-01 → busca 2026-12.
+ */
+export function useFiscalMovement(companyId: string, competenciaTrabalhada: string) {
+  const anoMes = previousMonth(competenciaTrabalhada);
   return useQuery({
     queryKey: ["fiscal-movement", companyId, anoMes],
     enabled: !!companyId && /^\d{4}-\d{2}$/.test(anoMes),
@@ -18,11 +23,12 @@ export function useFiscalMovement(companyId: string, anoMes: string) {
       const competencia = monthToCompetencia(anoMes);
       const db = supabase as any;
       const [sefaz, inbound, issued, manual] = await Promise.all([
-        // Notas capturadas pelo robô na Central SEFAZ: pela competência ou pela data de emissão.
+        // Notas capturadas pelo robô na Central SEFAZ: pela data de emissão do documento
+        // (competência de emissão); só cai para a competência gravada quando não há emissão.
         fetchAllPages<{ access_key: string | null; operation: string | null; status: string | null; total: number | null }>((from, to) =>
           db.from("sefaz_central_documents").select("access_key, operation, status, total")
             .eq("company_id", companyId)
-            .or(`competencia.eq.${competencia},and(issued_at.gte.${startDate},issued_at.lt.${endDate})`)
+            .or(`and(issued_at.gte.${startDate},issued_at.lt.${endDate}),and(issued_at.is.null,competencia.eq.${competencia})`)
             .order("id").range(from, to)),
         fetchAllPages<{ access_key: string | null; status: string | null; valor_total: number | null }>((from, to) =>
           db.from("inbound_invoices").select("access_key, status, valor_total")
@@ -44,7 +50,7 @@ export function useFiscalMovement(companyId: string, anoMes: string) {
         ...issued.map((d) => ({ key: d.access_key, kind: issuedKind(d.invoice_type), value: d.amount })),
         ...manual.map((d) => ({ key: null, kind: manualKind(d.tipo_fiscal, d.tipo_operacao), value: d.valor_total })),
       ];
-      return { ...movementSummary(notes), sefazCount: sefazValid.length };
+      return { ...movementSummary(notes), sefazCount: sefazValid.length, anoMes, competenciaTrabalhada };
     },
   });
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { countsAsMovement, issuedKind, manualKind, monthBounds, movementSummary, sefazKind } from "./fiscal-movement";
+import { countsAsMovement, issuedKind, manualKind, monthBounds, monthLabel, movementSummary, previousMonth, sefazKind } from "./fiscal-movement";
 
 const K = (n: number) => String(n).padStart(44, "0");
 
@@ -43,6 +43,16 @@ describe("Movimentação de notas da empresa", () => {
   it("usa o mês inteiro em Brasília, inclusive na virada do ano", () => {
     expect(monthBounds("2026-12")).toEqual({ start: "2026-12-01T00:00:00-03:00", end: "2027-01-01T00:00:00-03:00" });
     expect(monthBounds("2026-02").end).toBe("2026-03-01T00:00:00-03:00");
+  });
+
+  it("confere sempre a competência anterior à competência trabalhada", () => {
+    expect(previousMonth("2026-12")).toBe("2026-11");
+    expect(previousMonth("2026-11")).toBe("2026-10");
+    expect(previousMonth("2026-10")).toBe("2026-09");
+    expect(previousMonth("2027-01")).toBe("2026-12");
+    expect(previousMonth("2027-02")).toBe("2027-01");
+    expect(monthLabel("2026-11")).toBe("Novembro/2026");
+    expect(monthLabel("2026-12")).toBe("Dezembro/2026");
   });
 });
 

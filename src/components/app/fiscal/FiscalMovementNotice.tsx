@@ -5,7 +5,7 @@ import { SefazManualQueryDialog } from "@/components/app/central/SefazManualQuer
 import { useFiscalMovement } from "@/hooks/useFiscalMovement";
 import { useOfficeCompanies } from "@/hooks/useOfficeCompanies";
 import { money } from "@/lib/central-rules";
-import { MOVEMENT_KINDS, type MovementKind } from "@/lib/fiscal-movement";
+import { MOVEMENT_KINDS, monthLabel, previousMonth, type MovementKind } from "@/lib/fiscal-movement";
 import { cn } from "@/lib/utils";
 
 const ICON: Record<MovementKind, LucideIcon> = {
@@ -14,8 +14,12 @@ const ICON: Record<MovementKind, LucideIcon> = {
 
 interface Props { companyId: string; competenceAnoMes: string; onOpen?: () => void; className?: string }
 
-/** Aviso no topo da empresa: teve nota fiscal na competência? Quantas de cada tipo? */
+/**
+ * Aviso no topo da empresa: teve nota fiscal na competência ANTERIOR à competência
+ * trabalhada? Quantas de cada tipo? (Ex.: competência 2026-12 → confere 2026-11.)
+ */
 export function FiscalMovementNotice({ companyId, competenceAnoMes, onOpen, className }: Props) {
+  const anoMesAnterior = previousMonth(competenceAnoMes);
   const { data, isLoading, error } = useFiscalMovement(companyId, competenceAnoMes);
   const { companies, byId } = useOfficeCompanies();
   const [queryOpen, setQueryOpen] = useState(false);
@@ -24,6 +28,7 @@ export function FiscalMovementNotice({ companyId, competenceAnoMes, onOpen, clas
   const sefazCount = data?.sefazCount ?? 0;
   const company = byId.get(companyId);
   const dialogCompanies = company ? [company] : companies;
+  const periodo = monthLabel(anoMesAnterior);
 
   return (
     <section
@@ -41,13 +46,13 @@ export function FiscalMovementNotice({ companyId, competenceAnoMes, onOpen, clas
             {isLoading ? "Conferindo notas fiscais…" : error ? "Notas fiscais" : has ? "Teve movimentação de notas" : "Sem movimentação de notas"}
           </p>
           <p className="text-xs text-muted-foreground">
-            {error ? "Não foi possível conferir as notas desta competência."
-              : has ? `${data!.total} nota(s) na competência · ${money(data!.value)}`
-              : isLoading ? "Aguarde um instante." : "Nenhuma nota de compra, venda ou serviço nesta competência."}
+            {error ? `Não foi possível conferir as notas de ${periodo}.`
+              : has ? `${data!.total} nota(s) em ${periodo} · ${money(data!.value)}`
+              : isLoading ? "Aguarde um instante." : `Nenhuma nota de compra, venda ou serviço em ${periodo}.`}
           </p>
           {!isLoading && !error && sefazCount > 0 && (
             <p className="mt-0.5 text-xs text-muted-foreground">
-              {sefazCount} capturada(s) pelo robô na Central SEFAZ
+              {sefazCount} capturada(s) pelo robô na Central SEFAZ em {periodo}
             </p>
           )}
         </div>
@@ -88,7 +93,7 @@ export function FiscalMovementNotice({ companyId, competenceAnoMes, onOpen, clas
         companies={dialogCompanies}
         cnpjOf={(id) => byId.get(id)?.cnpj}
         defaultCompany={companyId}
-        defaultMonth={competenceAnoMes}
+        defaultMonth={anoMesAnterior}
       />
     </section>
   );

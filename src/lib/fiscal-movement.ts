@@ -30,6 +30,29 @@ export const issuedKind = (invoiceType?: string | null): MovementKind =>
 /** Canceladas, rejeitadas, denegadas e inutilizadas não contam como movimentação. */
 export const countsAsMovement = (status?: string | null) => !/cancel|rejei|reject|deneg|inutiliz/i.test(status ?? "");
 
+/**
+ * Mês imediatamente anterior (AAAA-MM) — a apuração fiscal de uma competência
+ * sempre confere as notas do mês anterior ao que está sendo trabalhado.
+ * Ex.: 2026-12 → 2026-11; 2027-01 → 2026-12.
+ */
+export function previousMonth(anoMes: string): string {
+  if (!/^\d{4}-\d{2}$/.test(anoMes)) return anoMes;
+  const [y, m] = anoMes.split("-").map(Number);
+  return m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, "0")}`;
+}
+
+const MONTH_NAMES = [
+  "Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho",
+  "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro",
+];
+
+/** Rótulo legível do mês (AAAA-MM → "Novembro/2026"). */
+export function monthLabel(anoMes: string): string {
+  if (!/^\d{4}-\d{2}$/.test(anoMes)) return anoMes;
+  const [y, m] = anoMes.split("-").map(Number);
+  return `${MONTH_NAMES[m - 1] ?? m}/${y}`;
+}
+
 /** Primeiro e último instante do mês (AAAA-MM) em Brasília, para datas gravadas em UTC. */
 export function monthBounds(anoMes: string) {
   const [y, m] = anoMes.split("-").map(Number);

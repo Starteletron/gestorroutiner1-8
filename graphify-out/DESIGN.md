@@ -1,6 +1,6 @@
 # Design system
 
-Generated: 2026-12-20T01:05:30.585115+00:00
+Generated: 2026-12-20T01:18:02.508481+00:00
 
 ## Tokens
 - --background: 214 32% 93% (src/index.css)
@@ -417,6 +417,12 @@ Generated: 2026-12-20T01:05:30.585115+00:00
 - src/components/app/fiscal/StoreOrdersList.tsx
 - src/components/app/fiscal/UnsolicitedInvoicesTab.tsx
 - src/components/app/fiscal/VerificarComprasSubstage.tsx
+- src/components/app/fiscal/simulador/SimuladorApuracaoTab.tsx
+- src/components/app/fiscal/simulador/SimuladorCenariosTab.tsx
+- src/components/app/fiscal/simulador/SimuladorFatorRTab.tsx
+- src/components/app/fiscal/simulador/SimuladorImpostos.tsx
+- src/components/app/fiscal/simulador/SimuladorParametrosTab.tsx
+- src/components/app/fiscal/simulador/SimuladorRbt12Tab.tsx
 - src/components/app/mensagens/ClientNoticesTab.tsx
 - src/components/app/mensagens/EmailHistoryTab.tsx
 - src/components/app/mensagens/TemplatesTab.tsx

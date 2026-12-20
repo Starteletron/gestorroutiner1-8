@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-20T01:05:30.585115+00:00",
+  "generated_at": "2026-12-20T01:18:02.508481+00:00",
   "files": [
     {
       "path": "last_part.sql",
@@ -1110,6 +1110,10 @@
       "bytes": 8871
     },
     {
+      "path": "src/hooks/useSimuladorReceitas.ts",
+      "bytes": 6101
+    },
+    {
       "path": "src/hooks/useCompanyFiscalOverview.ts",
       "bytes": 20854
     },
@@ -2208,6 +2212,14 @@
     {
       "path": "src/lib/sefaz-api/auth.ts",
       "bytes": 4066
+    },
+    {
+      "path": "src/lib/simulador/tabelas.ts",
+      "bytes": 5785
+    },
+    {
+      "path": "src/lib/simulador/calculo.ts",
+      "bytes": 7150
     },
     {
       "path": "src/lib/fiscal/icmsBaseReduction.ts",
@@ -3539,7 +3551,7 @@
     },
     {
       "path": "src/components/app/fiscal/FiscalWorkflow.tsx",
-      "bytes": 39528
+      "bytes": 39697
     },
     {
       "path": "src/components/app/fiscal/FiscalObligationsStage.tsx",
@@ -4064,6 +4076,30 @@
     {
       "path": "src/components/app/financeiro/__tests__/extrato-auto-link.test.ts",
       "bytes": 1921
+    },
+    {
+      "path": "src/components/app/fiscal/simulador/SimuladorCenariosTab.tsx",
+      "bytes": 5432
+    },
+    {
+      "path": "src/components/app/fiscal/simulador/SimuladorParametrosTab.tsx",
+      "bytes": 4151
+    },
+    {
+      "path": "src/components/app/fiscal/simulador/SimuladorApuracaoTab.tsx",
+      "bytes": 11119
+    },
+    {
+      "path": "src/components/app/fiscal/simulador/SimuladorFatorRTab.tsx",
+      "bytes": 3990
+    },
+    {
+      "path": "src/components/app/fiscal/simulador/SimuladorRbt12Tab.tsx",
+      "bytes": 7629
+    },
+    {
+      "path": "src/components/app/fiscal/simulador/SimuladorImpostos.tsx",
+      "bytes": 4812
     },
     {
       "path": "src/components/cliente/armazem/WarehouseActivitiesTab.tsx",
@@ -6132,6 +6168,10 @@
     {
       "path": "supabase/migrations/20260723050604_a69e097e-5e8e-40d9-87ea-90883e81a265.sql",
       "bytes": 1196
+    },
+    {
+      "path": "supabase/migrations/20261225000000_simulador_impostos.sql",
+      "bytes": 13823
     },
     {
       "path": "supabase/migrations/20260316204629_d98bf0fe-b70c-4c9c-a7cc-eb869774266f.sql",
@@ -8566,6 +8606,30 @@
     {
       "source": "src/hooks/useFiscalToFinanceiro.ts",
       "target": "date-fns"
+    },
+    {
+      "source": "src/hooks/useSimuladorReceitas.ts",
+      "target": "@tanstack/react-query"
+    },
+    {
+      "source": "src/hooks/useSimuladorReceitas.ts",
+      "target": "@/integrations/supabase/client"
+    },
+    {
+      "source": "src/hooks/useSimuladorReceitas.ts",
+      "target": "@/hooks/useOfficeCompanies"
+    },
+    {
+      "source": "src/hooks/useSimuladorReceitas.ts",
+      "target": "@/lib/central-rules"
+    },
+    {
+      "source": "src/hooks/useSimuladorReceitas.ts",
+      "target": "@/lib/fiscal-movement"
+    },
+    {
+      "source": "src/hooks/useSimuladorReceitas.ts",
+      "target": "@/lib/simulador/calculo"
     },
     {
       "source": "src/hooks/useCompanyFiscalOverview.ts",
@@ -17186,6 +17250,10 @@
     {
       "source": "src/lib/sefaz-api/auth.ts",
       "target": "@/integrations/supabase/client"
+    },
+    {
+      "source": "src/lib/simulador/calculo.ts",
+      "target": "./tabelas"
     },
     {
       "source": "src/lib/fiscal/index.ts",
@@ -29317,7 +29385,7 @@
     },
     {
       "source": "src/components/app/fiscal/FiscalWorkflow.tsx",
-      "target": "@/components/app/empresas/TaxRatesConfig"
+      "target": "./simulador/SimuladorImpostos"
     },
     {
       "source": "src/components/app/fiscal/FiscalWorkflow.tsx",
@@ -35878,6 +35946,250 @@
     {
       "source": "src/components/app/financeiro/__tests__/extrato-auto-link.test.ts",
       "target": "node:fs"
+    },
+    {
+      "source": "src/components/app/fiscal/simulador/SimuladorCenariosTab.tsx",
+      "target": "react"
+    },
+    {
+      "source": "src/components/app/fiscal/simulador/SimuladorCenariosTab.tsx",
+      "target": "@/components/ui/card"
+    },
+    {
+      "source": "src/components/app/fiscal/simulador/SimuladorCenariosTab.tsx",
+      "target": "@/components/ui/input"
+    },
+    {
+      "source": "src/components/app/fiscal/simulador/SimuladorCenariosTab.tsx",
+      "target": "@/components/ui/label"
+    },
+    {
+      "source": "src/components/app/fiscal/simulador/SimuladorCenariosTab.tsx",
+      "target": "@/components/ui/table"
+    },
+    {
+      "source": "src/components/app/fiscal/simulador/SimuladorCenariosTab.tsx",
+      "target": "@/lib/central-rules"
+    },
+    {
+      "source": "src/components/app/fiscal/simulador/SimuladorCenariosTab.tsx",
+      "target": "@/lib/fiscal-movement"
+    },
+    {
+      "source": "src/components/app/fiscal/simulador/SimuladorCenariosTab.tsx",
+      "target": "@/lib/simulador/calculo"
+    },
+    {
+      "source": "src/components/app/fiscal/simulador/SimuladorCenariosTab.tsx",
+      "target": "@/lib/simulador/tabelas"
+    },
+    {
+      "source": "src/components/app/fiscal/simulador/SimuladorParametrosTab.tsx",
+      "target": "@/components/ui/card"
+    },
+    {
+      "source": "src/components/app/fiscal/simulador/SimuladorParametrosTab.tsx",
+      "target": "@/components/ui/badge"
+    },
+    {
+      "source": "src/components/app/fiscal/simulador/SimuladorParametrosTab.tsx",
+      "target": "@/components/ui/table"
+    },
+    {
+      "source": "src/components/app/fiscal/simulador/SimuladorParametrosTab.tsx",
+      "target": "@/lib/simulador/tabelas"
+    },
+    {
+      "source": "src/components/app/fiscal/simulador/SimuladorParametrosTab.tsx",
+      "target": "@/lib/central-rules"
+    },
+    {
+      "source": "src/components/app/fiscal/simulador/SimuladorApuracaoTab.tsx",
+      "target": "react"
+    },
+    {
+      "source": "src/components/app/fiscal/simulador/SimuladorApuracaoTab.tsx",
+      "target": "@/components/ui/card"
+    },
+    {
+      "source": "src/components/app/fiscal/simulador/SimuladorApuracaoTab.tsx",
+      "target": "@/components/ui/badge"
+    },
+    {
+      "source": "src/components/app/fiscal/simulador/SimuladorApuracaoTab.tsx",
+      "target": "@/components/ui/button"
+    },
+    {
+      "source": "src/components/app/fiscal/simulador/SimuladorApuracaoTab.tsx",
+      "target": "@/components/ui/table"
+    },
+    {
+      "source": "src/components/app/fiscal/simulador/SimuladorApuracaoTab.tsx",
+      "target": "@/components/ui/dialog"
+    },
+    {
+      "source": "src/components/app/fiscal/simulador/SimuladorApuracaoTab.tsx",
+      "target": "lucide-react"
+    },
+    {
+      "source": "src/components/app/fiscal/simulador/SimuladorApuracaoTab.tsx",
+      "target": "@/lib/central-rules"
+    },
+    {
+      "source": "src/components/app/fiscal/simulador/SimuladorApuracaoTab.tsx",
+      "target": "@/lib/fiscal-movement"
+    },
+    {
+      "source": "src/components/app/fiscal/simulador/SimuladorApuracaoTab.tsx",
+      "target": "@/lib/simulador/calculo"
+    },
+    {
+      "source": "src/components/app/fiscal/simulador/SimuladorApuracaoTab.tsx",
+      "target": "@/lib/simulador/tabelas"
+    },
+    {
+      "source": "src/components/app/fiscal/simulador/SimuladorApuracaoTab.tsx",
+      "target": "@/hooks/useSimuladorReceitas"
+    },
+    {
+      "source": "src/components/app/fiscal/simulador/SimuladorFatorRTab.tsx",
+      "target": "react"
+    },
+    {
+      "source": "src/components/app/fiscal/simulador/SimuladorFatorRTab.tsx",
+      "target": "@/components/ui/card"
+    },
+    {
+      "source": "src/components/app/fiscal/simulador/SimuladorFatorRTab.tsx",
+      "target": "@/components/ui/input"
+    },
+    {
+      "source": "src/components/app/fiscal/simulador/SimuladorFatorRTab.tsx",
+      "target": "@/components/ui/label"
+    },
+    {
+      "source": "src/components/app/fiscal/simulador/SimuladorFatorRTab.tsx",
+      "target": "@/components/ui/badge"
+    },
+    {
+      "source": "src/components/app/fiscal/simulador/SimuladorFatorRTab.tsx",
+      "target": "@/lib/central-rules"
+    },
+    {
+      "source": "src/components/app/fiscal/simulador/SimuladorFatorRTab.tsx",
+      "target": "@/lib/fiscal-movement"
+    },
+    {
+      "source": "src/components/app/fiscal/simulador/SimuladorFatorRTab.tsx",
+      "target": "@/lib/simulador/calculo"
+    },
+    {
+      "source": "src/components/app/fiscal/simulador/SimuladorFatorRTab.tsx",
+      "target": "@/lib/simulador/tabelas"
+    },
+    {
+      "source": "src/components/app/fiscal/simulador/SimuladorRbt12Tab.tsx",
+      "target": "react"
+    },
+    {
+      "source": "src/components/app/fiscal/simulador/SimuladorRbt12Tab.tsx",
+      "target": "@tanstack/react-query"
+    },
+    {
+      "source": "src/components/app/fiscal/simulador/SimuladorRbt12Tab.tsx",
+      "target": "@/integrations/supabase/client"
+    },
+    {
+      "source": "src/components/app/fiscal/simulador/SimuladorRbt12Tab.tsx",
+      "target": "@/components/ui/card"
+    },
+    {
+      "source": "src/components/app/fiscal/simulador/SimuladorRbt12Tab.tsx",
+      "target": "@/components/ui/button"
+    },
+    {
+      "source": "src/components/app/fiscal/simulador/SimuladorRbt12Tab.tsx",
+      "target": "@/components/ui/input"
+    },
+    {
+      "source": "src/components/app/fiscal/simulador/SimuladorRbt12Tab.tsx",
+      "target": "@/components/ui/badge"
+    },
+    {
+      "source": "src/components/app/fiscal/simulador/SimuladorRbt12Tab.tsx",
+      "target": "@/components/ui/table"
+    },
+    {
+      "source": "src/components/app/fiscal/simulador/SimuladorRbt12Tab.tsx",
+      "target": "lucide-react"
+    },
+    {
+      "source": "src/components/app/fiscal/simulador/SimuladorRbt12Tab.tsx",
+      "target": "sonner"
+    },
+    {
+      "source": "src/components/app/fiscal/simulador/SimuladorRbt12Tab.tsx",
+      "target": "@/lib/central-rules"
+    },
+    {
+      "source": "src/components/app/fiscal/simulador/SimuladorRbt12Tab.tsx",
+      "target": "@/lib/fiscal-movement"
+    },
+    {
+      "source": "src/components/app/fiscal/simulador/SimuladorRbt12Tab.tsx",
+      "target": "@/lib/simulador/calculo"
+    },
+    {
+      "source": "src/components/app/fiscal/simulador/SimuladorImpostos.tsx",
+      "target": "react"
+    },
+    {
+      "source": "src/components/app/fiscal/simulador/SimuladorImpostos.tsx",
+      "target": "lucide-react"
+    },
+    {
+      "source": "src/components/app/fiscal/simulador/SimuladorImpostos.tsx",
+      "target": "@/components/ui/tabs"
+    },
+    {
+      "source": "src/components/app/fiscal/simulador/SimuladorImpostos.tsx",
+      "target": "@/components/ui/badge"
+    },
+    {
+      "source": "src/components/app/fiscal/simulador/SimuladorImpostos.tsx",
+      "target": "@/components/app/empresas/TaxRatesConfig"
+    },
+    {
+      "source": "src/components/app/fiscal/simulador/SimuladorImpostos.tsx",
+      "target": "@/hooks/useSimuladorReceitas"
+    },
+    {
+      "source": "src/components/app/fiscal/simulador/SimuladorImpostos.tsx",
+      "target": "@/lib/simulador/tabelas"
+    },
+    {
+      "source": "src/components/app/fiscal/simulador/SimuladorImpostos.tsx",
+      "target": "@/lib/simulador/calculo"
+    },
+    {
+      "source": "src/components/app/fiscal/simulador/SimuladorImpostos.tsx",
+      "target": "./SimuladorApuracaoTab"
+    },
+    {
+      "source": "src/components/app/fiscal/simulador/SimuladorImpostos.tsx",
+      "target": "./SimuladorRbt12Tab"
+    },
+    {
+      "source": "src/components/app/fiscal/simulador/SimuladorImpostos.tsx",
+      "target": "./SimuladorFatorRTab"
+    },
+    {
+      "source": "src/components/app/fiscal/simulador/SimuladorImpostos.tsx",
+      "target": "./SimuladorCenariosTab"
+    },
+    {
+      "source": "src/components/app/fiscal/simulador/SimuladorImpostos.tsx",
+      "target": "./SimuladorParametrosTab"
     },
     {
       "source": "src/components/cliente/armazem/WarehouseActivitiesTab.tsx",

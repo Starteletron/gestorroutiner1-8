@@ -1,7 +1,10 @@
 import { useState } from "react";
-import { Bot, Loader2, Package, Receipt, ShoppingCart, Store, Wrench, type LucideIcon } from "lucide-react";
+import { Bot, Loader2, Package, Receipt, RefreshCw, ShoppingCart, Store, Wrench, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SefazManualQueryDialog } from "@/components/app/central/SefazManualQueryDialog";
+import { SefazSyncDialog } from "@/components/app/central/SefazSyncDialog";
+import { SefazSyncProgressCard } from "@/components/app/central/SefazSyncProgressCard";
+import { useActiveSefazSync } from "@/hooks/useSefazSync";
 import { useFiscalMovement } from "@/hooks/useFiscalMovement";
 import { useOfficeCompanies } from "@/hooks/useOfficeCompanies";
 import { money } from "@/lib/central-rules";
@@ -23,6 +26,8 @@ export function FiscalMovementNotice({ companyId, competenceAnoMes, onOpen, clas
   const { data, isLoading, error } = useFiscalMovement(companyId, competenceAnoMes);
   const { companies, byId } = useOfficeCompanies();
   const [queryOpen, setQueryOpen] = useState(false);
+  const [syncOpen, setSyncOpen] = useState(false);
+  const { active: activeSync } = useActiveSefazSync(companyId);
   const has = !!data?.total;
   const kinds = MOVEMENT_KINDS.filter((k) => k.kind !== "outras" || (data?.byKind.outras.count ?? 0) > 0);
   const sefazCount = data?.sefazCount ?? 0;
@@ -81,11 +86,25 @@ export function FiscalMovementNotice({ companyId, competenceAnoMes, onOpen, clas
         </ul>
       )}
 
-      <div className="mt-2 flex justify-end">
+      <div className="mt-2 flex flex-wrap justify-end gap-2">
+        <Button size="sm" variant="outline" className="h-7 px-2 text-xs" onClick={() => setSyncOpen(true)}>
+          <RefreshCw className="mr-1 h-3.5 w-3.5" />Sincronizar notas fiscais
+        </Button>
         <Button size="sm" variant="outline" className="h-7 px-2 text-xs" onClick={() => setQueryOpen(true)}>
           <Bot className="mr-1 h-3.5 w-3.5" />Buscar notas SEFAZ
         </Button>
       </div>
+
+      {activeSync && <div className="mt-2"><SefazSyncProgressCard job={activeSync} /></div>}
+
+      <SefazSyncDialog
+        open={syncOpen}
+        onOpenChange={setSyncOpen}
+        companies={dialogCompanies}
+        cnpjOf={(id) => byId.get(id)?.cnpj}
+        defaultCompany={companyId}
+        defaultMonth={anoMesAnterior}
+      />
 
       <SefazManualQueryDialog
         open={queryOpen}

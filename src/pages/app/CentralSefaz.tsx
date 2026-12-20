@@ -19,6 +19,10 @@ import { SefazManualQueryDialog } from "@/components/app/central/SefazManualQuer
 import { SefazApiStatusBar } from "@/components/app/central/SefazApiStatusBar";
 import { SefazApiHistoryTab } from "@/components/app/central/SefazApiHistoryTab";
 import { SefazApiDocumentsTab } from "@/components/app/central/SefazApiDocumentsTab";
+import { SefazSyncDialog } from "@/components/app/central/SefazSyncDialog";
+import { SefazSyncHistoryTab } from "@/components/app/central/SefazSyncHistoryTab";
+import { SefazSyncProgressCard } from "@/components/app/central/SefazSyncProgressCard";
+import { useSefazSyncJobs } from "@/hooks/useSefazSync";
 import { fetchAllPages, useOfficeCompanies } from "@/hooks/useOfficeCompanies";
 import {
   TONE_CLASS, cnpjBR, competenciaLabel, dateBR, dateTimeBR, docModelLabel, docPurposeLabel, documentTotals, filterDocuments,
@@ -83,6 +87,9 @@ export default function CentralSefaz() {
   const [detail, setDetail] = useState<SefazDoc | null>(null);
   const [downloading, setDownloading] = useState<string | null>(null);
   const [queryOpen, setQueryOpen] = useState(false);
+  const [syncOpen, setSyncOpen] = useState(false);
+  const syncJobs = useSefazSyncJobs(company || null, 10);
+  const activeSync = (syncJobs.data ?? []).find((j) => j.status === "na_fila" || j.status === "aguardando" || j.status === "processando") ?? null;
 
   const monitored = useQuery({
     queryKey: ["sefaz-central-companies"],
@@ -165,6 +172,7 @@ export default function CentralSefaz() {
         </div>
         <div className="flex flex-wrap gap-2">
           <Button onClick={() => setQueryOpen(true)}><Bot className="mr-2 h-4 w-4" />Consultar notas</Button>
+          <Button variant="outline" onClick={() => setSyncOpen(true)}><RefreshCw className="mr-2 h-4 w-4" />Sincronizar notas fiscais</Button>
           <Button variant="outline" onClick={refresh} disabled={docs.isFetching}>
             <RefreshCw className={cn("mr-2 h-4 w-4", docs.isFetching && "animate-spin")} />Atualizar
           </Button>
@@ -174,6 +182,16 @@ export default function CentralSefaz() {
       <SefazManualQueryDialog open={queryOpen} onOpenChange={setQueryOpen} companies={monitoredCompanies}
         cnpjOf={(id) => (monitored.data ?? []).find((m) => m.company_id === id)?.cnpj ?? byId.get(id)?.cnpj}
         defaultCompany={company} defaultMonth={month} />
+
+      <SefazSyncDialog
+        open={syncOpen}
+        onOpenChange={setSyncOpen}
+        companies={monitoredCompanies}
+        cnpjOf={(id) => (monitored.data ?? []).find((m) => m.company_id === id)?.cnpj ?? byId.get(id)?.cnpj}
+        defaultCompany={company}
+        defaultMonth={month || todayBrasilia().slice(0, 7)}
+        onStarted={() => set({ tab: "sync" })}
+      />
 
       <SefazApiStatusBar />
 
@@ -204,6 +222,7 @@ export default function CentralSefaz() {
           <TabsTrigger value="arquivos" className="gap-2"><Download className="h-4 w-4" />Arquivos importados</TabsTrigger>
           <TabsTrigger value="api-docs" className="gap-2"><Download className="h-4 w-4" />Documentos na API</TabsTrigger>
           <TabsTrigger value="api-history" className="gap-2"><History className="h-4 w-4" />Histórico da API</TabsTrigger>
+          <TabsTrigger value="sync" className="gap-2"><RefreshCw className="h-4 w-4" />Sincronizações</TabsTrigger>
         </TabsList>
 
         <TabsContent value="documentos" className="mt-6 space-y-4">
@@ -460,6 +479,11 @@ export default function CentralSefaz() {
 
         <TabsContent value="api-history" className="mt-6">
           <SefazApiHistoryTab cnpj={company ? (monitored.data ?? []).find((m) => m.company_id === company)?.cnpj ?? byId.get(company)?.cnpj : null} />
+        </TabsContent>
+
+        <TabsContent value="sync" className="mt-6 space-y-4">
+          {activeSync && <SefazSyncProgressCard job={activeSync} />}
+          <SefazSyncHistoryTab companyId={company || null} nameOf={nameOf} />
         </TabsContent>
       </Tabs>
 

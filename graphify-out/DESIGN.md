@@ -1,6 +1,6 @@
 # Design system
 
-Generated: 2026-12-20T00:13:08.665339+00:00
+Generated: 2026-12-20T00:23:35.342834+00:00
 
 ## Tokens
 - --background: 214 32% 93% (src/index.css)
@@ -234,6 +234,14 @@ Generated: 2026-12-20T00:13:08.665339+00:00
 - src/components/app/central/SefazApiHistoryTab.tsx
 - src/components/app/central/SefazApiStatusBar.tsx
 - src/components/app/central/SefazManualQueryDialog.tsx
+- src/components/app/certificados/CertAlerts.tsx
+- src/components/app/certificados/CertCharts.tsx
+- src/components/app/certificados/CertDueSection.tsx
+- src/components/app/certificados/CertEditDialog.tsx
+- src/components/app/certificados/CertFilters.tsx
+- src/components/app/certificados/CertHistoryDialog.tsx
+- src/components/app/certificados/CertKpiCards.tsx
+- src/components/app/certificados/CertTable.tsx
 - src/components/app/config/AccessLogsReport.tsx
 - src/components/app/config/ApiDocsSection.tsx
 - src/components/app/config/ApiKeysManagement.tsx

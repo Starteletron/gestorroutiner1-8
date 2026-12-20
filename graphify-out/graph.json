@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-20T01:27:30.868484+00:00",
+  "generated_at": "2026-12-20T01:34:01.703681+00:00",
   "files": [
     {
       "path": "last_part.sql",
@@ -1055,7 +1055,7 @@
     },
     {
       "path": "src/hooks/useRealtimeCacheSync.ts",
-      "bytes": 1291
+      "bytes": 2186
     },
     {
       "path": "src/hooks/useCustomerIrregularities.ts",
@@ -1179,7 +1179,7 @@
     },
     {
       "path": "src/hooks/useSefazSync.ts",
-      "bytes": 2160
+      "bytes": 4150
     },
     {
       "path": "src/hooks/useMultiStockProducts.ts",
@@ -1528,6 +1528,10 @@
     {
       "path": "src/lib/import-template.ts",
       "bytes": 4264
+    },
+    {
+      "path": "src/lib/realtime-channel.ts",
+      "bytes": 748
     },
     {
       "path": "src/lib/process-import-template.ts",
@@ -1891,7 +1895,7 @@
     },
     {
       "path": "src/pages/app/Demandas.tsx",
-      "bytes": 38540
+      "bytes": 38621
     },
     {
       "path": "src/pages/app/Configuracoes.tsx",
@@ -2395,7 +2399,7 @@
     },
     {
       "path": "src/components/cliente/PurchaseReceivingTab.tsx",
-      "bytes": 127511
+      "bytes": 127592
     },
     {
       "path": "src/components/cliente/InternalUsesTab.tsx",
@@ -3255,7 +3259,7 @@
     },
     {
       "path": "src/components/whatsapp/WhatsAppConnectionCard.tsx",
-      "bytes": 7771
+      "bytes": 7852
     },
     {
       "path": "src/components/admin/financeiro/PlanejamentoContabilTab.tsx",
@@ -3771,7 +3775,7 @@
     },
     {
       "path": "src/components/app/financeiro/EmitirNotaTab.tsx",
-      "bytes": 53905
+      "bytes": 53986
     },
     {
       "path": "src/components/app/financeiro/ReceivablePaymentDialog.tsx",
@@ -4279,7 +4283,7 @@
     },
     {
       "path": "src/components/cliente/demandas/DemandDetailSheet.tsx",
-      "bytes": 36421
+      "bytes": 36502
     },
     {
       "path": "src/components/cliente/demandas/DemandCard.tsx",
@@ -12229,6 +12233,10 @@
     },
     {
       "source": "src/pages/app/Demandas.tsx",
+      "target": "@/lib/realtime-channel"
+    },
+    {
+      "source": "src/pages/app/Demandas.tsx",
       "target": "@/contexts/AuthContext"
     },
     {
@@ -17642,6 +17650,10 @@
     {
       "source": "src/components/cliente/PurchaseReceivingTab.tsx",
       "target": "@/integrations/supabase/client"
+    },
+    {
+      "source": "src/components/cliente/PurchaseReceivingTab.tsx",
+      "target": "@/lib/realtime-channel"
     },
     {
       "source": "src/components/cliente/PurchaseReceivingTab.tsx",
@@ -25641,6 +25653,10 @@
     },
     {
       "source": "src/components/whatsapp/WhatsAppConnectionCard.tsx",
+      "target": "@/lib/realtime-channel"
+    },
+    {
+      "source": "src/components/whatsapp/WhatsAppConnectionCard.tsx",
       "target": "@/components/ui/card"
     },
     {
@@ -32381,6 +32397,10 @@
     },
     {
       "source": "src/components/app/financeiro/EmitirNotaTab.tsx",
+      "target": "@/lib/realtime-channel"
+    },
+    {
+      "source": "src/components/app/financeiro/EmitirNotaTab.tsx",
       "target": "@/components/ui/card"
     },
     {
@@ -38574,6 +38594,10 @@
     {
       "source": "src/components/cliente/demandas/DemandDetailSheet.tsx",
       "target": "@/integrations/supabase/client"
+    },
+    {
+      "source": "src/components/cliente/demandas/DemandDetailSheet.tsx",
+      "target": "@/lib/realtime-channel"
     },
     {
       "source": "src/components/cliente/demandas/DemandDetailSheet.tsx",

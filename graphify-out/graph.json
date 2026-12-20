@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-20T01:18:02.508481+00:00",
+  "generated_at": "2026-12-20T01:27:30.868484+00:00",
   "files": [
     {
       "path": "last_part.sql",
@@ -15,7 +15,7 @@
     },
     {
       "path": "index.html",
-      "bytes": 7846
+      "bytes": 8453
     },
     {
       "path": "vite.desktop.config.ts",
@@ -1042,8 +1042,12 @@
       "bytes": 226
     },
     {
+      "path": "src/components/RouteErrorBoundary.tsx",
+      "bytes": 4172
+    },
+    {
       "path": "src/components/ErrorBoundary.tsx",
-      "bytes": 2760
+      "bytes": 4596
     },
     {
       "path": "src/components/ChangePasswordModal.tsx",
@@ -1327,7 +1331,7 @@
     },
     {
       "path": "src/lib/pwa-update.ts",
-      "bytes": 7648
+      "bytes": 8397
     },
     {
       "path": "src/lib/payment-methods.ts",
@@ -2583,7 +2587,7 @@
     },
     {
       "path": "src/components/cliente/ClientLayout.tsx",
-      "bytes": 59823
+      "bytes": 60027
     },
     {
       "path": "src/components/cliente/ClientTaxPendenciesTab.tsx",
@@ -2707,7 +2711,7 @@
     },
     {
       "path": "src/components/pwa/UpdateNotification.tsx",
-      "bytes": 3867
+      "bytes": 4056
     },
     {
       "path": "src/components/pwa/SplashScreen.tsx",
@@ -2727,7 +2731,7 @@
     },
     {
       "path": "src/components/app/AppLayout.tsx",
-      "bytes": 30431
+      "bytes": 30566
     },
     {
       "path": "src/components/app/SendDocumentsButton.tsx",
@@ -8354,6 +8358,30 @@
     {
       "source": "src/components/AccessLogger.tsx",
       "target": "@/hooks/useAccessLogger"
+    },
+    {
+      "source": "src/components/RouteErrorBoundary.tsx",
+      "target": "react"
+    },
+    {
+      "source": "src/components/RouteErrorBoundary.tsx",
+      "target": "react-router-dom"
+    },
+    {
+      "source": "src/components/RouteErrorBoundary.tsx",
+      "target": "lucide-react"
+    },
+    {
+      "source": "src/components/RouteErrorBoundary.tsx",
+      "target": "@/components/ui/button"
+    },
+    {
+      "source": "src/components/RouteErrorBoundary.tsx",
+      "target": "@/components/ui/card"
+    },
+    {
+      "source": "src/components/RouteErrorBoundary.tsx",
+      "target": "@/lib/pwa-update"
     },
     {
       "source": "src/components/ErrorBoundary.tsx",
@@ -20433,6 +20461,10 @@
     },
     {
       "source": "src/components/cliente/ClientLayout.tsx",
+      "target": "@/components/RouteErrorBoundary"
+    },
+    {
+      "source": "src/components/cliente/ClientLayout.tsx",
       "target": "@/components/cliente/ClientNotifications"
     },
     {
@@ -22354,6 +22386,10 @@
     {
       "source": "src/components/app/AppLayout.tsx",
       "target": "@/components/ChangePasswordModal"
+    },
+    {
+      "source": "src/components/app/AppLayout.tsx",
+      "target": "@/components/RouteErrorBoundary"
     },
     {
       "source": "src/components/app/AppLayout.tsx",

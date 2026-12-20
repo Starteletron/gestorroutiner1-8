@@ -1,6 +1,6 @@
 # Design system
 
-Generated: 2026-12-20T01:18:02.508481+00:00
+Generated: 2026-12-20T01:27:30.868484+00:00
 
 ## Tokens
 - --background: 214 32% 93% (src/index.css)
@@ -207,6 +207,7 @@ Generated: 2026-12-20T01:18:02.508481+00:00
 - src/components/ErrorBoundary.tsx
 - src/components/NavLink.tsx
 - src/components/RealtimeCacheSync.tsx
+- src/components/RouteErrorBoundary.tsx
 - src/components/admin/AccessRequestsManager.tsx
 - src/components/admin/AppReleaseManager.tsx
 - src/components/admin/EscritorioFormDialog.tsx

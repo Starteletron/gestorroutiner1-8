@@ -1,13 +1,70 @@
 import { useEffect } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import type { SyncJob, SyncJobItem } from "@/lib/sefaz-sync";
 
 const db = () => supabase as any;
 
+type SefazSyncChannel = ReturnType<typeof supabase.channel>;
+
+/**
+ * Inscrição ÚNICA e compartilhada no Realtime para a tabela `sefaz_sync_jobs`.
+ *
+ * Por que existe este gerenciador:
+ * - O Supabase Realtime não permite registrar callbacks `postgres_changes` depois de
+ *   `.subscribe()` (erro: "cannot add 'postgres_changes' callbacks ... after 'subscribe()'").
+ * - `supabase.channel(topico)` devolve o canal JÁ EXISTENTE quando o tópico se repete.
+ *   Como vários componentes da Central SEFAZ usam `useSefazSyncJobs` ao mesmo tempo
+ *   (CentralSefaz, SefazSyncHistoryTab, SefazSyncDialog, FiscalMovementNotice) e o React
+ *   remonta efeitos (StrictMode / troca de rota), o segundo hook recebia o mesmo canal
+ *   já inscrito e tentava adicionar um novo listener → erro de montagem da página.
+ *
+ * Solução: um único canal por ciclo de vida, com o listener registrado ANTES do
+ * `.subscribe()`, compartilhado por contagem de referência (refCount). O canal só é
+ * removido quando o último componente que o utiliza é desmontado. Cada novo ciclo de
+ * vida usa um tópico próprio, evitando colidir com um canal antigo ainda em remoção.
+ */
+let refCount = 0;
+let channel: SefazSyncChannel | null = null;
+let channelSeq = 0;
+let activeQueryClient: QueryClient | null = null;
+
+function acquireSefazSyncChannel(queryClient: QueryClient): void {
+  activeQueryClient = queryClient;
+  refCount += 1;
+  if (channel) return;
+
+  channelSeq += 1;
+  const topic = channelSeq === 1 ? "sefaz-sync-jobs-all" : `sefaz-sync-jobs-all-${channelSeq}`;
+
+  // Todos os listeners são registrados ANTES do .subscribe().
+  channel = supabase
+    .channel(topic)
+    .on("postgres_changes", { event: "*", schema: "public", table: "sefaz_sync_jobs" }, () => {
+      activeQueryClient?.invalidateQueries({ queryKey: ["sefaz-sync-jobs"] });
+    })
+    .subscribe();
+}
+
+function releaseSefazSyncChannel(): void {
+  refCount = Math.max(0, refCount - 1);
+  if (refCount > 0) return;
+  const current = channel;
+  channel = null;
+  if (current) void supabase.removeChannel(current);
+}
+
+/** Mantém o cache das sincronizações atualizado em tempo real (canal compartilhado). */
+function useSefazSyncRealtime(): void {
+  const queryClient = useQueryClient();
+  useEffect(() => {
+    acquireSefazSyncChannel(queryClient);
+    return () => releaseSefazSyncChannel();
+  }, [queryClient]);
+}
+
 /** Sincronizações manuais da Central SEFAZ, com atualização em tempo real. */
 export function useSefazSyncJobs(companyId?: string | null, limit = 50) {
-  const queryClient = useQueryClient();
   const query = useQuery({
     queryKey: ["sefaz-sync-jobs", companyId ?? "all", limit],
     queryFn: async () => {
@@ -19,15 +76,7 @@ export function useSefazSyncJobs(companyId?: string | null, limit = 50) {
     },
   });
 
-  useEffect(() => {
-    const channel = supabase
-      .channel(`sefaz-sync-jobs-${companyId ?? "all"}`)
-      .on("postgres_changes", { event: "*", schema: "public", table: "sefaz_sync_jobs" }, () => {
-        queryClient.invalidateQueries({ queryKey: ["sefaz-sync-jobs"] });
-      })
-      .subscribe();
-    return () => { void supabase.removeChannel(channel); };
-  }, [companyId, queryClient]);
+  useSefazSyncRealtime();
 
   return query;
 }

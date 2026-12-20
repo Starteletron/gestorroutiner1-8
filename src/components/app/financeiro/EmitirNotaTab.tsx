@@ -2,6 +2,7 @@ import { usePersistentFilter } from "@/hooks/usePersistentFilter";
 import { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { uniqueChannelTopic } from "@/lib/realtime-channel";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -104,7 +105,7 @@ export default function EmitirNotaTab({ companyId }: EmitirNotaTabProps) {
 
   useEffect(() => {
     const channel = supabase
-      .channel(`fiscal-invoices-${companyId}`)
+      .channel(uniqueChannelTopic(`fiscal-invoices-${companyId}`))
       .on("postgres_changes",
         { event: "*", schema: "public", table: "fiscal_invoices", filter: `company_id=eq.${companyId}` },
         () => queryClient.invalidateQueries({ queryKey: ["fiscal-invoices", companyId] })

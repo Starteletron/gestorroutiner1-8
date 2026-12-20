@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { FunctionsHttpError } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
+import { uniqueChannelTopic } from "@/lib/realtime-channel";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -64,7 +65,7 @@ export default function WhatsAppConnectionCard({ scope, companyId, title }: { sc
   useEffect(() => {
     if (!conn?.id) return;
     loadMsgs(conn.id);
-    const ch = supabase.channel(`wa-${conn.id}`)
+    const ch = supabase.channel(uniqueChannelTopic(`wa-${conn.id}`))
       .on("postgres_changes", { event: "UPDATE", schema: "public", table: "whatsapp_connections", filter: `id=eq.${conn.id}` },
         (p) => { const n = p.new as Conn; setConn((c) => c ? { ...c, status: n.status, phone_number: n.phone_number } : c); if (n.status === "CONNECTED") setQr(null); })
       .on("postgres_changes", { event: "*", schema: "public", table: "whatsapp_messages", filter: `connection_id=eq.${conn.id}` },

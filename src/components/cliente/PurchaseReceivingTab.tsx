@@ -2,6 +2,7 @@ import { usePersistentFilter } from "@/hooks/usePersistentFilter";
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { uniqueChannelTopic } from "@/lib/realtime-channel";
 import { useClient } from "@/contexts/ClientContext";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
@@ -199,7 +200,7 @@ const PurchaseReceivingTab = ({ mode = "pending" }: PurchaseReceivingTabProps) =
     if (!companyId) return;
 
     const channel = supabase
-      .channel("purchases-receiving-changes")
+      .channel(uniqueChannelTopic("purchases-receiving-changes"))
       .on(
         "postgres_changes",
         {

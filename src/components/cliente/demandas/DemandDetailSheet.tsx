@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { uniqueChannelTopic } from "@/lib/realtime-channel";
 import { useAuth } from "@/contexts/AuthContext";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { cn } from "@/lib/utils";
@@ -133,7 +134,7 @@ export default function DemandDetailSheet({
   useEffect(() => {
     if (!open || !demand.id) return;
     const channel = supabase
-      .channel(`demand-chat-${demand.id}`)
+      .channel(uniqueChannelTopic(`demand-chat-${demand.id}`))
       .on(
         "postgres_changes",
         { event: "*", schema: "public", table: "demand_comments", filter: `demand_id=eq.${demand.id}` },

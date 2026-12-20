@@ -2,6 +2,7 @@ import { usePersistentFilter } from "@/hooks/usePersistentFilter";
 import { useState, useMemo, useEffect, useRef } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { uniqueChannelTopic } from "@/lib/realtime-channel";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
@@ -215,7 +216,7 @@ export default function Demandas() {
   useEffect(() => {
     if (!user?.id) return;
     const channel = supabase
-      .channel(`demandas-internal-${user.id}`)
+      .channel(uniqueChannelTopic(`demandas-internal-${user.id}`))
       .on("postgres_changes", { event: "*", schema: "public", table: "demand_comments" }, () => {
         queryClient.invalidateQueries({ queryKey: ["demand-last-comments"] });
         queryClient.invalidateQueries({ queryKey: ["demand-comments"] });

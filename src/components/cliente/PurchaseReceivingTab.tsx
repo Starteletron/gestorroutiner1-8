@@ -73,6 +73,7 @@ const PurchaseReceivingTab = ({ mode = "pending" }: PurchaseReceivingTabProps) =
   const [selectedPurchaseId, setSelectedPurchaseId] = useState<string | null>(null);
   const [batchSelectedIds, setBatchSelectedIds] = useState<string[]>([]);
   const [batchConfirmOpen, setBatchConfirmOpen] = useState(false);
+  const [revertPurchaseId, setRevertPurchaseId] = useState<string | null>(null);
   const [receivingItems, setReceivingItems] = useState<ReceivingItem[]>([]);
   const [receivingProgress, setReceivingProgress] = useState(0);
   const [expandedItem, setExpandedItem] = useState<string | null>(null);
@@ -1004,6 +1005,38 @@ const PurchaseReceivingTab = ({ mode = "pending" }: PurchaseReceivingTabProps) =
       toast({ title: "Erro ao lançar no estoque", description: err.message, variant: "destructive" });
       queryClient.invalidateQueries({ queryKey: ["purchases-receiving"] });
       queryClient.invalidateQueries({ queryKey: ["list-receiving-history"] });
+    },
+  });
+
+  // Reverte o recebimento de uma compra (estorna estoque, limpa recebimentos e zera quantidades recebidas)
+  const revertReceivingMutation = useMutation({
+    mutationFn: async (purchaseId: string) => {
+      const { data, error } = await (supabase as any).rpc("revert_purchase_receiving", {
+        p_purchase_id: purchaseId,
+      });
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: (res: any) => {
+      toast({
+        title: "Recebimento revertido",
+        description: res?.quantidade_estornada
+          ? `${res.quantidade_estornada} unidade(s) estornada(s) do estoque.`
+          : "A compra voltou para pendente de recebimento.",
+      });
+      setRevertPurchaseId(null);
+      queryClient.invalidateQueries({ queryKey: ["purchases"] });
+      queryClient.invalidateQueries({ queryKey: ["purchases-receiving"] });
+      queryClient.invalidateQueries({ queryKey: ["purchases-receiving-divergent"] });
+      queryClient.invalidateQueries({ queryKey: ["stock-movements"] });
+      queryClient.invalidateQueries({ queryKey: ["pdv-products"] });
+      queryClient.invalidateQueries({ queryKey: ["pdv-products-stock"] });
+      queryClient.invalidateQueries({ queryKey: ["list-receiving-history"] });
+      queryClient.invalidateQueries({ queryKey: ["purchase-items-receiving"] });
+      queryClient.invalidateQueries({ queryKey: ["purchase-receiving-history"] });
+    },
+    onError: (err: any) => {
+      toast({ title: "Erro ao reverter recebimento", description: err?.message || "Tente novamente", variant: "destructive" });
     },
   });
 
@@ -2487,6 +2520,20 @@ const PurchaseReceivingTab = ({ mode = "pending" }: PurchaseReceivingTabProps) =
                                     : <><Package className="h-4 w-4 mr-2" /> Receber no Estoque</>}
                                 </Button>
                               )}
+                              {(summary.receivedQty > 0 || purchase.status === "parcialmente_recebido" || purchase.status === "recebido") && (
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  className="flex-1 border-red-500/40 text-red-500 hover:bg-red-500/10 hover:text-red-500"
+                                  disabled={revertReceivingMutation.isPending}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setRevertPurchaseId(purchase.id);
+                                  }}
+                                >
+                                  <ArrowLeft className="h-4 w-4 mr-2" /> Reverter recebimento
+                                </Button>
+                              )}
                             </div>
 
                           </div>
@@ -2552,6 +2599,35 @@ const PurchaseReceivingTab = ({ mode = "pending" }: PurchaseReceivingTabProps) =
               {batchReceiveMutation.isPending
                 ? <><Loader2 className="h-4 w-4 mr-2 animate-spin" /> Processando...</>
                 : "Continuar recebimento"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {/* Confirmação de reversão de recebimento */}
+      <AlertDialog open={!!revertPurchaseId} onOpenChange={(o) => { if (!o && !revertReceivingMutation.isPending) setRevertPurchaseId(null); }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Reverter recebimento desta nota?</AlertDialogTitle>
+            <AlertDialogDescription>
+              As quantidades recebidas voltam ao estoque por meio de um lançamento de estorno (o histórico de
+              movimentações é preservado), os registros de recebimento da nota são removidos, os números de série
+              ainda disponíveis são excluídos e a nota volta para "Pedido feito". Esta ação não pode ser desfeita.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={revertReceivingMutation.isPending}>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-red-600 hover:bg-red-700 text-white"
+              disabled={revertReceivingMutation.isPending}
+              onClick={(e) => {
+                e.preventDefault();
+                if (revertPurchaseId) revertReceivingMutation.mutate(revertPurchaseId);
+              }}
+            >
+              {revertReceivingMutation.isPending
+                ? <><Loader2 className="h-4 w-4 mr-2 animate-spin" /> Revertendo...</>
+                : "Reverter recebimento"}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

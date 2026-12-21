@@ -368,12 +368,18 @@ const PurchaseReceivingTab = ({ mode = "pending" }: PurchaseReceivingTabProps) =
       return acc;
     }, {} as Record<string, string[]>);
 
-    setReceivingItems(
-      items.map((item) => {
+    setReceivingItems((prev) => {
+      // Preserva apenas a seleção manual já feita pelo usuário (ex.: quando os dados
+      // da nota são recarregados). Itens novos SEMPRE começam desmarcados.
+      const prevById = new Map<string, ReceivingItem>(prev.map((p) => [p.id, p] as const));
+
+      return items.map((item) => {
         const alreadyReceived = Number(item.received_quantity || 0);
         const quantity = Number(item.quantity) || 0;
         const remaining = Math.max(0, quantity - alreadyReceived);
         const isAlreadyFullyReceived = alreadyReceived >= quantity;
+        const canSelect = remaining > 0 && !isAlreadyFullyReceived;
+        const prevItem = prevById.get(item.id);
 
         return {
           id: item.id,
@@ -386,10 +392,13 @@ const PurchaseReceivingTab = ({ mode = "pending" }: PurchaseReceivingTabProps) =
           unit: item.unit || "un",
           unit_cost: item.unit_cost,
           total: item.total,
-          receivedQty: remaining,
-          serialNumbers: [],
+          receivedQty: prevItem
+            ? Math.max(0, Math.min(Number(prevItem.receivedQty || 0), remaining))
+            : remaining,
+          serialNumbers: prevItem?.serialNumbers ?? [],
           alreadyReceivedSerialNumbers: serialsByItem[item.id] || [],
-          checked: !isAlreadyFullyReceived,
+          // Nunca selecionar automaticamente: o usuário escolhe item por item.
+          checked: canSelect ? prevItem?.checked === true : false,
           product_sku: "",
           nf_sku: item.sku || "",
           ncm: item.ncm || "",
@@ -397,12 +406,14 @@ const PurchaseReceivingTab = ({ mode = "pending" }: PurchaseReceivingTabProps) =
           cest: item.cest || "",
           trackBySN: true,
         };
-      })
-    );
+      });
+    });
 
   };
 
   const handleSelectPurchase = (purchaseId: string) => {
+    // Ao abrir uma nota, a seleção anterior é descartada: nenhum item começa marcado.
+    setReceivingItems([]);
     setSelectedPurchaseId(purchaseId);
     setExpandedItem(null);
     setSnInput("");
@@ -417,6 +428,14 @@ const PurchaseReceivingTab = ({ mode = "pending" }: PurchaseReceivingTabProps) =
 
     initReceivingItems(purchaseItems, purchaseReceivingHistory);
   }, [selectedPurchaseId, purchaseItems, purchaseReceivingHistory, linkedProductNameMap]);
+
+  // Ao alternar entre Recebimento Total e Recebimento Parcial (troca de aba/modo),
+  // nenhum item é selecionado automaticamente: a seleção manual é descartada.
+  useEffect(() => {
+    setReceivingItems((prev) =>
+      prev.some((it) => it.checked) ? prev.map((it) => ({ ...it, checked: false })) : prev
+    );
+  }, [mode]);
 
   // Fetch existing fiscal info from already-linked products to pre-fill blanks
   const productIdsForFiscal = useMemo(
@@ -480,9 +499,12 @@ const PurchaseReceivingTab = ({ mode = "pending" }: PurchaseReceivingTabProps) =
 
   const toggleItemChecked = (itemId: string) => {
     setReceivingItems((prev) =>
-      prev.map((item) =>
-        item.id === itemId ? { ...item, checked: !item.checked } : item
-      )
+      prev.map((item) => {
+        if (item.id !== itemId) return item;
+        // Itens já totalmente recebidos (sem saldo pendente) não podem ser selecionados.
+        if (item.remaining <= 0) return { ...item, checked: false };
+        return { ...item, checked: !item.checked };
+      })
     );
   };
 
@@ -563,11 +585,15 @@ const PurchaseReceivingTab = ({ mode = "pending" }: PurchaseReceivingTabProps) =
   };
 
   const getReceivedCount = (item: Pick<ReceivingItem, "serialNumbers" | "remaining" | "receivedQty" | "trackBySN">) => {
+    const remaining = Math.max(0, Number(item.remaining || 0));
+    if (remaining <= 0) return 0;
     if (item.trackBySN) {
-      return item.serialNumbers.length > 0 ? item.serialNumbers.length : item.remaining;
+      const snCount = item.serialNumbers.length;
+      // Nunca permite receber mais do que o saldo pendente do item.
+      return Math.min(snCount > 0 ? snCount : remaining, remaining);
     }
     const qty = Number(item.receivedQty || 0);
-    return Math.max(0, Math.min(qty, item.remaining));
+    return Math.max(0, Math.min(qty, remaining));
   };
 
   const confirmReceivingMutation = useMutation({
@@ -578,7 +604,7 @@ const PurchaseReceivingTab = ({ mode = "pending" }: PurchaseReceivingTabProps) =
       await supabase.from("purchases").select("id").eq("id", selectedPurchaseId).single();
 
 
-      const checkedItems = receivingItems.filter(i => i.checked);
+      const checkedItems = receivingItems.filter(i => i.checked && i.remaining > 0);
       if (checkedItems.length === 0) throw new Error("Selecione ao menos um item");
 
       const purchase = pendingPurchases.find(p => p.id === selectedPurchaseId);
@@ -588,7 +614,11 @@ const PurchaseReceivingTab = ({ mode = "pending" }: PurchaseReceivingTabProps) =
       // Determine if this confirmation will leave the purchase only partially received.
       // In that case we defer stock movement + SN persistence until the user explicitly
       // clicks "Receber no Estoque" from the partial-receiving list.
-      let willBePartial = checkedItems.length < receivingItems.length;
+      // Itens já totalmente recebidos não contam como pendência: o recebimento é
+      // considerado total quando todos os itens com saldo pendente foram selecionados
+      // e recebidos por inteiro.
+      const pendingItems = receivingItems.filter(i => i.remaining > 0);
+      let willBePartial = checkedItems.length < pendingItems.length;
       if (!willBePartial) {
         willBePartial = checkedItems.some((it) => getReceivedCount(it) < it.remaining);
       }
@@ -613,6 +643,14 @@ const PurchaseReceivingTab = ({ mode = "pending" }: PurchaseReceivingTabProps) =
         let productId = item.product_id;
 
         const actualReceived = getReceivedCount(item);
+        // Nunca processa item sem saldo pendente (evita movimentação duplicada).
+        if (actualReceived <= 0 || item.remaining <= 0) {
+          itemsProcessed++;
+          const pSkip = Math.round((itemsProcessed / totalToProcess) * 100);
+          setReceivingProgress(pSkip);
+          setProgress(pSkip);
+          continue;
+        }
 
         if (!productId) {
           const { data: newProduct, error: createErr } = await supabase
@@ -1150,7 +1188,7 @@ const PurchaseReceivingTab = ({ mode = "pending" }: PurchaseReceivingTabProps) =
   // ── RECEIVING DETAIL VIEW ──
   if (selectedPurchaseId) {
     const purchase = pendingPurchases.find((p) => p.id === selectedPurchaseId);
-    const checkedItems = receivingItems.filter(i => i.checked);
+    const checkedItems = receivingItems.filter(i => i.checked && i.remaining > 0);
     const totalSNs = receivingItems.reduce((s, i) => s + i.serialNumbers.length + (i.alreadyReceivedSerialNumbers?.length || 0), 0);
     const totalExpectedSNs = receivingItems.reduce((s, i) => s + (i.trackBySN ? i.quantity : 0), 0);
     const allSNsComplete = receivingItems.every(i => !i.trackBySN || (i.serialNumbers.length + (i.alreadyReceivedSerialNumbers?.length || 0)) >= i.quantity);
@@ -1324,13 +1362,15 @@ const PurchaseReceivingTab = ({ mode = "pending" }: PurchaseReceivingTabProps) =
             );
           });
 
-          const isAllSelected = filteredItems.length > 0 && filteredItems.every(item => item.checked);
+          const selectableItems = filteredItems.filter(item => item.remaining > 0);
+          const isAllSelected = selectableItems.length > 0 && selectableItems.every(item => item.checked);
 
+          // "Selecionar todos" só é acionado por decisão explícita do usuário.
           const toggleSelectAll = (checked: boolean) => {
             setReceivingItems(prev => {
-              const filteredIds = new Set(filteredItems.map(i => i.id));
-              return prev.map(item => 
-                filteredIds.has(item.id) ? { ...item, checked } : item
+              const filteredIds = new Set(selectableItems.map(i => i.id));
+              return prev.map(item =>
+                filteredIds.has(item.id) && item.remaining > 0 ? { ...item, checked } : item
               );
             });
           };
@@ -1343,8 +1383,9 @@ const PurchaseReceivingTab = ({ mode = "pending" }: PurchaseReceivingTabProps) =
         {/* Selection Bar */}
         <div className="flex items-center justify-between px-1">
           <div className="flex items-center gap-2">
-            <Checkbox 
-              checked={isAllSelected} 
+            <Checkbox
+              checked={isAllSelected}
+              disabled={selectableItems.length === 0}
               onCheckedChange={(checked) => toggleSelectAll(checked === true)}
               className={cn(isDark && "border-white/30 data-[state=checked]:bg-emerald-500 data-[state=checked]:border-emerald-500")}
             />
@@ -1394,6 +1435,7 @@ const PurchaseReceivingTab = ({ mode = "pending" }: PurchaseReceivingTabProps) =
                 >
                   <Checkbox
                     checked={item.checked}
+                    disabled={item.remaining <= 0}
                     onCheckedChange={() => toggleItemChecked(item.id)}
                     onClick={(e) => e.stopPropagation()}
                     className={cn(isDark && "border-white/30 data-[state=checked]:bg-emerald-500 data-[state=checked]:border-emerald-500")}
@@ -1840,7 +1882,15 @@ const PurchaseReceivingTab = ({ mode = "pending" }: PurchaseReceivingTabProps) =
                                     de {item.remaining} {item.unit || "un"} restantes
                                   </span>
                                   <Button size="sm" variant="outline"
-                                    onClick={() => updateItemField(item.id, "receivedQty", item.remaining)}
+                                    onClick={() => {
+                                      // Ação explícita do usuário: define a quantidade e marca este item.
+                                      updateItemField(item.id, "receivedQty", item.remaining);
+                                      setReceivingItems((prev) =>
+                                        prev.map((it) =>
+                                          it.id === item.id && it.remaining > 0 ? { ...it, checked: true } : it
+                                        )
+                                      );
+                                    }}
                                     className={cn("h-9 text-xs ml-auto", isDark ? "border-white/20 text-slate-200 hover:bg-white/10" : "")}>
                                     Receber tudo
                                   </Button>
@@ -1953,16 +2003,10 @@ const PurchaseReceivingTab = ({ mode = "pending" }: PurchaseReceivingTabProps) =
                 : "Os itens não marcados permanecerão pendentes para recebimento futuro."}
             </p>
             {checkedItems.length < receivingItems.length && (
-              <div id="ts-visual-edit-probe-aaac8e70d9344b0d" className={cn("text-[10px] text-center px-4 py-2 rounded border border-dashed animate-pulse", isDark ? "border-amber-500/30 text-amber-400/80 bg-amber-500/5" : "border-amber-400 text-amber-700 bg-amber-50")}>
+              <div className={cn("text-[10px] text-center px-4 py-2 rounded border border-dashed", isDark ? "border-amber-500/30 text-amber-400/80 bg-amber-500/5" : "border-amber-400 text-amber-700 bg-amber-50")}>
                 A nota está sendo recebida parcialmente (em lote), por isso ela não aparecerá na área de "Recebimentos Parciais" até que o processamento do lote atual seja concluído.
               </div>
             )}
-            <div 
-              id="ts-visual-edit-probe-9a63dcd63c324bf4" 
-              className={cn("text-[10px] text-center px-4 py-2 rounded border border-dashed", isDark ? "border-red-500/30 text-red-400/80 bg-red-500/5" : "border-red-400 text-red-700 bg-red-50")}
-            >
-              corrija esse erro
-            </div>
           </div>
         )}
         {!canConfirm && receivingItems.length > 0 && (

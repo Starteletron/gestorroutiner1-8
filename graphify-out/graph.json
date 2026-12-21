@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-21T13:02:41.178996+00:00",
+  "generated_at": "2026-12-21T14:11:36.929576+00:00",
   "files": [
     {
       "path": "last_part.sql",
@@ -6456,6 +6456,10 @@
     {
       "path": "supabase/migrations/20260404212219_208cefdf-4e58-4b48-a7bd-3332a96c39da.sql",
       "bytes": 5432
+    },
+    {
+      "path": "supabase/migrations/20261227000000_reverter_recebimento_compra.sql",
+      "bytes": 4730
     },
     {
       "path": "supabase/migrations/20260225213633_8d9a14c4-786d-46db-b53f-fd6fe9e432af.sql",

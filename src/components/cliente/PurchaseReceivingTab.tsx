@@ -28,6 +28,7 @@ import { cn } from "@/lib/utils";
 import { useMediaViewer } from "@/components/ui/MediaViewer";
 import * as XLSX from "xlsx";
 import { useReceivingTask } from "@/hooks/useReceivingTask";
+import { summarizePurchaseReceiving } from "@/lib/purchase-receiving-status";
 
 interface ReceivingItem {
   id: string;
@@ -168,31 +169,53 @@ const PurchaseReceivingTab = ({ mode = "pending" }: PurchaseReceivingTabProps) =
         .in("company_id", scopedCompanyIds)
         .order("created_at", { ascending: false });
 
-      if (isPartialMode) {
-        query = query.eq("status", "parcialmente_recebido");
-      } else {
-        query = query.neq("status", "recebido").neq("status", "parcialmente_recebido");
-      }
-
       const { data, error } = await query;
       if (error) throw error;
-      
-      // Filter out purchases that are fully received at item level (safety for partial tab)
-      if (isPartialMode && data) {
-        // Use a Set to store unique purchase IDs and prevent duplication
-        const seenIds = new Set();
-        return data.filter((p: any) => {
-          if (seenIds.has(p.id)) return false;
-          seenIds.add(p.id);
-          
-          const items = p.purchase_items || [];
-          return items.some((it: any) => Number(it.received_quantity || 0) < Number(it.quantity || 0));
-        });
-      }
 
-      return data || [];
+      // A listagem é decidida pelos ITENS reais (quantity x received_quantity), não pelo
+      // status gravado em purchases.status — que pode estar defasado.
+      const seenIds = new Set<string>();
+      const unique = (data || []).filter((p: any) => {
+        if (seenIds.has(p.id)) return false;
+        seenIds.add(p.id);
+        return true;
+      });
+
+      return unique.filter((p: any) => {
+        const summary = summarizePurchaseReceiving(p.purchase_items, p.status);
+        if (!summary.hasPending) return false; // nada pendente => não aparece em nenhuma aba
+        const statusIndicatesPartial =
+          p.status === "parcialmente_recebido" || p.status === "recebido";
+        if (isPartialMode) {
+          // Recebimentos Parciais: tem saldo pendente E já houve algum recebimento
+          // (ou o status gravado indica parcial/recebido). Inclui notas cujo status ficou defasado.
+          return summary.receivedQty > 0 || statusIndicatesPartial;
+        }
+        // Receber Mercadoria: ainda sem nenhum recebimento registrado.
+        return summary.receivedQty === 0 && !statusIndicatesPartial;
+      });
     },
     enabled: scopedCompanyIds.length > 0,
+  });
+
+  // Divergência: compras marcadas como "parcialmente_recebido" mas sem saldo pendente.
+  // Apenas para aviso visual — não altera status nem gera movimentação.
+  const { data: divergentPartialPurchases = [] } = useQuery({
+    queryKey: ["purchases-receiving-divergent", scopedCompanyIds.join(",")],
+    queryFn: async () => {
+      if (scopedCompanyIds.length === 0) return [];
+      const { data, error } = await supabase
+        .from("purchases")
+        .select(`id, supplier_name, invoice_number, status, purchase_items(id, quantity, received_quantity)`)
+        .in("company_id", scopedCompanyIds)
+        .eq("status", "parcialmente_recebido");
+      if (error) throw error;
+      return (data || []).filter((p: any) => {
+        const s = summarizePurchaseReceiving(p.purchase_items, p.status);
+        return s.statusDivergence;
+      });
+    },
+    enabled: isPartialMode && scopedCompanyIds.length > 0,
   });
 
   // Listen for real-time changes to the purchases table to keep the receiving list updated
@@ -2076,6 +2099,32 @@ const PurchaseReceivingTab = ({ mode = "pending" }: PurchaseReceivingTabProps) =
         </div>
       </div>
 
+      {/* Aviso de divergência: status "Parcial" sem saldo pendente (não altera dados) */}
+      {isPartialMode && divergentPartialPurchases.length > 0 && (
+        <div className={cn(
+          "rounded-lg border p-3 text-xs",
+          isDark ? "bg-amber-500/10 border-amber-500/30 text-amber-200" : "bg-amber-50 border-amber-300 text-amber-800"
+        )}>
+          <p className="font-semibold mb-1">
+            {divergentPartialPurchases.length} nota(s) com status "Parcial" sem saldo pendente
+          </p>
+          <p className={cn(isDark ? "text-amber-200/80" : "text-amber-700")}>
+            Todos os itens dessas notas já estão totalmente recebidos, por isso elas não aparecem na lista abaixo.
+            Nenhuma movimentação de estoque será gerada.
+          </p>
+          <ul className="mt-1.5 space-y-0.5">
+            {divergentPartialPurchases.slice(0, 5).map((p: any) => (
+              <li key={p.id} className="truncate">
+                • {p.supplier_name || "Fornecedor"} {p.invoice_number ? `— NF ${p.invoice_number}` : ""}
+              </li>
+            ))}
+            {divergentPartialPurchases.length > 5 && (
+              <li>• e mais {divergentPartialPurchases.length - 5} nota(s)</li>
+            )}
+          </ul>
+        </div>
+      )}
+
       {/* Barra de recebimento em lote */}
       {!isLoading && filteredPurchases.length > 0 && (
         <div className={cn(
@@ -2166,10 +2215,11 @@ const PurchaseReceivingTab = ({ mode = "pending" }: PurchaseReceivingTabProps) =
             <TableBody>
               {pagedPurchases.map((purchase) => {
                 const items = (purchase as any).purchase_items || [];
-                const totalQty = items.reduce((s: number, i: any) => s + Number(i.quantity || 0), 0);
-                const totalReceivedQty = items.reduce((s: number, i: any) => s + Number(i.received_quantity || 0), 0);
+                const summary = summarizePurchaseReceiving(items, purchase.status);
+                const totalQty = summary.totalQty;
+                const totalReceivedQty = summary.receivedQty;
                 const units = Array.from(new Set(items.map((i: any) => i.unit).filter(Boolean)));
-                const isPartiallyReceived = purchase.status === "parcialmente_recebido";
+                const isPartiallyReceived = summary.isPartial || purchase.status === "parcialmente_recebido";
                 const isExpanded = expandedPurchaseId === purchase.id;
 
                 return (
@@ -2229,6 +2279,7 @@ const PurchaseReceivingTab = ({ mode = "pending" }: PurchaseReceivingTabProps) =
                         {isPartiallyReceived ? (
                           <Badge className="bg-cyan-500/20 text-cyan-400 text-xs">
                             Parcial {totalReceivedQty}/{totalQty}
+                            {summary.pendingQty > 0 ? ` · faltam ${summary.pendingQty}` : ""}
                           </Badge>
                         ) : (
                           <Badge className="bg-amber-500/20 text-amber-400 text-xs">Aguardando</Badge>

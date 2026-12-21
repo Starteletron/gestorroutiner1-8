@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-21T12:56:43.245401+00:00",
+  "generated_at": "2026-12-21T13:02:41.178996+00:00",
   "files": [
     {
       "path": "last_part.sql",
@@ -2403,7 +2403,7 @@
     },
     {
       "path": "src/components/cliente/PurchaseReceivingTab.tsx",
-      "bytes": 132888
+      "bytes": 137014
     },
     {
       "path": "src/components/cliente/InternalUsesTab.tsx",
@@ -4768,6 +4768,10 @@
     {
       "path": "supabase/migrations/20260718170837_aefcd380-24ab-455e-b742-425630a30c9f.sql",
       "bytes": 192
+    },
+    {
+      "path": "supabase/migrations/20261226000000_reverter_recebimento_compra.sql",
+      "bytes": 3683
     },
     {
       "path": "supabase/migrations/20260910122530_d855ebbb-427b-4002-9594-9c36e0ceb62d.sql",

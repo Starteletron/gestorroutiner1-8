@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-21T12:49:09.424171+00:00",
+  "generated_at": "2026-12-21T12:56:43.245401+00:00",
   "files": [
     {
       "path": "last_part.sql",
@@ -1670,6 +1670,10 @@
       "bytes": 4519
     },
     {
+      "path": "src/lib/purchase-receiving-status.ts",
+      "bytes": 2974
+    },
+    {
       "path": "src/lib/receivables.ts",
       "bytes": 5162
     },
@@ -2399,7 +2403,7 @@
     },
     {
       "path": "src/components/cliente/PurchaseReceivingTab.tsx",
-      "bytes": 130129
+      "bytes": 132888
     },
     {
       "path": "src/components/cliente/InternalUsesTab.tsx",
@@ -17734,6 +17738,10 @@
     {
       "source": "src/components/cliente/PurchaseReceivingTab.tsx",
       "target": "@/hooks/useReceivingTask"
+    },
+    {
+      "source": "src/components/cliente/PurchaseReceivingTab.tsx",
+      "target": "@/lib/purchase-receiving-status"
     },
     {
       "source": "src/components/cliente/InternalUsesTab.tsx",

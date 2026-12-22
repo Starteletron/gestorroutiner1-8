@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-22T18:41:31.577531+00:00",
+  "generated_at": "2026-12-22T19:04:10.473417+00:00",
   "files": [
     {
       "path": "last_part.sql",
@@ -3819,7 +3819,7 @@
     },
     {
       "path": "src/components/app/financeiro/BatchEmitServiceInvoiceDialog.tsx",
-      "bytes": 16004
+      "bytes": 16729
     },
     {
       "path": "src/components/app/financeiro/RegrasCategorizacaoDialog.tsx",
@@ -3903,7 +3903,7 @@
     },
     {
       "path": "src/components/app/financeiro/BatchEmitInvoiceDialog.tsx",
-      "bytes": 14868
+      "bytes": 16300
     },
     {
       "path": "src/components/app/financeiro/PendencyPaymentPlanner.tsx",
@@ -4435,19 +4435,23 @@
     },
     {
       "path": "src/components/cliente/pedidos/pedidos-kanban-utils.ts",
-      "bytes": 16105
+      "bytes": 20351
     },
     {
       "path": "src/components/cliente/pedidos/PedidosKanbanBoard.tsx",
-      "bytes": 7150
+      "bytes": 8452
     },
     {
       "path": "src/components/cliente/pedidos/PedidosKanbanCard.tsx",
-      "bytes": 7727
+      "bytes": 10046
+    },
+    {
+      "path": "src/components/cliente/pedidos/KanbanInvoiceDialog.tsx",
+      "bytes": 13851
     },
     {
       "path": "src/components/cliente/pedidos/PedidosKanbanPage.tsx",
-      "bytes": 22038
+      "bytes": 38861
     },
     {
       "path": "src/components/cliente/compras/InboundInvoiceDetailSheet.tsx",
@@ -4972,6 +4976,10 @@
     {
       "path": "supabase/migrations/20260910005156_f549d6e7-6e30-4e8a-88f2-84ebd5c7ad58.sql",
       "bytes": 967
+    },
+    {
+      "path": "supabase/migrations/20261229000000_lavajato_nota_fiscal.sql",
+      "bytes": 440
     },
     {
       "path": "supabase/migrations/20260902160423_73de672f-94e5-4deb-8045-b80d9a206f71.sql",
@@ -39696,6 +39704,66 @@
       "target": "./pedidos-kanban-utils"
     },
     {
+      "source": "src/components/cliente/pedidos/KanbanInvoiceDialog.tsx",
+      "target": "react"
+    },
+    {
+      "source": "src/components/cliente/pedidos/KanbanInvoiceDialog.tsx",
+      "target": "@tanstack/react-query"
+    },
+    {
+      "source": "src/components/cliente/pedidos/KanbanInvoiceDialog.tsx",
+      "target": "@/integrations/supabase/client"
+    },
+    {
+      "source": "src/components/cliente/pedidos/KanbanInvoiceDialog.tsx",
+      "target": "sonner"
+    },
+    {
+      "source": "src/components/cliente/pedidos/KanbanInvoiceDialog.tsx",
+      "target": "@/hooks/useFiscalScenarios"
+    },
+    {
+      "source": "src/components/cliente/pedidos/KanbanInvoiceDialog.tsx",
+      "target": "@/lib/fiscal/resolveFiscalRule"
+    },
+    {
+      "source": "src/components/cliente/pedidos/KanbanInvoiceDialog.tsx",
+      "target": "@/lib/fiscal/emission"
+    },
+    {
+      "source": "src/components/cliente/pedidos/KanbanInvoiceDialog.tsx",
+      "target": "@/lib/spedy-error"
+    },
+    {
+      "source": "src/components/cliente/pedidos/KanbanInvoiceDialog.tsx",
+      "target": "@/components/ui/button"
+    },
+    {
+      "source": "src/components/cliente/pedidos/KanbanInvoiceDialog.tsx",
+      "target": "@/components/ui/dialog"
+    },
+    {
+      "source": "src/components/cliente/pedidos/KanbanInvoiceDialog.tsx",
+      "target": "@/components/ui/select"
+    },
+    {
+      "source": "src/components/cliente/pedidos/KanbanInvoiceDialog.tsx",
+      "target": "@/components/ui/badge"
+    },
+    {
+      "source": "src/components/cliente/pedidos/KanbanInvoiceDialog.tsx",
+      "target": "lucide-react"
+    },
+    {
+      "source": "src/components/cliente/pedidos/KanbanInvoiceDialog.tsx",
+      "target": "@/lib/utils"
+    },
+    {
+      "source": "src/components/cliente/pedidos/KanbanInvoiceDialog.tsx",
+      "target": "./pedidos-kanban-utils"
+    },
+    {
       "source": "src/components/cliente/pedidos/PedidosKanbanPage.tsx",
       "target": "react"
     },
@@ -39757,11 +39825,31 @@
     },
     {
       "source": "src/components/cliente/pedidos/PedidosKanbanPage.tsx",
+      "target": "@/lib/fiscal-defaults"
+    },
+    {
+      "source": "src/components/cliente/pedidos/PedidosKanbanPage.tsx",
       "target": "@/pages/cliente/pdv/PDVPedidosSite"
     },
     {
       "source": "src/components/cliente/pedidos/PedidosKanbanPage.tsx",
+      "target": "@/components/fiscal/EmitServiceInvoiceDialog"
+    },
+    {
+      "source": "src/components/cliente/pedidos/PedidosKanbanPage.tsx",
+      "target": "@/components/app/financeiro/BatchEmitInvoiceDialog"
+    },
+    {
+      "source": "src/components/cliente/pedidos/PedidosKanbanPage.tsx",
+      "target": "@/components/app/financeiro/BatchEmitServiceInvoiceDialog"
+    },
+    {
+      "source": "src/components/cliente/pedidos/PedidosKanbanPage.tsx",
       "target": "./PedidosKanbanBoard"
+    },
+    {
+      "source": "src/components/cliente/pedidos/PedidosKanbanPage.tsx",
+      "target": "./KanbanInvoiceDialog"
     },
     {
       "source": "src/components/cliente/pedidos/PedidosKanbanPage.tsx",

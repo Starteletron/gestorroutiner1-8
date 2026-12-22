@@ -2,7 +2,20 @@ import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { ArrowLeft, Car, Droplets, LayoutGrid, List, Package, Search, Store, X } from "lucide-react";
+import {
+  ArrowLeft,
+  Car,
+  CheckSquare,
+  Droplets,
+  FileText,
+  Layers,
+  LayoutGrid,
+  List,
+  Package,
+  Search,
+  Store,
+  X,
+} from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useClient } from "@/contexts/ClientContext";
@@ -13,19 +26,30 @@ import { useModuleWriteAccess } from "@/hooks/useModuleWriteAccess";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
+import { withFiscalDefaults } from "@/lib/fiscal-defaults";
 import { OrderDetailView } from "@/pages/cliente/pdv/PDVPedidosSite";
+import EmitServiceInvoiceDialog, { type ServiceInvoicePrefill } from "@/components/fiscal/EmitServiceInvoiceDialog";
+import BatchEmitInvoiceDialog from "@/components/app/financeiro/BatchEmitInvoiceDialog";
+import BatchEmitServiceInvoiceDialog from "@/components/app/financeiro/BatchEmitServiceInvoiceDialog";
 import PedidosKanbanBoard from "./PedidosKanbanBoard";
+import KanbanInvoiceDialog, { extractInvoiceInfo, type EmittedInvoiceInfo } from "./KanbanInvoiceDialog";
 import {
+  buildInvoiceOrder,
   buildLavajatoGroups,
   buildSaleGroups,
   deliveryLabel,
   formatBRL,
   getColumnConfig,
+  groupCustomerKey,
   groupItemCount,
   groupMatchesSearch,
   groupOrders,
   groupPrimaryProduct,
+  hasIssuedInvoice,
+  isEligibleForBatch,
+  isServiceGroup,
   mergeGroups,
+  mergeItemsForUnified,
   paymentLabel,
   type KanbanOrderGroup,
   type KanbanStatus,
@@ -153,6 +177,20 @@ const PedidosKanbanPage = () => {
   const [viewMode, setViewMode] = usePersistentFilter<ViewMode>("PDVPedidosSite:viewMode", "kanban");
   const [selectedGroup, setSelectedGroup] = useState<KanbanOrderGroup | null>(null);
 
+  // Emissão fiscal
+  const [invoiceTargetGroups, setInvoiceTargetGroups] = useState<KanbanOrderGroup[] | null>(null);
+  const [invoiceDialogOpen, setInvoiceDialogOpen] = useState(false);
+  const [serviceInvoiceOpen, setServiceInvoiceOpen] = useState(false);
+  const [servicePrefill, setServicePrefill] = useState<ServiceInvoicePrefill | undefined>(undefined);
+  const [serviceTargetGroups, setServiceTargetGroups] = useState<KanbanOrderGroup[]>([]);
+  const [batchProductOpen, setBatchProductOpen] = useState(false);
+  const [batchServiceOpen, setBatchServiceOpen] = useState(false);
+  const [pendingServiceBatch, setPendingServiceBatch] = useState(false);
+
+  // Seleção em lote
+  const [selectionMode, setSelectionMode] = useState(false);
+  const [selectedKeys, setSelectedKeys] = useState<string[]>([]);
+
   const canEditOrders = canWrite("gestao_pedidos") || canWrite("financeiro") || canWrite("pdv");
 
   const { data: source = { storeOrders: [], sales: [], lavajatoActive: [], lavajatoBySaleId: {} }, isLoading } = useQuery({
@@ -175,10 +213,10 @@ const PedidosKanbanPage = () => {
           .from("sales")
           .select(
             `id, company_id, sale_number, customer_id, customer_name, customer_document,
-             total, payment_method, parcelas, status, payment_status, notes, created_at, quote_id,
+             total, payment_method, parcelas, status, payment_status, pipeline_stage, notes, created_at, quote_id,
              tipo_venda, is_service_sale, fiscal_scenario_id,
              spedy_invoice_status, spedy_invoice_number, spedy_invoice_pdf_url,
-             nota_fiscal_url, nota_fiscal_numero,
+             nota_fiscal_url, nota_fiscal_numero, nota_fiscal_chave,
              sale_items(id, product_id, service_catalog_id, product_name, quantity, unit_price, discount, total, source_company_id),
              pdv_customers:customer_id(nome, telefone, email, cpf_cnpj)`,
           )
@@ -189,7 +227,7 @@ const PedidosKanbanPage = () => {
         supabase
           .from("lavajato_orders")
           .select(
-            "id, company_id, numero, status, total, placa, cliente_nome, customer_id, forma_pagamento, forma_pagamento_prevista, pago, pagamento_status, observacoes, comprovante_url, entrada_at, created_at, sale_id, lavajato_order_items(id, tipo, nome, quantidade, preco_unitario, total)",
+            "id, company_id, numero, status, total, placa, cliente_nome, customer_id, forma_pagamento, forma_pagamento_prevista, pago, pagamento_status, observacoes, comprovante_url, entrada_at, created_at, sale_id, nota_fiscal_numero, nota_fiscal_url, nota_fiscal_chave, lavajato_order_items(id, tipo, nome, quantidade, preco_unitario, total)",
           )
           .in("company_id", scopedCompanyIds)
           .in("status", LAVAJATO_ACTIVE_STATUSES)
@@ -256,6 +294,37 @@ const PedidosKanbanPage = () => {
     enabled: source.storeOrders.length > 0 || source.sales.length > 0,
   });
 
+  // Dados fiscais da empresa (cenário/ambiente)
+  const { data: companyTaxInfo } = useQuery({
+    queryKey: ["kanban-company-tax-info", companyId],
+    queryFn: async () => {
+      const { data } = await supabase
+        .from("companies")
+        .select("tenant_id, regime_tributario")
+        .eq("id", companyId)
+        .maybeSingle();
+      return data;
+    },
+    enabled: !!companyId,
+  });
+
+  const { data: fiscalDefaults } = useQuery({
+    queryKey: ["kanban-fiscal-defaults", companyTaxInfo?.tenant_id, companyTaxInfo?.regime_tributario],
+    queryFn: async () => {
+      if (!companyTaxInfo) return withFiscalDefaults(null, null);
+      if (!companyTaxInfo.tenant_id) return withFiscalDefaults(null, companyTaxInfo.regime_tributario);
+      const { data } = await supabase
+        .from("fiscal_settings")
+        .select("default_cfop_interno, default_cfop_interestadual, default_icms_origin, default_icms_cst, default_icms_csosn, default_pis_cst, default_cofins_cst, environment")
+        .eq("tenant_id", companyTaxInfo.tenant_id)
+        .maybeSingle();
+      return withFiscalDefaults(data, companyTaxInfo.regime_tributario);
+    },
+    enabled: !!companyTaxInfo,
+  });
+  const environment: "sandbox" | "production" =
+    (fiscalDefaults as any)?.environment === "production" ? "production" : "sandbox";
+
   const groups = useMemo(() => {
     const storeGroups = groupOrders(source.storeOrders);
     const saleGroups = buildSaleGroups(source.sales, source.lavajatoBySaleId);
@@ -271,6 +340,30 @@ const PedidosKanbanPage = () => {
     () => groups.filter((group) => groupMatchesSearch(group, search)),
     [groups, search],
   );
+
+  const selectedGroups = useMemo(
+    () => groups.filter((g) => selectedKeys.includes(g.key)),
+    [groups, selectedKeys],
+  );
+  const selectedTotal = useMemo(
+    () => selectedGroups.reduce((sum, g) => sum + g.totalPrice, 0),
+    [selectedGroups],
+  );
+  const selectedServiceGroups = useMemo(() => selectedGroups.filter(isServiceGroup), [selectedGroups]);
+  const selectedProductGroups = useMemo(() => selectedGroups.filter((g) => !isServiceGroup(g)), [selectedGroups]);
+  const canUnify =
+    selectedGroups.length > 1 &&
+    (selectedServiceGroups.length === 0 || selectedProductGroups.length === 0) &&
+    new Set(selectedGroups.map(groupCustomerKey)).size === 1 &&
+    !!groupCustomerKey(selectedGroups[0]);
+
+  const invalidateAll = () => {
+    void queryClient.invalidateQueries({ queryKey: ["store-orders"] });
+    void queryClient.invalidateQueries({ queryKey: ["store-orders-products"] });
+    void queryClient.invalidateQueries({ queryKey: ["lavajato-orders"] });
+    void queryClient.invalidateQueries({ queryKey: ["financeiro-pdv-sales"] });
+    void queryClient.invalidateQueries({ queryKey: ["fiscal-invoices"] });
+  };
 
   const statusMutation = useMutation({
     mutationFn: async ({ group, status }: { group: KanbanOrderGroup; status: KanbanStatus }) => {
@@ -314,10 +407,7 @@ const PedidosKanbanPage = () => {
       throw new Error("Registro sem identificador para atualizar.");
     },
     onSuccess: (status) => {
-      void queryClient.invalidateQueries({ queryKey: ["store-orders"] });
-      void queryClient.invalidateQueries({ queryKey: ["store-orders-products"] });
-      void queryClient.invalidateQueries({ queryKey: ["lavajato-orders"] });
-      void queryClient.invalidateQueries({ queryKey: ["financeiro-pdv-sales"] });
+      invalidateAll();
       const cfg = getColumnConfig(status);
       toast.success(`Pedido movido para "${cfg.label}".`);
     },
@@ -326,16 +416,218 @@ const PedidosKanbanPage = () => {
     },
   });
 
+  /** Grava a nota emitida no registro de origem e move o pedido para "NF Emitida". */
+  const persistEmittedInvoice = async (targets: KanbanOrderGroup[], info: EmittedInvoiceInfo) => {
+    const numero = info.number ? String(info.number) : null;
+    const chave = info.accessKey || null;
+    const pdf = info.pdfUrl || null;
+    const xml = info.xmlUrl || null;
+    const now = new Date().toISOString();
+
+    for (const group of targets) {
+      if (group.origem === "store_order") {
+        const ids = group.items.map((item: any) => item.id).filter(Boolean);
+        if (ids.length === 0) continue;
+        const { error } = await supabase
+          .from("store_orders")
+          .update({
+            status: "nf_emitida",
+            nota_fiscal_numero: numero,
+            nota_fiscal_url: pdf,
+            updated_at: now,
+          } as any)
+          .in("id", ids);
+        if (error) throw error;
+        continue;
+      }
+
+      if (group.origem === "sale" && group.sale_id) {
+        const { error } = await supabase
+          .from("sales")
+          .update({
+            pipeline_stage: "nf_emitida",
+            nota_fiscal_numero: numero,
+            nota_fiscal_url: pdf,
+            nota_fiscal_chave: chave,
+            nota_fiscal_xml_url: xml,
+            spedy_invoice_number: numero,
+            spedy_invoice_pdf_url: pdf,
+            spedy_invoice_status: info.status || "autorizada",
+          } as any)
+          .eq("id", group.sale_id);
+        if (error) throw error;
+        continue;
+      }
+
+      if (group.origem === "lavajato" && group.lavajato_order_id) {
+        const { error } = await supabase
+          .from("lavajato_orders")
+          .update({
+            nota_fiscal_numero: numero,
+            nota_fiscal_url: pdf,
+            nota_fiscal_chave: chave,
+            nota_fiscal_emitida_em: now,
+            updated_at: now,
+          } as any)
+          .eq("id", group.lavajato_order_id);
+        if (error) throw error;
+      }
+    }
+  };
+
+  const handleInvoiceEmitted = async (info: EmittedInvoiceInfo) => {
+    const targets = invoiceTargetGroups || [];
+    if (targets.length === 0) return;
+    try {
+      await persistEmittedInvoice(targets, info);
+    } catch (err: any) {
+      toast.error(
+        `Nota emitida, mas não foi possível atualizar o pedido: ${err?.message || "erro desconhecido"}`,
+        { duration: 12000 },
+      );
+    }
+    invalidateAll();
+    setInvoiceTargetGroups(null);
+    setSelectedKeys([]);
+    setSelectionMode(false);
+    toast.success(
+      targets.length > 1
+        ? `Nota ${info.number ? `nº ${info.number}` : ""} emitida e vinculada a ${targets.length} pedidos.`
+        : `Pedido movido para "NF Emitida"${info.number ? ` · NF nº ${info.number}` : ""}.`,
+    );
+  };
+
+  const buildServicePrefill = (targets: KanbanOrderGroup[]): ServiceInvoicePrefill => {
+    const primary = targets[0];
+    const c: any = primary?.customer || {};
+    const items = targets.length > 1 ? mergeItemsForUnified(targets) : targets.flatMap((g) => g.items || []);
+    const descricao = items.map((it: any) => it.produto_nome).filter(Boolean).join(", ");
+    const valor = targets.reduce((sum, g) => sum + g.totalPrice, 0);
+    return {
+      description: descricao || `Serviços — Pedido ${primary?.order_number || ""}`.trim(),
+      amount: valor,
+      origin_type: primary?.origem === "lavajato" ? "lavajato" : "venda",
+      origin_id: primary?.sale_id || primary?.key,
+      customer_id: primary?.customer_id || null,
+      additional_information:
+        targets.length > 1
+          ? `Pedidos ${targets.map((g) => `#${g.order_number || g.key}`).join(", ")}`
+          : `Pedido ${primary?.order_number || primary?.key}`,
+      service_catalog_id:
+        items.find((it: any) => it.service_catalog_id)?.service_catalog_id || null,
+      receiver: {
+        name: c.nome || "",
+        document: (c.cpf_cnpj || "").replace(/\D/g, ""),
+        email: c.email || "",
+        phone: c.telefone || "",
+        state_tax_number: c.inscricao_estadual || "",
+        street: c.endereco_rua || "",
+        number: c.endereco_numero || "",
+        district: c.endereco_bairro || "",
+        postal_code: (c.endereco_cep || "").replace(/\D/g, ""),
+        city_name: c.endereco_cidade || "",
+        state: c.endereco_uf || "",
+      },
+    };
+  };
+
+  const openServiceEmission = (targets: KanbanOrderGroup[]) => {
+    setServiceTargetGroups(targets);
+    setServicePrefill(buildServicePrefill(targets));
+    setServiceInvoiceOpen(true);
+  };
+
   const handleMove = (group: KanbanOrderGroup, status: KanbanStatus) => {
     if (!canEditOrders) {
       toast.error("Você não tem permissão para alterar pedidos.");
       return;
     }
     if (status === group.status) return;
+
+    // Arrastar para "NF Emitida" sem nota autorizada → abre a emissão fiscal
+    if (status === "nf_emitida" && !hasIssuedInvoice(group)) {
+      if (isServiceGroup(group)) {
+        openServiceEmission([group]);
+      } else {
+        setInvoiceTargetGroups([group]);
+        setInvoiceDialogOpen(true);
+      }
+      return;
+    }
+
     statusMutation.mutate({ group, status });
   };
 
   const handleOpen = (group: KanbanOrderGroup) => setSelectedGroup(group);
+
+  const toggleSelect = (group: KanbanOrderGroup) => {
+    if (!isEligibleForBatch(group)) {
+      toast.info("Este pedido já possui nota fiscal ou não está em aberto.");
+      return;
+    }
+    setSelectedKeys((prev) =>
+      prev.includes(group.key) ? prev.filter((k) => k !== group.key) : [...prev, group.key],
+    );
+  };
+
+  const handleToggleSelectionMode = () => {
+    setSelectionMode((prev) => {
+      if (prev) setSelectedKeys([]);
+      return !prev;
+    });
+  };
+
+  const handleBatchIndividual = () => {
+    if (selectedGroups.length === 0) return;
+    const service = selectedServiceGroups;
+    const product = selectedProductGroups;
+    if (service.length > 0 && product.length > 0) {
+      toast.info(
+        `Serviço e mercadoria são emitidos separadamente: ${service.length} NFS-e e ${product.length} NF-e.`,
+      );
+    }
+    if (product.length > 0) {
+      setBatchProductOpen(true);
+      if (service.length > 0) setPendingServiceBatch(true);
+    } else if (service.length > 0) {
+      setBatchServiceOpen(true);
+    }
+  };
+
+  const handleUnify = () => {
+    if (selectedGroups.length < 2) return;
+    if (selectedServiceGroups.length > 0 && selectedProductGroups.length > 0) {
+      toast.error("Não é possível unificar notas de serviço (NFS-e) com notas de mercadoria (NF-e).");
+      return;
+    }
+    if (new Set(selectedGroups.map(groupCustomerKey)).size > 1 || !groupCustomerKey(selectedGroups[0])) {
+      toast.error("Para emitir uma única nota, todos os pedidos selecionados devem ser do mesmo cliente.");
+      return;
+    }
+    if (selectedServiceGroups.length > 0) {
+      openServiceEmission(selectedGroups);
+    } else {
+      setInvoiceTargetGroups(selectedGroups);
+      setInvoiceDialogOpen(true);
+    }
+  };
+
+  /** Após o lote de NFS-e, move para "NF Emitida" os pedidos que receberam número de nota. */
+  const syncServiceBatchStatus = async () => {
+    const saleIds = selectedServiceGroups.map((g) => g.sale_id).filter(Boolean) as string[];
+    if (saleIds.length === 0) return;
+    const { data } = await supabase
+      .from("sales")
+      .select("id, nota_fiscal_numero")
+      .in("id", saleIds);
+    const emitted = (data || []).filter((s: any) => s.nota_fiscal_numero).map((s: any) => s.id);
+    if (emitted.length > 0) {
+      await supabase.from("sales").update({ pipeline_stage: "nf_emitida" } as any).in("id", emitted);
+    }
+    invalidateAll();
+    setSelectedKeys([]);
+    setSelectionMode(false);
+  };
 
   if (selectedGroup) {
     if (selectedGroup.origem === "lavajato") {
@@ -360,7 +652,7 @@ const PedidosKanbanPage = () => {
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 pb-24">
       {/* Cabeçalho: busca + contadores + alternador de visão */}
       <div
         className={cn(
@@ -396,6 +688,20 @@ const PedidosKanbanPage = () => {
             {formatBRL(filteredGroups.reduce((sum, g) => sum + g.totalPrice, 0))}
           </span>
         </div>
+
+        <Button
+          type="button"
+          size="sm"
+          variant={selectionMode ? "default" : "outline"}
+          onClick={handleToggleSelectionMode}
+          className={cn(
+            "h-8 text-xs gap-1.5",
+            selectionMode && "bg-emerald-600 hover:bg-emerald-700 text-white",
+          )}
+        >
+          <CheckSquare className="h-3.5 w-3.5" />
+          {selectionMode ? "Sair da seleção" : "Emitir NF em Lote"}
+        </Button>
 
         <div
           className={cn(
@@ -449,6 +755,9 @@ const PedidosKanbanPage = () => {
           canWrite={canEditOrders}
           isDark={isDark}
           theme={theme}
+          selectionMode={selectionMode}
+          selectedKeys={selectedKeys}
+          onToggleSelect={toggleSelect}
         />
       ) : (
         <div
@@ -534,6 +843,151 @@ const PedidosKanbanPage = () => {
           )}
         </div>
       )}
+
+      {/* Barra flutuante de emissão em lote */}
+      {selectionMode && (
+        <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 w-[min(720px,calc(100vw-2rem))]">
+          <div
+            className={cn(
+              "rounded-xl border shadow-xl px-4 py-3 flex flex-wrap items-center gap-3",
+              isDark ? "bg-slate-900 border-white/15 text-white" : "bg-white border-slate-200 text-slate-900",
+            )}
+          >
+            <div className="flex items-center gap-2 text-xs font-semibold">
+              <Layers className="h-4 w-4 text-emerald-600" />
+              {selectedGroups.length === 0
+                ? "Selecione pedidos nos cartões para emitir em lote"
+                : `${selectedGroups.length} ${selectedGroups.length === 1 ? "pedido selecionado" : "pedidos selecionados"} (${formatBRL(selectedTotal)})`}
+            </div>
+            <div className="flex-1" />
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={selectedGroups.length === 0}
+              onClick={handleBatchIndividual}
+              className="h-8 text-xs gap-1.5"
+            >
+              <FileText className="h-3.5 w-3.5" />
+              Emitir NF individual para cada
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              disabled={!canUnify}
+              onClick={handleUnify}
+              title={
+                canUnify
+                  ? "Emitir uma única nota para todos os pedidos selecionados"
+                  : "Disponível quando todos os pedidos selecionados são do mesmo cliente e do mesmo tipo (produto ou serviço)"
+              }
+              className="h-8 text-xs gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white"
+            >
+              <Layers className="h-3.5 w-3.5" />
+              Unificar em 1 NF única
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              onClick={() => setSelectedKeys([])}
+              disabled={selectedGroups.length === 0}
+              className="h-8 text-xs"
+            >
+              Limpar
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {/* Emissão individual / unificada de NF-e / NFC-e */}
+      <KanbanInvoiceDialog
+        open={invoiceDialogOpen}
+        onOpenChange={(v) => {
+          setInvoiceDialogOpen(v);
+          if (!v) setInvoiceTargetGroups(null);
+        }}
+        groups={invoiceTargetGroups || []}
+        companyId={companyId || ""}
+        productsMap={productsMap}
+        fiscalDefaults={fiscalDefaults || {}}
+        environment={environment}
+        onEmitted={handleInvoiceEmitted}
+      />
+
+      {/* Emissão de NFS-e (serviços / Lava-Jato) */}
+      <EmitServiceInvoiceDialog
+        companyId={companyId || ""}
+        open={serviceInvoiceOpen}
+        onOpenChange={(v) => {
+          setServiceInvoiceOpen(v);
+          if (!v) setServiceTargetGroups([]);
+        }}
+        prefill={servicePrefill}
+        onEmitted={async (result: any) => {
+          const info = extractInvoiceInfo(result);
+          const targets = serviceTargetGroups;
+          setServiceInvoiceOpen(false);
+          if (targets.length === 0) return;
+          try {
+            await persistEmittedInvoice(targets, info);
+            invalidateAll();
+            setSelectedKeys([]);
+            setSelectionMode(false);
+            toast.success(
+              targets.length > 1
+                ? `NFS-e emitida e vinculada a ${targets.length} pedidos.`
+                : `Pedido movido para "NF Emitida"${info.number ? ` · NFS-e nº ${info.number}` : ""}.`,
+            );
+          } catch (err: any) {
+            toast.error(err?.message || "Nota emitida, mas não foi possível atualizar o pedido.");
+          } finally {
+            setServiceTargetGroups([]);
+          }
+        }}
+      />
+
+      {/* Lote de NF-e / NFC-e (mercadorias) */}
+      <BatchEmitInvoiceDialog
+        open={batchProductOpen}
+        onOpenChange={(v) => {
+          setBatchProductOpen(v);
+          if (!v) {
+            if (pendingServiceBatch) {
+              setPendingServiceBatch(false);
+              setBatchServiceOpen(true);
+            } else {
+              setSelectedKeys([]);
+              setSelectionMode(false);
+            }
+          }
+        }}
+        orders={selectedProductGroups.map(buildInvoiceOrder)}
+        companyId={companyId || ""}
+        productsMap={productsMap}
+        fiscalDefaults={fiscalDefaults || {}}
+        environment={environment}
+        onDone={() => {
+          invalidateAll();
+        }}
+      />
+
+      {/* Lote de NFS-e (serviços) */}
+      <BatchEmitServiceInvoiceDialog
+        open={batchServiceOpen}
+        onOpenChange={(v) => {
+          setBatchServiceOpen(v);
+          if (!v) {
+            void syncServiceBatchStatus();
+          }
+        }}
+        orders={selectedServiceGroups.map(buildInvoiceOrder)}
+        companyId={companyId || ""}
+        environment={environment}
+        onDone={() => {
+          void syncServiceBatchStatus();
+        }}
+      />
     </div>
   );
 };

@@ -186,14 +186,31 @@ const BatchEmitServiceInvoiceDialog = ({
   /** Marca o pedido como emitido quando o município autoriza a nota. */
   const persistInvoiceOnSale = async (order: any, data: any) => {
     if (!order?.key) return;
+    const numero = data?.number ? String(data.number) : null;
+    const pdf = data?.pdf_url || data?.pdfUrl || null;
+    const chave = data?.access_key || data?.chave_acesso || null;
     try {
+      if (String(order.key).startsWith("lavajato:")) {
+        await supabase
+          .from("lavajato_orders")
+          .update({
+            nota_fiscal_numero: numero,
+            nota_fiscal_url: pdf,
+            nota_fiscal_chave: chave,
+            nota_fiscal_emitida_em: new Date().toISOString(),
+          } as any)
+          .eq("id", String(order.key).replace("lavajato:", ""));
+        return;
+      }
+      // A tabela sales só aceita status 'concluida'/'cancelada'; o avanço no Kanban usa pipeline_stage.
       await supabase
         .from("sales")
         .update({
-          status: "nf_emitida",
-          nota_fiscal_numero: data?.number ? String(data.number) : undefined,
-          nota_fiscal_url: data?.pdf_url || data?.pdfUrl || undefined,
-        })
+          pipeline_stage: "nf_emitida",
+          nota_fiscal_numero: numero,
+          nota_fiscal_url: pdf,
+          nota_fiscal_chave: chave,
+        } as any)
         .eq("id", order.key);
     } catch {
       /* a nota já foi emitida; não interrompe o lote */
@@ -245,6 +262,8 @@ const BatchEmitServiceInvoiceDialog = ({
       "financeiro-pedidos-site",
       "fiscal-invoices",
       "service-invoices",
+      "store-orders",
+      "lavajato-orders",
     ].forEach((k) => queryClient.invalidateQueries({ queryKey: [k] }));
     onDone?.();
     toast.success("Emissão de NFS-e em lote finalizada.");

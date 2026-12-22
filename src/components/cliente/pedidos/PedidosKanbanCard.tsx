@@ -2,13 +2,15 @@ import type { CSSProperties } from "react";
 import { useDraggable } from "@dnd-kit/core";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { ArrowRight, Car, Droplets, Package, Phone, Store } from "lucide-react";
+import { ArrowRight, Car, Check, Droplets, FileText, Package, Phone, Store, TriangleAlert } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
   deliveryLabel,
   formatBRL,
   groupItemCount,
   groupPrimaryProduct,
+  invoiceBadgeState,
+  isEligibleForBatch,
   NEXT_STATUS,
   paymentLabel,
   type KanbanOrderGroup,
@@ -23,6 +25,10 @@ interface PedidosKanbanCardProps {
   isDark: boolean;
   theme: any;
   accentColor: string;
+  /** Modo de seleção em lote ativo */
+  selectionMode?: boolean;
+  selected?: boolean;
+  onToggleSelect?: (group: KanbanOrderGroup) => void;
 }
 
 const originBadge = (group: KanbanOrderGroup) => {
@@ -44,11 +50,14 @@ const PedidosKanbanCard = ({
   isDark,
   theme,
   accentColor,
+  selectionMode = false,
+  selected = false,
+  onToggleSelect,
 }: PedidosKanbanCardProps) => {
   const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({
     id: `card:${group.key}`,
     data: { group },
-    disabled: !canWrite,
+    disabled: !canWrite || selectionMode,
   });
 
   const firstItem = group.items[0];
@@ -61,6 +70,14 @@ const PedidosKanbanCard = ({
   const isLavajato = group.origem === "lavajato" || group.tipo_venda === "lava-jato";
   const isPdv = group.origem === "sale";
   const displayNumber = group.order_number || (group.lavajato_numero ? `LAV-${group.lavajato_numero}` : "—");
+  const nf = invoiceBadgeState(group);
+  const eligible = isEligibleForBatch(group);
+  const nfTone =
+    nf.state === "emitida"
+      ? { bg: "rgba(16,185,129,0.15)", fg: "#059669", border: "rgba(16,185,129,0.35)" }
+      : nf.state === "erro"
+        ? { bg: "rgba(239,68,68,0.15)", fg: "#dc2626", border: "rgba(239,68,68,0.35)" }
+        : { bg: "rgba(245,158,11,0.15)", fg: "#d97706", border: "rgba(245,158,11,0.35)" };
 
   const style: CSSProperties = {
     transform: transform ? `translate3d(${transform.x}px, ${transform.y}px, 0)` : undefined,
@@ -73,16 +90,40 @@ const PedidosKanbanCard = ({
       style={style}
       {...listeners}
       {...attributes}
-      onClick={() => onOpen(group)}
+      onClick={() => (selectionMode && eligible ? onToggleSelect?.(group) : onOpen(group))}
       className={cn(
-        "group rounded-lg border border-l-4 p-2.5 transition-all select-none",
-        canWrite ? "cursor-grab active:cursor-grabbing" : "cursor-pointer",
+        "group relative rounded-lg border border-l-4 p-2.5 transition-all select-none",
+        canWrite && !selectionMode ? "cursor-grab active:cursor-grabbing" : "cursor-pointer",
         isDark
           ? "bg-white/[0.03] border-white/10 hover:bg-white/[0.06]"
           : "bg-white border-slate-200 hover:shadow-md",
         isDragging && "opacity-40",
+        selected && (isDark ? "ring-2 ring-emerald-400/70" : "ring-2 ring-emerald-500/70"),
       )}
     >
+      {/* Checkbox de seleção em lote */}
+      {selectionMode && eligible && (
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            onToggleSelect?.(group);
+          }}
+          onPointerDown={(e) => e.stopPropagation()}
+          title={selected ? "Desmarcar pedido" : "Selecionar pedido para emissão em lote"}
+          className={cn(
+            "absolute -top-2 -left-2 z-10 h-5 w-5 rounded-md border flex items-center justify-center transition-colors",
+            selected
+              ? "bg-emerald-600 border-emerald-600 text-white"
+              : isDark
+                ? "bg-slate-900 border-white/30 text-transparent hover:border-emerald-400"
+                : "bg-white border-slate-300 text-transparent hover:border-emerald-500",
+          )}
+        >
+          <Check className="h-3 w-3" />
+        </button>
+      )}
+
       {/* Topo: origem + número + data/hora */}
       <div className="flex items-center justify-between gap-2 mb-1.5">
         <div className="flex items-center gap-1.5 min-w-0">
@@ -99,6 +140,18 @@ const PedidosKanbanCard = ({
         </div>
         <span className={cn("text-[10px] shrink-0", theme.textSecondary)}>
           {format(new Date(group.date), "dd/MM/yy HH:mm", { locale: ptBR })}
+        </span>
+      </div>
+
+      {/* Badge de situação da nota fiscal */}
+      <div className="mb-1.5">
+        <span
+          className="inline-flex items-center gap-1 text-[9px] font-bold uppercase tracking-wide px-1.5 py-0.5 rounded border"
+          style={{ backgroundColor: nfTone.bg, color: nfTone.fg, borderColor: nfTone.border }}
+          title={nf.label}
+        >
+          {nf.state === "erro" ? <TriangleAlert className="h-2.5 w-2.5" /> : <FileText className="h-2.5 w-2.5" />}
+          {nf.label}
         </span>
       </div>
 

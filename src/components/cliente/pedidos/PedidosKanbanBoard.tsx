@@ -29,6 +29,9 @@ interface PedidosKanbanBoardProps {
   canWrite: boolean;
   isDark: boolean;
   theme: any;
+  selectionMode?: boolean;
+  selectedKeys?: string[];
+  onToggleSelect?: (group: KanbanOrderGroup) => void;
 }
 
 interface KanbanColumnProps {
@@ -46,6 +49,9 @@ interface KanbanColumnProps {
   theme: any;
   collapsed?: boolean;
   onToggleCollapse?: () => void;
+  selectionMode?: boolean;
+  selectedKeys?: string[];
+  onToggleSelect?: (group: KanbanOrderGroup) => void;
 }
 
 const KanbanColumn = ({
@@ -63,9 +69,13 @@ const KanbanColumn = ({
   theme,
   collapsed,
   onToggleCollapse,
+  selectionMode = false,
+  selectedKeys = [],
+  onToggleSelect,
 }: KanbanColumnProps) => {
-  const { setNodeRef, isOver } = useDroppable({ id: status, disabled: !canWrite });
+  const { setNodeRef, isOver } = useDroppable({ id: status, disabled: !canWrite || selectionMode });
   const total = useMemo(() => groups.reduce((sum, g) => sum + g.totalPrice, 0), [groups]);
+  const isInvoiceColumn = status === "nf_emitida";
 
   return (
     <div
@@ -73,7 +83,18 @@ const KanbanColumn = ({
       className={cn(
         "w-[290px] shrink-0 rounded-xl border flex flex-col transition-colors",
         isDark ? "bg-white/[0.02] border-white/10" : "bg-slate-50 border-slate-200",
-        isOver && (isDark ? "ring-2 ring-white/30 bg-white/[0.05]" : "ring-2 ring-slate-400 bg-slate-100"),
+        isInvoiceColumn &&
+          (isDark
+            ? "border-emerald-400/40 bg-emerald-400/[0.04]"
+            : "border-emerald-300 bg-emerald-50/60"),
+        isOver &&
+          (isInvoiceColumn
+            ? isDark
+              ? "ring-2 ring-emerald-400/70 bg-emerald-400/10"
+              : "ring-2 ring-emerald-500/70 bg-emerald-100/70"
+            : isDark
+              ? "ring-2 ring-white/30 bg-white/[0.05]"
+              : "ring-2 ring-slate-400 bg-slate-100"),
       )}
     >
       {/* Cabeçalho da coluna */}
@@ -98,6 +119,11 @@ const KanbanColumn = ({
           <p className={cn("text-[10px] mt-1 truncate", theme.textSecondary)} title={hint}>
             {hint}
           </p>
+          {isInvoiceColumn && (
+            <p className={cn("text-[10px] mt-1 font-medium", isDark ? "text-emerald-300" : "text-emerald-700")}>
+              Solte um pedido aqui para emitir a nota fiscal
+            </p>
+          )}
           <p className={cn("text-[11px] font-semibold mt-1", theme.textPrimary)}>{formatBRL(total)}</p>
         </div>
         {onToggleCollapse && (
@@ -129,6 +155,9 @@ const KanbanColumn = ({
                 isDark={isDark}
                 theme={theme}
                 accentColor={color}
+                selectionMode={selectionMode}
+                selected={selectedKeys.includes(group.key)}
+                onToggleSelect={onToggleSelect}
               />
             ))
           )}
@@ -146,6 +175,9 @@ const PedidosKanbanBoard = ({
   canWrite,
   isDark,
   theme,
+  selectionMode = false,
+  selectedKeys = [],
+  onToggleSelect,
 }: PedidosKanbanBoardProps) => {
   const [activeGroup, setActiveGroup] = useState<KanbanOrderGroup | null>(null);
   const [cancelCollapsed, setCancelCollapsed] = useState(true);
@@ -212,6 +244,9 @@ const PedidosKanbanBoard = ({
             theme={theme}
             collapsed={column.key === "cancelado" ? cancelCollapsed : undefined}
             onToggleCollapse={column.key === "cancelado" ? () => setCancelCollapsed((v) => !v) : undefined}
+            selectionMode={selectionMode}
+            selectedKeys={selectedKeys}
+            onToggleSelect={onToggleSelect}
           />
         ))}
       </div>

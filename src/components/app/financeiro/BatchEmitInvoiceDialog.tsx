@@ -233,6 +233,39 @@ const BatchEmitInvoiceDialog = ({
           const info = resolveSpedyDataError(data, "Falha ao emitir NF-e na Spedy.");
           throw new Error(info.message);
         }
+        // Avança o pedido para a coluna "NF Emitida" do Kanban
+        try {
+          const numero = data?.invoice?.number ?? data?.number ?? data?.invoice_number ?? null;
+          const pdf = data?.pdf_url ?? data?.invoice?.pdf_url ?? null;
+          const chave = data?.access_key ?? data?.invoice?.access_key ?? data?.chave_acesso ?? null;
+          if (order.origem_pdv) {
+            await supabase
+              .from("sales")
+              .update({
+                pipeline_stage: "nf_emitida",
+                nota_fiscal_numero: numero ? String(numero) : undefined,
+                nota_fiscal_url: pdf || undefined,
+                nota_fiscal_chave: chave || undefined,
+              } as any)
+              .eq("id", order.key);
+          } else {
+            const ids = Array.from(
+              new Set((order.items || []).map((i: any) => i.source_order_id || i.id).filter(Boolean)),
+            ) as string[];
+            if (ids.length) {
+              await supabase
+                .from("store_orders")
+                .update({
+                  status: "nf_emitida",
+                  nota_fiscal_numero: numero ? String(numero) : undefined,
+                  nota_fiscal_url: pdf || undefined,
+                } as any)
+                .in("id", ids);
+            }
+          }
+        } catch {
+          /* a nota já foi emitida; não interrompe o lote */
+        }
         setResults((r) => ({ ...r, [order.key]: { key: order.key, status: "ok" } }));
       } catch (err: any) {
         setResults((r) => ({
@@ -243,7 +276,7 @@ const BatchEmitInvoiceDialog = ({
     }
 
     setRunning(false);
-    ["financeiro-pdv-sales", "financeiro-pdv-invoice-status", "financeiro-pedidos-site", "fiscal-invoices"].forEach(
+    ["financeiro-pdv-sales", "financeiro-pdv-invoice-status", "financeiro-pedidos-site", "fiscal-invoices", "store-orders", "lavajato-orders"].forEach(
       (k) => queryClient.invalidateQueries({ queryKey: [k] }),
     );
     onDone?.();

@@ -44,6 +44,9 @@ export interface KanbanOrderGroup {
   comprovante_url: string | null;
   nota_fiscal_url: string | null;
   nota_fiscal_numero: string | null;
+  nota_fiscal_chave?: string | null;
+  spedy_invoice_number?: string | null;
+  spedy_invoice_status?: string | null;
   vendedor?: any;
   fiscal_scenario_id?: string | null;
   quote_id?: string | null;
@@ -333,6 +336,9 @@ export const buildSaleGroups = (sales: any[], lavajatoBySaleId: Record<string, a
       comprovante_url: lav?.comprovante_url || null,
       nota_fiscal_url: sale.nota_fiscal_url || sale.spedy_invoice_pdf_url || null,
       nota_fiscal_numero: sale.nota_fiscal_numero || sale.spedy_invoice_number || null,
+      nota_fiscal_chave: sale.nota_fiscal_chave || null,
+      spedy_invoice_number: sale.spedy_invoice_number || null,
+      spedy_invoice_status: sale.spedy_invoice_status || null,
       vendedor: null,
       fiscal_scenario_id: sale.fiscal_scenario_id || null,
       quote_id: sale.quote_id || null,
@@ -385,13 +391,17 @@ export const buildLavajatoGroups = (orders: any[]): KanbanOrderGroup[] =>
               },
             ],
       totalPrice: toNumber(order.total),
-      status: normalizeLavajatoStatus(order.status),
+      status:
+        order.nota_fiscal_numero && normalizeLavajatoStatus(order.status) === "pendente"
+          ? "nf_emitida"
+          : normalizeLavajatoStatus(order.status),
       forma_pagamento: order.forma_pagamento || order.forma_pagamento_prevista || null,
       forma_entrega: "retirada",
       observacao: order.observacoes || null,
       comprovante_url: order.comprovante_url || null,
-      nota_fiscal_url: null,
-      nota_fiscal_numero: null,
+      nota_fiscal_url: order.nota_fiscal_url || null,
+      nota_fiscal_numero: order.nota_fiscal_numero || null,
+      nota_fiscal_chave: order.nota_fiscal_chave || null,
       vendedor: null,
       pago: order.pago ?? null,
       payment_status: order.pagamento_status || null,
@@ -419,6 +429,87 @@ export const groupMatchesSearch = (group: KanbanOrderGroup, search: string): boo
     .map((v) => normalizeText(v))
     .join(" ");
   return haystack.includes(term);
+};
+
+/** O pedido já possui nota fiscal autorizada ou anexada manualmente? */
+export const hasIssuedInvoice = (group: KanbanOrderGroup): boolean => {
+  const status = String(group.spedy_invoice_status || "").toLowerCase();
+  if (["manual", "autorizada", "authorized", "approved", "issued", "emitida"].includes(status)) return true;
+  return Boolean(group.nota_fiscal_numero || group.spedy_invoice_number);
+};
+
+/** Situação da nota fiscal exibida no cartão: emitida, pendente ou rejeitada. */
+export const invoiceBadgeState = (
+  group: KanbanOrderGroup,
+): { state: "emitida" | "pendente" | "erro"; label: string } => {
+  const status = String(group.spedy_invoice_status || "").toLowerCase();
+  if (hasIssuedInvoice(group)) {
+    const numero = group.nota_fiscal_numero || group.spedy_invoice_number;
+    return { state: "emitida", label: numero ? `NF ${numero}` : "NF emitida" };
+  }
+  if (["rejeitada", "rejected", "error", "erro", "denied"].includes(status)) {
+    return { state: "erro", label: "NF rejeitada" };
+  }
+  return { state: "pendente", label: "NF pendente" };
+};
+
+/** Pedido de serviço (NFS-e) x pedido de mercadoria (NF-e/NFC-e). */
+export const isServiceGroup = (group: KanbanOrderGroup): boolean => {
+  if (group.origem === "lavajato" || group.tipo_venda === "lava-jato") return true;
+  if (group.is_service_sale) return true;
+  const items = group.items || [];
+  return items.length > 0 && items.every((it: any) => it.service_catalog_id || !it.product_id);
+};
+
+/** Elegível para emissão em lote: em aberto/confirmado e ainda sem nota. */
+export const isEligibleForBatch = (group: KanbanOrderGroup): boolean =>
+  !hasIssuedInvoice(group) && (group.status === "pendente" || group.status === "confirmado");
+
+/** Identidade do cliente para permitir unificação em uma única nota. */
+export const groupCustomerKey = (group: KanbanOrderGroup): string => {
+  const doc = String(group.customer?.cpf_cnpj || "").replace(/\D/g, "");
+  if (doc) return `doc:${doc}`;
+  if (group.customer_id) return `id:${group.customer_id}`;
+  const nome = normalizeText(group.customer?.nome);
+  return nome ? `nome:${nome}` : "";
+};
+
+/** Converte o grupo do Kanban no formato esperado pelos diálogos fiscais. */
+export const buildInvoiceOrder = (group: KanbanOrderGroup) => ({
+  // Pedidos do site usam o id do pedido; vendas usam o id da venda.
+  key:
+    group.origem === "store_order"
+      ? group.items[0]?.id || group.key
+      : group.sale_id || group.key,
+  order_number: group.order_number,
+  customer: group.customer || {},
+  customer_id: group.customer_id,
+  items: group.items,
+  totalPrice: group.totalPrice,
+  fiscal_scenario_id: group.fiscal_scenario_id || null,
+  origem_pdv: group.origem === "sale",
+  origem: group.origem,
+  sale_id: group.sale_id,
+  lavajato_order_id: group.lavajato_order_id,
+});
+
+/** Junta os itens de vários pedidos em uma única carga (soma itens idênticos). */
+export const mergeItemsForUnified = (groups: KanbanOrderGroup[]): any[] => {
+  const merged = new Map<string, any>();
+  groups.forEach((group) => {
+    (group.items || []).forEach((item: any) => {
+      const unit = toNumber(item.preco_unitario);
+      const key = `${item.product_id || item.service_catalog_id || normalizeText(item.produto_nome)}|${unit}`;
+      const existing = merged.get(key);
+      if (existing) {
+        existing.quantidade = toNumber(existing.quantidade) + toNumber(item.quantidade || 1);
+        existing.preco_total = toNumber(existing.preco_total) + toNumber(item.preco_total);
+      } else {
+        merged.set(key, { ...item, quantidade: toNumber(item.quantidade || 1), preco_total: toNumber(item.preco_total) });
+      }
+    });
+  });
+  return Array.from(merged.values());
 };
 
 export const groupItemCount = (group: KanbanOrderGroup): number =>

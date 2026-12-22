@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-22T20:07:49.917088+00:00",
+  "generated_at": "2026-12-22T20:21:34.287404+00:00",
   "files": [
     {
       "path": "last_part.sql",
@@ -1191,7 +1191,7 @@
     },
     {
       "path": "src/hooks/useMultiStockProducts.ts",
-      "bytes": 14268
+      "bytes": 16396
     },
     {
       "path": "src/hooks/usePendingConversations.ts",
@@ -1199,7 +1199,7 @@
     },
     {
       "path": "src/hooks/useOfflineSync.ts",
-      "bytes": 3056
+      "bytes": 3210
     },
     {
       "path": "src/hooks/useResponsaveisTecnicos.ts",
@@ -1575,7 +1575,7 @@
     },
     {
       "path": "src/lib/pdv-service-catalog.ts",
-      "bytes": 6852
+      "bytes": 8705
     },
     {
       "path": "src/lib/purchase-classification.ts",
@@ -2367,7 +2367,7 @@
     },
     {
       "path": "src/lib/offline/sync.ts",
-      "bytes": 10187
+      "bytes": 10203
     },
     {
       "path": "src/lib/__tests__/lavajato-rules.test.ts",
@@ -2467,7 +2467,7 @@
     },
     {
       "path": "src/hooks/data/useCatalog.ts",
-      "bytes": 5617
+      "bytes": 5760
     },
     {
       "path": "src/components/shared/ServicePicker.tsx",
@@ -4495,7 +4495,7 @@
     },
     {
       "path": "src/components/cliente/pdv/SaveQuoteDialog.tsx",
-      "bytes": 18239
+      "bytes": 18276
     },
     {
       "path": "src/components/cliente/installments/InstallmentPaymentsTable.tsx",
@@ -5564,6 +5564,10 @@
     {
       "path": "supabase/migrations/20260910133011_cddf4949-7ebe-4742-a3f3-4b9add05465a.sql",
       "bytes": 6088
+    },
+    {
+      "path": "supabase/migrations/20261231000000_sale_items_service_catalog_guard.sql",
+      "bytes": 1562
     },
     {
       "path": "supabase/migrations/20260417190840_e4195954-621d-42ae-b47f-b11c39e1ef34.sql",

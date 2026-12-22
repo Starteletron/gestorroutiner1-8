@@ -366,7 +366,7 @@ export default function FinanceiroResumoEnxuto({ companyId, competencia, mobileM
         <ClientMobileMetric label="Receitas" value={faturamento} icon={TrendingUp} tone="income" />
         <ClientMobileMetric label="Despesas" value={despesas} icon={TrendingDown} tone="expense" />
         <div className="client-mobile-panel flex items-center justify-between text-sm"><span>Saldo da conta</span><strong>{fmt(saldoConta)}</strong></div>
-        <button onClick={() => navigate("/cliente/financeiro?tab=producao")} className="client-mobile-panel flex w-full items-center justify-between text-sm"><span>Ver movimentações</span><ArrowUpRight className="h-4 w-4 text-primary" /></button>
+        <button onClick={() => navigate("/cliente/financeiro/producao")} className="client-mobile-panel flex w-full items-center justify-between text-sm"><span>Ver movimentações</span><ArrowUpRight className="h-4 w-4 text-primary" /></button>
       </div>}
     </div>
     <div className={cn("space-y-5", mobileMode && "hidden lg:block")}>

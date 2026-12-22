@@ -20,9 +20,9 @@ import { useUnreadSolicitacoes } from "@/hooks/useUnreadSolicitacoes";
 import { useModulePendingCounts } from "@/hooks/useModulePendingCounts";
 import {
   CLIENTE_FINANCEIRO_PATH,
-  CLIENTE_FINANCEIRO_SUBMENU,
   isClienteFinanceiroPath,
   isClienteFinanceiroSubActive,
+  filterClienteFinanceiroSubmenu,
 } from "@/components/cliente/financeiro/ClienteFinanceiroSubnav";
 import { useLavaJatoSettings } from "@/hooks/useLavaJatoApp";
 import { INTERNAL_HOME_PATH, isMasterAccountingUser } from "@/lib/auth-routing";
@@ -159,7 +159,7 @@ const ClientLayout = () => {
   const { t } = useLanguage();
   const navigate = useNavigate();
   const location = useLocation();
-  const isNotasFiscais = location.pathname === "/cliente/financeiro" && new URLSearchParams(location.search).get("tab") === "notas-fiscais";
+  const isNotasFiscais = location.pathname === "/cliente/financeiro/notas-fiscais";
   const [showPasswordModal, setShowPasswordModal] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [quickRequestOpen, setQuickRequestOpen] = useState(false);
@@ -168,6 +168,10 @@ const ClientLayout = () => {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(true);
   const [clientesOpen, setClientesOpen] = useState<boolean>(() => isClientesPath(location.pathname));
   const [financeiroOpen, setFinanceiroOpen] = useState<boolean>(() => isClienteFinanceiroPath(location.pathname));
+  const financeiroSubmenu = useMemo(
+    () => filterClienteFinanceiroSubmenu(memberModules, moduleConfig.financeiroEnabled),
+    [memberModules, moduleConfig.financeiroEnabled],
+  );
   const [appDialOpen, setAppDialOpen] = useState(false);
   useEffect(() => {
     if (isClientesPath(location.pathname)) setClientesOpen(true);
@@ -378,7 +382,7 @@ const ClientLayout = () => {
       items.push({ icon: ShoppingCart, title: t.pdv, path: "/cliente/pdv" });
     }
 
-    if (canAccess("gestao_pedidos")) {
+    if (canAccess("gestao_pedidos") && !canAccessFinanceiro()) {
       items.push({ icon: ClipboardList, title: "Gestão de Pedidos", path: "/cliente/pedidos" });
     }
 
@@ -415,9 +419,7 @@ const ClientLayout = () => {
       items.push({ icon: MessageSquare, title: t.requests, path: "/cliente/solicitacoes" });
     }
 
-    if (canAccess("notas_fiscais") || canAccess("solicitacoes")) {
-      items.push({ icon: FileSignature, title: "Notas Fiscais", path: "/cliente/financeiro?tab=notas-fiscais" });
-    }
+    // Notas Fiscais agora é submenu do Financeiro (ver CLIENTE_FINANCEIRO_SUBMENU).
 
     // RH / Funcionários access
     if (isRH || canAccess("rh") || canAccess("funcionarios")) {
@@ -476,6 +478,8 @@ const ClientLayout = () => {
 
     if (path === "/cliente" || path.startsWith("/cliente/perfil")) return true;
     if (path.startsWith("/cliente/meu-cadastro")) return canAccess("cadastro");
+    if (path.startsWith("/cliente/financeiro/notas-fiscais"))
+      return canAccessFinanceiro || canAccess("notas_fiscais") || canAccess("solicitacoes");
     if (path.startsWith("/cliente/financeiro")) return canAccessFinanceiro;
     if (path.startsWith("/cliente/impostos")) return canAccess("impostos");
     if (path.startsWith("/cliente/declaracoes")) return canAccess("declaracoes");
@@ -489,7 +493,7 @@ const ClientLayout = () => {
     if (path.startsWith("/cliente/servicos")) return canAccess("servicos");
     if (path.startsWith("/cliente/contratos")) return canAccess("contratos");
 
-    if (path.startsWith("/cliente/pedidos")) return canAccess("gestao_pedidos");
+    if (path.startsWith("/cliente/pedidos")) return canAccess("gestao_pedidos") || canAccessFinanceiro;
     if (path.startsWith("/cliente/site")) return canAccess("site");
     if (path.startsWith("/cliente/solicitacoes")) return canAccess("solicitacoes");
     if (path.startsWith("/cliente/funcionarios")) return isRH || canAccess("rh") || canAccess("funcionarios");
@@ -731,7 +735,7 @@ const ClientLayout = () => {
                           </button>
                           {financeiroOpen && (
                             <div className="ml-4 pl-3 border-l border-sidebar-border/70 space-y-0.5">
-                              {CLIENTE_FINANCEIRO_SUBMENU.map((sub) => {
+                              {financeiroSubmenu.map((sub) => {
                                 const subIsActive = isClienteFinanceiroSubActive(location.pathname, sub.path);
                                 return (
                                   <Link
@@ -973,7 +977,7 @@ const ClientLayout = () => {
             <Button variant="ghost" size="icon" aria-label="Voltar ao início" onClick={() => navigate("/cliente")}><ChevronLeft className="h-6 w-6" /></Button>
             <h1 className="text-base font-semibold truncate">
               {CLIENTES_SUBMENU.find((s) => s.path === location.pathname)?.title
-                || CLIENTE_FINANCEIRO_SUBMENU.find((s) => s.path === location.pathname)?.title
+                || financeiroSubmenu.find((s) => s.path === location.pathname)?.title
                 || menuItems.find(item => item.path === location.pathname)?.title
                 || "Área do cliente"}
             </h1>
@@ -1047,7 +1051,7 @@ const ClientLayout = () => {
                             </button>
                             {financeiroOpen && (
                               <div className="ml-4 pl-3 border-l border-sidebar-border/70 space-y-0.5">
-                                {CLIENTE_FINANCEIRO_SUBMENU.map((sub) => {
+                                {financeiroSubmenu.map((sub) => {
                                   const subIsActive = isClienteFinanceiroSubActive(location.pathname, sub.path);
                                   return (
                                     <Link
@@ -1209,10 +1213,10 @@ const ClientLayout = () => {
             <span className="text-[10px]">Início</span>
           </Link>
 
-          {menuItems.some(item => item.path === "/cliente/financeiro") ? <Link to="/cliente/financeiro" className={cn("flex flex-col items-center gap-1 rounded-xl p-2 text-muted-foreground", location.pathname.startsWith("/cliente/financeiro") && !isNotasFiscais && "bg-primary/5 text-primary")}><BarChart3 className="h-5 w-5" /><span className="text-[10px]">Financeiro</span></Link> : <button aria-label="Todos os módulos" onClick={() => setMobileMenuOpen(true)} className="flex flex-col items-center gap-1 p-2 text-muted-foreground"><Menu className="h-5 w-5" /><span className="text-[10px]">Menu</span></button>}
+          {menuItems.some(item => item.path === "/cliente/financeiro") ? <Link to="/cliente/financeiro" className={cn("flex flex-col items-center gap-1 rounded-xl p-2 text-muted-foreground", isClienteFinanceiroPath(location.pathname) && !isNotasFiscais && "bg-primary/5 text-primary")}><BarChart3 className="h-5 w-5" /><span className="text-[10px]">Financeiro</span></Link> : <button aria-label="Todos os módulos" onClick={() => setMobileMenuOpen(true)} className="flex flex-col items-center gap-1 p-2 text-muted-foreground"><Menu className="h-5 w-5" /><span className="text-[10px]">Menu</span></button>}
 
           {/* Center floating button - contextual action + fan with app access */}
-          {isNotasFiscais ? <Link to="/cliente/financeiro?tab=notas-fiscais" aria-current="page" className="flex flex-col items-center gap-1 rounded-xl bg-primary/5 p-2 text-primary"><FileText className="h-5 w-5" /><span className="whitespace-nowrap text-[10px] font-medium">Notas Fiscais</span></Link> : <div className="relative flex flex-col items-center -mt-4">
+          {isNotasFiscais ? <Link to="/cliente/financeiro/notas-fiscais" aria-current="page" className="flex flex-col items-center gap-1 rounded-xl bg-primary/5 p-2 text-primary"><FileText className="h-5 w-5" /><span className="whitespace-nowrap text-[10px] font-medium">Notas Fiscais</span></Link> : <div className="relative flex flex-col items-center -mt-4">
             {(() => {
               const path = location.pathname;
               let action: () => void;

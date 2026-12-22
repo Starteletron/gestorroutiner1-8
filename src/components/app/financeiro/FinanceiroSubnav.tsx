@@ -1,10 +1,12 @@
 import {
   LayoutDashboard,
   FileSpreadsheet,
+  ClipboardList,
   Landmark,
   HandCoins,
   Receipt,
   Building2,
+  BarChart3,
   Settings,
   type LucideIcon,
 } from "lucide-react";
@@ -20,10 +22,12 @@ export interface FinanceiroSubItem {
 export const FINANCEIRO_SUBNAV: FinanceiroSubItem[] = [
   { id: "visao-geral", label: "Visão Geral", path: "/app/financeiro", icon: LayoutDashboard },
   { id: "producao", label: "Produção", path: "/app/financeiro/producao", icon: FileSpreadsheet },
+  { id: "pedidos", label: "Pedidos", path: "/app/financeiro/pedidos", icon: ClipboardList },
   { id: "extrato", label: "Extrato Bancário", path: "/app/financeiro/extrato", icon: Landmark },
   { id: "contas-receber", label: "Contas a Receber", path: "/app/financeiro/contas-receber", icon: HandCoins },
   { id: "contas-pagar", label: "Contas a Pagar", path: "/app/financeiro/contas-pagar", icon: Receipt },
   { id: "centros-custo", label: "Centros de Custo", path: "/app/financeiro/centros-custo", icon: Building2 },
+  { id: "apresentacao", label: "Apresentação", path: "/app/financeiro/apresentacao", icon: BarChart3 },
   { id: "configuracoes", label: "Configurações", path: "/app/financeiro/configuracoes", icon: Settings },
 ];
 

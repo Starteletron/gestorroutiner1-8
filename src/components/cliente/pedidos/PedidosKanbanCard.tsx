@@ -2,14 +2,14 @@ import type { CSSProperties } from "react";
 import { useDraggable } from "@dnd-kit/core";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { ArrowRight, Car, Check, Droplets, FileText, Package, Phone, Store, TriangleAlert } from "lucide-react";
+import { ArrowRight, Car, Check, Droplets, Package, Phone, Store } from "lucide-react";
 import { cn } from "@/lib/utils";
+import KanbanInvoiceActions from "./KanbanInvoiceActions";
 import {
   deliveryLabel,
   formatBRL,
   groupItemCount,
   groupPrimaryProduct,
-  invoiceBadgeState,
   isEligibleForBatch,
   NEXT_STATUS,
   paymentLabel,
@@ -70,14 +70,7 @@ const PedidosKanbanCard = ({
   const isLavajato = group.origem === "lavajato" || group.tipo_venda === "lava-jato";
   const isPdv = group.origem === "sale";
   const displayNumber = group.order_number || (group.lavajato_numero ? `LAV-${group.lavajato_numero}` : "—");
-  const nf = invoiceBadgeState(group);
   const eligible = isEligibleForBatch(group);
-  const nfTone =
-    nf.state === "emitida"
-      ? { bg: "rgba(16,185,129,0.15)", fg: "#059669", border: "rgba(16,185,129,0.35)" }
-      : nf.state === "erro"
-        ? { bg: "rgba(239,68,68,0.15)", fg: "#dc2626", border: "rgba(239,68,68,0.35)" }
-        : { bg: "rgba(245,158,11,0.15)", fg: "#d97706", border: "rgba(245,158,11,0.35)" };
 
   const style: CSSProperties = {
     transform: transform ? `translate3d(${transform.x}px, ${transform.y}px, 0)` : undefined,
@@ -143,16 +136,9 @@ const PedidosKanbanCard = ({
         </span>
       </div>
 
-      {/* Badge de situação da nota fiscal */}
+      {/* Badge de situação da nota fiscal — clicável quando emitida */}
       <div className="mb-1.5">
-        <span
-          className="inline-flex items-center gap-1 text-[9px] font-bold uppercase tracking-wide px-1.5 py-0.5 rounded border"
-          style={{ backgroundColor: nfTone.bg, color: nfTone.fg, borderColor: nfTone.border }}
-          title={nf.label}
-        >
-          {nf.state === "erro" ? <TriangleAlert className="h-2.5 w-2.5" /> : <FileText className="h-2.5 w-2.5" />}
-          {nf.label}
-        </span>
+        <KanbanInvoiceActions group={group} isDark={isDark} theme={theme} onOpen={onOpen} />
       </div>
 
       {/* Placa (Lava-Jato) */}

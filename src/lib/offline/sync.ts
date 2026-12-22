@@ -91,7 +91,7 @@ async function pullServices(companyId: string): Promise<number> {
     .filter((s) => {
       const mods = Array.isArray(s.modules) ? s.modules : [];
       if (mods.length === 0) return true;
-      return mods.some((m: string) => ["vendas", "pdv", "cotacoes", "area_cliente"].includes(String(m)));
+      return mods.some((m: string) => ["vendas", "pdv", "cotacoes", "area_cliente", "cliente"].includes(String(m)));
     })
     .map((s) => ({
       id: s.id,
@@ -103,7 +103,7 @@ async function pullServices(companyId: string): Promise<number> {
       price_bronze: null,
       price_prata: null,
       price_ouro: null,
-      stock_quantity: 0,
+      stock_quantity: 999999,
       reserved_quantity: 0,
       unit: s.unit ?? null,
       is_service: true,

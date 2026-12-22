@@ -274,7 +274,7 @@ const SaveQuoteDialog = ({
         quote_id: quote.id,
         product_id: isService ? null : it.product_id,
         service_catalog_id: isService ? it.service_catalog_id || null : null,
-        product_name: it.product_name,
+        product_name: it.product_name || (isService ? "Serviço" : "Item"),
         product_code: it.product_code,
         sku: it.sku,
         ncm: isService ? null : it.ncm,

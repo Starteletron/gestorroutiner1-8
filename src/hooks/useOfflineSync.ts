@@ -56,6 +56,8 @@ export function useOfflineSync({ companyId, intervalMs = 60000 }: Options) {
               : await fullSync(companyId);
         await refreshCounters();
         queryClient.invalidateQueries({ queryKey: ["pdv-products"] });
+        queryClient.invalidateQueries({ queryKey: ["pdv-services"] });
+        queryClient.invalidateQueries({ queryKey: ["pdv-stock-scope-services"] });
         queryClient.invalidateQueries({ queryKey: ["pdv-sales"] });
         return res;
       } catch (e: any) {

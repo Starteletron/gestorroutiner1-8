@@ -14,7 +14,10 @@
 export const PDV_SERVICE_MODULE = "vendas";
 
 /** Módulos que habilitam o serviço a aparecer no PDV / Cotações. */
-export const PDV_SERVICE_MODULES = ["vendas", "pdv", "cotacoes", "area_cliente"] as const;
+export const PDV_SERVICE_MODULES = ["vendas", "pdv", "cotacoes", "area_cliente", "cliente"] as const;
+
+/** Estoque simbólico de serviços: nunca bloqueia venda por falta de estoque. */
+export const SERVICE_UNLIMITED_STOCK = 999999;
 
 export interface ServiceCatalogRow {
   id: string;
@@ -63,29 +66,67 @@ export interface PdvServiceItem {
   barcode: null;
   price: number;
   stock_quantity: number;
+  reserved_quantity: number;
   is_service: true;
   unit: string;
   tipo_item: "servico";
   description: string | null;
   category: string | null;
+  category_id: null;
 }
 
 /** Normaliza um serviço do catálogo para o formato de item pesquisável do PDV. */
 export function serviceToPdvItem(service: Partial<ServiceCatalogRow> & { id: string }): PdvServiceItem {
   return {
-    id: `svc-${service.id}`,
+    // O id é o próprio UUID do serviço no catálogo: assim, mesmo que alguma tela
+    // grave `product_id` com esse valor, o gatilho do banco move para
+    // `service_catalog_id` e zera `product_id` (nunca vira produto).
+    id: service.id,
     service_catalog_id: service.id,
     name: service.name || "Serviço",
     sku: service.code || `SRV-${String(service.id).slice(0, 6)}`,
     barcode: null,
     price: servicePrice(service),
-    stock_quantity: 999999, // Serviços não possuem limitação de estoque físico
+    stock_quantity: SERVICE_UNLIMITED_STOCK, // Serviços não possuem limitação de estoque físico
+    reserved_quantity: 0,
     is_service: true,
     unit: service.unit || "UN",
     tipo_item: "servico",
     description: service.default_description || null,
     category: service.category || null,
+    category_id: null,
   };
+}
+
+/** Filtra itens de serviço já normalizados pelo termo digitado (sem acento, multi-termo). */
+export function filterServiceItemsByTerm(items: PdvServiceItem[], term: string): PdvServiceItem[] {
+  const q = normalizeServiceText(term).trim();
+  if (!q) return [];
+  const tokens = q.split(/\s+/).filter(Boolean);
+  return items.filter((s) => {
+    const haystack = normalizeServiceText(
+      [s.name, s.sku, s.description, s.category, "servico"].filter(Boolean).join(" "),
+    );
+    return tokens.every((t) => haystack.includes(t));
+  });
+}
+
+/**
+ * Junta os resultados de produtos com os serviços do catálogo, sem duplicar
+ * serviços que já tenham vindo na lista de produtos.
+ */
+export function mergePdvCatalog<T extends { id?: string | null; service_catalog_id?: string | null; is_service?: boolean }>(
+  products: T[],
+  serviceItems: PdvServiceItem[],
+  term: string,
+): (T | PdvServiceItem)[] {
+  const existingServiceIds = new Set(
+    products.map((p) => p.service_catalog_id).filter(Boolean) as string[],
+  );
+  const services = filterServiceItemsByTerm(serviceItems, term).filter(
+    (s) => !existingServiceIds.has(s.service_catalog_id),
+  );
+  return [...products, ...services];
 }
 
 /** Preço do serviço no PDV: preço padrão e, na falta dele, o valor sugerido. */
@@ -163,10 +204,14 @@ export interface PdvCartItemLike {
  */
 export function buildSaleItemRow(item: PdvCartItemLike, saleId: string) {
   const isService = !!item.is_service || !!item.service_catalog_id;
+  const rawProductId = item.product_id ? String(item.product_id) : null;
+  const serviceId =
+    item.service_catalog_id ||
+    (rawProductId && rawProductId.startsWith("svc-") ? rawProductId.slice(4) : null);
   return {
     sale_id: saleId,
-    product_id: isService ? null : item.product_id || null,
-    service_catalog_id: isService ? item.service_catalog_id || null : null,
+    product_id: isService ? null : rawProductId,
+    service_catalog_id: isService ? serviceId : null,
     product_name: item.name || item.product_name || (isService ? "Serviço" : "Item"),
     quantity: Number(item.quantity) || 1,
     unit_price: Number(item.unit_price) || 0,

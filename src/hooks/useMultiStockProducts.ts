@@ -5,6 +5,7 @@ import { useClient } from "@/contexts/ClientContext";
 import type { StockOrigin } from "@/lib/quotes";
 import {
   SERVICE_CATALOG_COLS,
+  SERVICE_UNLIMITED_STOCK,
   isServiceEnabledForPdv,
   servicePrice,
   type ServiceCatalogRow,
@@ -198,6 +199,59 @@ export function useMultiStockProducts(enabled = true) {
   /** Acesso direto ao produto por id (para resolver a origem escolhida). */
   const productById = useMemo(() => new Map((products as any[]).map((p) => [p.id, p])), [products]);
 
+  /**
+   * Serviços do catálogo normalizados no MESMO formato de linha de `products`,
+   * para que qualquer tela do PDV que filtre a lista `products` por nome/SKU
+   * também encontre os serviços (id sintético `svc-<uuid>`, `is_service: true`,
+   * `service_catalog_id` preenchido e estoque ilimitado).
+   */
+  const serviceProductRows = useMemo(() => {
+    return (services as ServiceCatalogRow[])
+      .filter((s) => isServiceEnabledForPdv(s))
+      .map((s) => ({
+        // id = UUID do serviço no catálogo (nunca é um produto de `products`).
+        id: s.id,
+        service_catalog_id: s.id,
+        company_id: s.company_id,
+        name: s.name,
+        nome_fiscal: s.name,
+        sku: s.code || `SRV-${String(s.id).slice(0, 6)}`,
+        codigo_fiscal: s.code || null,
+        barcode: null,
+        gtin: null,
+        ncm: null,
+        unit: s.unit || "UN",
+        description: s.default_description || null,
+        price: servicePrice(s),
+        cost: s.unit_cost != null ? Number(s.unit_cost) : null,
+        price_bronze: null,
+        price_prata: null,
+        price_ouro: null,
+        stock_quantity: SERVICE_UNLIMITED_STOCK,
+        reserved_quantity: 0,
+        min_stock: 0,
+        active: true,
+        is_service: true,
+        category_id: null,
+        category: s.category || null,
+        warehouse_id: null,
+        image_url: null,
+        tipo_item: "servico",
+      }));
+  }, [services]);
+
+  /** Produtos + serviços do catálogo (lista única consumida pelas telas do PDV). */
+  const catalogProducts = useMemo(
+    () => [...(products as any[]), ...serviceProductRows],
+    [products, serviceProductRows],
+  );
+
+  /** Acesso direto por id, incluindo serviços (`svc-<uuid>`). */
+  const catalogById = useMemo(
+    () => new Map(catalogProducts.map((p: any) => [p.id, p])),
+    [catalogProducts],
+  );
+
 
   /** Produtos agrupados por identidade (SKU/código/nome) com todas as origens. */
   const grouped = useMemo<StockSearchResult[]>(() => {
@@ -280,7 +334,7 @@ export function useMultiStockProducts(enabled = true) {
         warehouse_id: null,
         warehouse_name: null,
         location: null,
-        available_qty: 0,
+        available_qty: SERVICE_UNLIMITED_STOCK,
         reserved_qty: 0,
         price,
         cost: s.unit_cost != null ? Number(s.unit_cost) : null,
@@ -302,12 +356,21 @@ export function useMultiStockProducts(enabled = true) {
         image_url: null,
         price,
         cost: s.unit_cost != null ? Number(s.unit_cost) : null,
-        totalAvailable: 0,
+        totalAvailable: SERVICE_UNLIMITED_STOCK,
         totalReserved: 0,
         origins: [origin],
         // `id: null` evita que o serviço seja gravado como product_id (FK de products).
         // A identificação do serviço vai em `service_catalog_id`.
-        primary: { ...s, id: null, service_catalog_id: s.id, is_service: true, price },
+        primary: {
+          ...s,
+          id: null,
+          service_catalog_id: s.id,
+          is_service: true,
+          price,
+          stock_quantity: SERVICE_UNLIMITED_STOCK,
+          reserved_quantity: 0,
+          tipo_item: "servico",
+        },
       });
     }
 
@@ -388,8 +451,8 @@ export function useMultiStockProducts(enabled = true) {
   return {
     search,
     grouped,
-    products,
-    productById,
+    products: catalogProducts,
+    productById: catalogById,
     originByProductId,
     warehouses,
     scopeCompanies,

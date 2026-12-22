@@ -153,6 +153,8 @@ export function useCatalogInvalidation() {
     invalidateProducts: (companyId?: string | null) => {
       qc.invalidateQueries({ queryKey: ["products", companyId] });
       qc.invalidateQueries({ queryKey: ["product-detail"] });
+      qc.invalidateQueries({ queryKey: ["pdv-services", companyId] });
+      qc.invalidateQueries({ queryKey: ["pdv-stock-scope-services"] });
     },
     invalidateStock: (companyId?: string | null) => {
       qc.invalidateQueries({ queryKey: ["products", companyId] });

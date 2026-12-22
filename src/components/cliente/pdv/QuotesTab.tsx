@@ -51,6 +51,7 @@ import {
   Trash2,
   Plus,
   Receipt,
+  Package,
 } from "lucide-react";
 import {
   QUOTE_STATUS_CLASSES,
@@ -128,10 +129,31 @@ const QuotesTab = () => {
     },
   });
 
-  const { data: quotes = [], isLoading, refetch } = useQuery({
+  const { data: quotesResult, isLoading, refetch } = useQuery({
     queryKey: ["quotes", companyId, applied],
     enabled: !!companyId,
     queryFn: async () => {
+      const term = applied.search.trim();
+      let matchedIds: string[] | null = null;
+      let matches: Record<string, string[]> = {};
+
+      // Busca inteligente no banco: cotações cujo número/cliente/documento/vendedor
+      // OU algum item (código/descrição do produto) corresponda ao termo.
+      if (term) {
+        const { data: hits, error: hitError } = await (supabase as any).rpc("search_quote_ids", {
+          p_company_id: companyId,
+          p_term: term,
+        });
+        if (hitError) {
+          console.warn("Busca de cotações por produto indisponível, usando busca local:", hitError.message);
+        } else {
+          const rows = (hits || []) as { quote_id: string; matched_products: string[] | null }[];
+          matchedIds = rows.map((r) => r.quote_id);
+          matches = Object.fromEntries(rows.map((r) => [r.quote_id, r.matched_products || []]));
+          if (matchedIds.length === 0) return { rows: [] as any[], matches };
+        }
+      }
+
       let query = (supabase as any)
         .from("quotes")
         .select("*")
@@ -144,19 +166,27 @@ const QuotesTab = () => {
       if (applied.from) query = query.gte("created_at", `${applied.from}T00:00:00`);
       if (applied.to) query = query.lte("created_at", `${applied.to}T23:59:59`);
       if (!perms.canViewAllQuotes && profile?.id) query = query.eq("created_by", profile.id);
+      if (matchedIds) query = query.in("id", matchedIds);
 
       const { data, error } = await query;
       if (error) throw error;
 
-      const term = applied.search.trim().toLowerCase();
-      if (!term) return data || [];
-      return (data || []).filter((q: any) =>
-        [q.quote_number, q.customer_name, q.customer_document, q.salesperson_name]
-          .filter(Boolean)
-          .some((v: string) => String(v).toLowerCase().includes(term)),
-      );
+      let rows: any[] = data || [];
+      if (term && !matchedIds) {
+        // Fallback (função SQL ainda não aplicada): mantém a busca local pelos campos da cotação.
+        const t = term.toLowerCase();
+        rows = rows.filter((q: any) =>
+          [q.quote_number, q.customer_name, q.customer_document, q.salesperson_name]
+            .filter(Boolean)
+            .some((v: string) => String(v).toLowerCase().includes(t)),
+        );
+      }
+      return { rows, matches };
     },
   });
+
+  const quotes = useMemo(() => quotesResult?.rows ?? [], [quotesResult]);
+  const searchMatches = quotesResult?.matches ?? {};
 
   // Notas fiscais emitidas para as cotações listadas (via vendas vinculadas).
   const quoteIds = useMemo(() => (quotes as any[]).map((q: any) => q.id), [quotes]);
@@ -691,7 +721,7 @@ const QuotesTab = () => {
             <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-white/35" />
             <Input
               className="h-9 pl-8 bg-white/5 border-white/10 text-white placeholder:text-white/30"
-              placeholder="Número, cliente, CNPJ ou vendedor"
+              placeholder="Nº, cliente, CNPJ, vendedor ou produto (código/descrição)"
               value={filters.search}
               onChange={(e) => setFilters({ ...filters, search: e.target.value })}
             />
@@ -785,7 +815,26 @@ const QuotesTab = () => {
                       expired && "bg-orange-500/10",
                     )}
                   >
-                    <TableCell className="py-2 font-mono text-xs font-medium text-white">{q.quote_number}</TableCell>
+                    <TableCell className="py-2">
+                      <div className="font-mono text-xs font-medium text-white">{q.quote_number}</div>
+                      {searchMatches[q.id]?.length > 0 && (
+                        <div className="mt-1 flex max-w-[220px] flex-wrap gap-1">
+                          {searchMatches[q.id].slice(0, 3).map((name, idx) => (
+                            <span
+                              key={`${q.id}-${idx}`}
+                              title={name}
+                              className="inline-flex max-w-full items-center gap-1 rounded border border-[#e85d3a]/40 bg-[#e85d3a]/10 px-1.5 py-0.5 text-[10px] font-normal text-[#f0a58f]"
+                            >
+                              <Package className="h-2.5 w-2.5 shrink-0" />
+                              <span className="truncate">{name}</span>
+                            </span>
+                          ))}
+                          {searchMatches[q.id].length > 3 && (
+                            <span className="text-[10px] text-white/40">+{searchMatches[q.id].length - 3}</span>
+                          )}
+                        </div>
+                      )}
+                    </TableCell>
                     <TableCell className="py-2 text-xs">
                       {new Date(q.created_at).toLocaleDateString("pt-BR")}
                     </TableCell>

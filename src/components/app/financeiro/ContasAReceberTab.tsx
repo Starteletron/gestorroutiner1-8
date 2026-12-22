@@ -11,9 +11,8 @@ import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
   AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Search, ChevronRight, FileDown, HandCoins, AlertTriangle, Paperclip, CalendarClock, CalendarCheck, Undo2, X } from "lucide-react";
+import { Search, ChevronRight, FileDown, Paperclip, Undo2, X, Filter } from "lucide-react";
 import { format } from "date-fns";
-import { cn } from "@/lib/utils";
 import { usePersistentFilter } from "@/hooks/usePersistentFilter";
 import { useReceivableUnits } from "@/hooks/useReceivableUnits";
 import UnitSelector, { ALL_UNITS } from "./UnitSelector";
@@ -21,11 +20,14 @@ import { SaleReceivable, useSaleReceivables } from "@/hooks/useSaleReceivables";
 import { ManualReceivable, ReceivedReceipt, useManualReceivables, useReceivedReceipts, useReverseReceipt } from "@/hooks/useManualReceivables";
 import { resolvePaymentLabel } from "@/lib/payment-methods";
 import {
-  filterBySituation, filterReceivableScope, isOverdue, plainText, receivableGroupKey, receivablePeriodError, receivableTotals,
-  type ReceivableKind, type ReceivableRow, type ReceivableSituation,
+  filterBySituation, filterReceivableScope, isOverdue, plainText, receivableGroupKey, receivablePeriodError,
+  receivableSituationCounts, receivableTotals,
+  type ReceivableSituation,
 } from "@/lib/receivables";
 import ReceivablePaymentDialog from "./ReceivablePaymentDialog";
 import ReceivableClientSheet, { type Note } from "./ReceivableClientSheet";
+import ReceivableKpiCards, { buildReceivableKpis } from "./ReceivableKpiCards";
+import ReceivableSituationTabs, { type SituationTab } from "./ReceivableSituationTabs";
 
 const formatPrice = (v: number) =>
   (Number(v) || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
@@ -45,12 +47,12 @@ const extractClient = (exp: any): string => {
   return match ? match[1].trim() : obs;
 };
 
-const SITUATIONS: { value: ReceivableSituation; label: string }[] = [
+const SITUATIONS: { value: ReceivableSituation; label: string; tone?: string }[] = [
   { value: "abertos", label: "Em aberto" },
-  { value: "vencidos", label: "Vencidos" },
-  { value: "a_vencer", label: "A vencer" },
-  { value: "parciais", label: "Parciais" },
-  { value: "recebidos", label: "Recebidos" },
+  { value: "vencidos", label: "Vencidos", tone: "text-destructive" },
+  { value: "a_vencer", label: "A vencer", tone: "text-sky-600 dark:text-sky-400" },
+  { value: "parciais", label: "Parciais", tone: "text-blue-600 dark:text-blue-400" },
+  { value: "recebidos", label: "Recebidos", tone: "text-emerald-600 dark:text-emerald-400" },
 ];
 
 interface Props {
@@ -214,6 +216,7 @@ const ContasAReceberTab = ({ companyId }: Props) => {
   const scopeFilters = useMemo(() => ({ de: periodError ? "" : de, ate: periodError ? "" : ate, contrato, busca }), [de, ate, contrato, busca, periodError]);
   const scoped = useMemo(() => filterReceivableScope(allNotes, scopeFilters), [allNotes, scopeFilters]);
   const totals = useMemo(() => receivableTotals(scoped, today), [scoped, today]);
+  const situationCounts = useMemo(() => receivableSituationCounts(scoped, today), [scoped, today]);
   const visible = useMemo(() => filterBySituation(scoped, situacao, today), [scoped, situacao, today]);
 
   const grouped = useMemo(() => {
@@ -275,7 +278,7 @@ const ContasAReceberTab = ({ companyId }: Props) => {
           ];
         }))];
     const csv = rows.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(";")).join("\n");
-    const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
+    const blob = new Blob(["﻿" + csv], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
@@ -287,15 +290,32 @@ const ContasAReceberTab = ({ companyId }: Props) => {
     URL.revokeObjectURL(url);
   };
 
-  const summary = [
-    { key: "total", label: "Total a receber", value: totals.saldo, hint: `${totals.titulos} título(s)`, icon: HandCoins, tone: "text-amber-500" },
-    { key: "vencido", label: "Vencido", value: totals.vencido, hint: "Vencimento antes de hoje", icon: AlertTriangle, tone: "text-destructive" },
-    { key: "a-vencer", label: "A vencer", value: totals.aVencer, hint: `${totals.parciais} recebido(s) em parte`, icon: CalendarClock, tone: "text-foreground" },
-    { key: "recebido", label: `Recebido ${receiptRange ? (de || ate ? "no período" : "neste mês") : ""}`.trim(), value: receivedTotal, hint: `${shownReceipts.length} recebimento(s)`, icon: CalendarCheck, tone: "text-emerald-500" },
-  ];
+  const kpis = buildReceivableKpis({
+    saldo: totals.saldo,
+    vencido: totals.vencido,
+    aVencer: totals.aVencer,
+    titulos: totals.titulos,
+    parciais: totals.parciais,
+    receivedTotal,
+    receiptsCount: shownReceipts.length,
+    receiptLabel: receiptRange ? (de || ate ? "no período" : "neste mês") : "",
+  });
+
+  const tabs: SituationTab[] = SITUATIONS.map((s) => ({
+    value: s.value,
+    label: s.label,
+    tone: s.tone,
+    count: s.value === "recebidos" ? shownReceipts.length : situationCounts[s.value],
+  }));
+
+  const clearFilters = () => {
+    setTyped("");
+    setParam({ cr_sit: "", cr_de: "", cr_ate: "", cr_contrato: "", cr_q: "" });
+  };
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-3 pb-6 sm:space-y-4">
+      {/* Cabeçalho: unidade de consulta */}
       <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
         <UnitSelector
           units={units}
@@ -311,188 +331,270 @@ const ContasAReceberTab = ({ companyId }: Props) => {
         )}
       </div>
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
-        {summary.map((item) => (
-          <Card key={item.key}><CardContent className="p-3">
-            <p className="text-[11px] text-muted-foreground flex items-center gap-1"><item.icon className="h-3 w-3" /> {item.label}</p>
-            <p data-testid={`receber-${item.key}`} className={cn("text-lg font-semibold", item.tone)}>{formatPrice(item.value)}</p>
-            <p className="text-[10px] text-muted-foreground">{item.hint}</p>
-          </CardContent></Card>
-        ))}
-      </div>
+      {/* Indicadores */}
+      <ReceivableKpiCards items={kpis} loading={isLoading} />
 
-      <div className="flex flex-wrap gap-1.5" role="group" aria-label="Situação dos títulos">
-        {SITUATIONS.map((s) => (
-          <Button
-            key={s.value}
-            type="button"
-            size="sm"
-            variant={situacao === s.value ? "default" : "outline"}
-            aria-pressed={situacao === s.value}
-            className="h-8 text-xs"
-            onClick={() => setParam({ cr_sit: s.value === "abertos" ? "" : s.value })}
+      {/* Abas de situação */}
+      <ReceivableSituationTabs tabs={tabs} value={situacao} onChange={(v) => setParam({ cr_sit: v === "abertos" ? "" : v })} />
+
+      {/* Filtros */}
+      <div className="rounded-xl border border-border/70 bg-card p-2.5 shadow-sm sm:p-3">
+        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_150px_150px_220px_auto] lg:items-center">
+          <div className="relative sm:col-span-2 lg:col-span-1">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              value={typed}
+              onChange={(e) => { setTyped(e.target.value); setParam({ cr_q: e.target.value }); }}
+              placeholder="Buscar cliente, CPF/CNPJ, contrato, placa ou título..."
+              aria-label="Buscar em contas a receber"
+              className="h-10 pl-9 text-sm"
+            />
+          </div>
+          <div className="grid grid-cols-2 gap-2 sm:col-span-2 lg:col-span-1 lg:contents">
+            <Input type="date" className="h-10 text-sm" value={de} max={ate || undefined} onChange={(e) => setParam({ cr_de: e.target.value })}
+              aria-label="Data inicial" title={situacao === "recebidos" ? "Recebido a partir de" : "Vencimento a partir de"} />
+            <Input type="date" className="h-10 text-sm" value={ate} min={de || undefined} onChange={(e) => setParam({ cr_ate: e.target.value })}
+              aria-label="Data final" title={situacao === "recebidos" ? "Recebido até" : "Vencimento até"} />
+          </div>
+          <select
+            aria-label="Contrato"
+            value={contrato}
+            onChange={(e) => setParam({ cr_contrato: e.target.value })}
+            className="h-10 w-full rounded-md border border-input bg-background px-2.5 text-sm"
           >
-            {s.label}
-          </Button>
-        ))}
-      </div>
-
-      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_150px_150px_220px_auto]">
-        <div className="relative sm:col-span-2 lg:col-span-1">
-          <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
-          <Input
-            value={typed}
-            onChange={(e) => { setTyped(e.target.value); setParam({ cr_q: e.target.value }); }}
-            placeholder="Buscar cliente, placa, título ou contrato..."
-            aria-label="Buscar em contas a receber"
-            className="pl-8 h-9"
-          />
-        </div>
-        <Input type="date" className="h-9" value={de} max={ate || undefined} onChange={(e) => setParam({ cr_de: e.target.value })}
-          aria-label="Data inicial" title={situacao === "recebidos" ? "Recebido a partir de" : "Vencimento a partir de"} />
-        <Input type="date" className="h-9" value={ate} min={de || undefined} onChange={(e) => setParam({ cr_ate: e.target.value })}
-          aria-label="Data final" title={situacao === "recebidos" ? "Recebido até" : "Vencimento até"} />
-        <select
-          aria-label="Contrato"
-          value={contrato}
-          onChange={(e) => setParam({ cr_contrato: e.target.value })}
-          className="h-9 rounded-md border border-input bg-background px-2 text-sm"
-        >
-          <option value="">Todos os contratos</option>
-          {contracts.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
-        </select>
-        <div className="flex gap-2">
-          {hasFilter && (
-            <Button variant="ghost" size="sm" className="h-9" onClick={() => { setTyped(""); setParam({ cr_sit: "", cr_de: "", cr_ate: "", cr_contrato: "", cr_q: "" }); }}>
-              <X className="h-4 w-4 mr-1" /> Limpar
+            <option value="">Todos os contratos</option>
+            {contracts.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+          </select>
+          <div className="flex gap-2 sm:col-span-2 lg:col-span-1">
+            {hasFilter && (
+              <Button variant="ghost" size="sm" className="h-10 flex-1 text-xs sm:flex-none" onClick={clearFilters}>
+                <X className="mr-1 h-4 w-4" /> Limpar
+              </Button>
+            )}
+            <Button variant="outline" size="sm" className="h-10 flex-1 text-xs sm:flex-none" onClick={exportCsv}
+              disabled={situacao === "recebidos" ? shownReceipts.length === 0 : grouped.length === 0}>
+              <FileDown className="mr-1.5 h-4 w-4" /> Exportar
             </Button>
-          )}
-          <Button variant="outline" size="sm" className="h-9" onClick={exportCsv}
-            disabled={situacao === "recebidos" ? shownReceipts.length === 0 : grouped.length === 0}>
-            <FileDown className="h-4 w-4 mr-1.5" /> Exportar
-          </Button>
+          </div>
         </div>
+        <p className="mt-2 flex items-start gap-1.5 text-[11px] text-muted-foreground">
+          <Filter className="mt-0.5 h-3 w-3 shrink-0" />
+          {situacao === "recebidos"
+            ? `As datas filtram o dia do recebimento. Mostrando recebimentos ${receiptRange?.label || ""}.`
+            : "As datas filtram o vencimento dos títulos; sem vencimento, vale a data da venda."}
+        </p>
       </div>
-      <p className="text-[11px] text-muted-foreground">
-        {situacao === "recebidos"
-          ? `As datas filtram o dia do recebimento. Mostrando recebimentos ${receiptRange?.label || ""}.`
-          : "As datas filtram o vencimento dos títulos; sem vencimento, vale a data da venda."}
-      </p>
       {periodError && <p role="alert" className="text-xs text-destructive">{periodError}</p>}
       {loadError && <p role="alert" className="text-xs text-destructive">Não foi possível carregar todos os títulos. Atualize a página para tentar de novo.</p>}
 
       {situacao === "recebidos" ? (
-        <Card>
-          <CardContent className="p-0">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Recebido em</TableHead>
-                  {isAllUnits && <TableHead>Unidade</TableHead>}
-                  <TableHead>Cliente</TableHead>
-                  <TableHead>Título</TableHead>
-                  <TableHead>Forma</TableHead>
-                  <TableHead className="text-right">Valor</TableHead>
-                  <TableHead className="w-28"></TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {loadingReceipts && (
-                  <TableRow><TableCell colSpan={isAllUnits ? 7 : 6} className="text-center py-8 text-muted-foreground">Carregando...</TableCell></TableRow>
-                )}
-                {!loadingReceipts && shownReceipts.length === 0 && (
-                  <TableRow><TableCell colSpan={isAllUnits ? 7 : 6} className="text-center py-8 text-muted-foreground">Nenhum recebimento neste período</TableCell></TableRow>
-                )}
-                {shownReceipts.map((r) => (
-                  <TableRow key={`${r.kind}-${r.id}`} className="text-xs">
-                    <TableCell>{brDate(r.data)}</TableCell>
-                    {isAllUnits && <TableCell className="text-muted-foreground">{unitNameById.get(r.company_id) || "—"}</TableCell>}
-                    <TableCell className="font-medium">{r.cliente}</TableCell>
-                    <TableCell>
-                      <span>{r.descricao}</span>
-                      {r.observacao && r.kind === "sale" && <span className="block text-muted-foreground">{r.observacao}</span>}
-                    </TableCell>
-                    <TableCell>{r.forma ? resolvePaymentLabel(r.forma) : "—"}</TableCell>
-                    <TableCell className="text-right text-emerald-500 font-medium">{formatPrice(r.valor)}</TableCell>
-                    <TableCell className="text-right">
-                      <span className="inline-flex items-center gap-1.5">
-                        {r.comprovante_url && /^https?:/.test(r.comprovante_url) && (
-                          <a href={r.comprovante_url} target="_blank" rel="noreferrer" title="Ver comprovante" className="text-muted-foreground hover:text-foreground">
-                            <Paperclip className="h-3.5 w-3.5" />
-                          </a>
-                        )}
-                        <Button size="sm" variant="outline" className="h-7 text-[11px]" onClick={() => setEstornando(r)}>
-                          <Undo2 className="h-3 w-3 mr-1" /> Estornar
-                        </Button>
-                      </span>
-                    </TableCell>
+        <>
+          {/* Recebidos — desktop */}
+          <Card className="hidden overflow-hidden md:block">
+            <CardContent className="p-0">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Recebido em</TableHead>
+                    {isAllUnits && <TableHead>Unidade</TableHead>}
+                    <TableHead>Cliente</TableHead>
+                    <TableHead>Título</TableHead>
+                    <TableHead>Forma</TableHead>
+                    <TableHead className="text-right">Valor</TableHead>
+                    <TableHead className="w-28"></TableHead>
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </CardContent>
-        </Card>
-      ) : (
-      <Card>
-        <CardContent className="p-0">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead className="w-8"></TableHead>
-                <TableHead>Contrato / Cliente</TableHead>
-                <TableHead className="text-center">Títulos</TableHead>
-                <TableHead className="text-right">Total</TableHead>
-                <TableHead className="text-right">Recebido</TableHead>
-                <TableHead className="text-right">Em aberto</TableHead>
-                <TableHead className="w-24"></TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {isLoading && (
-                <TableRow><TableCell colSpan={7} className="text-center py-8 text-muted-foreground">Carregando...</TableCell></TableRow>
-              )}
-              {!isLoading && grouped.length === 0 && (
-                <TableRow><TableCell colSpan={7} className="text-center py-8 text-muted-foreground">
-                  {hasFilter ? "Nenhum título encontrado com estes filtros" : "Nenhum título pendente de recebimento"}
-                </TableCell></TableRow>
-              )}
-              {grouped.map((g) => {
-                return (
-                    <TableRow key={g.key} className="cursor-pointer hover:bg-muted/40" onClick={() => setOpenClient({ key: g.key, cliente: g.cliente, contractId: g.contractId, contractNumber: g.contractNumber, unitId: g.unitId })}>
+                </TableHeader>
+                <TableBody>
+                  {loadingReceipts && (
+                    <TableRow><TableCell colSpan={isAllUnits ? 7 : 6} className="py-8 text-center text-muted-foreground">Carregando...</TableCell></TableRow>
+                  )}
+                  {!loadingReceipts && shownReceipts.length === 0 && (
+                    <TableRow><TableCell colSpan={isAllUnits ? 7 : 6} className="py-8 text-center text-muted-foreground">Nenhum recebimento neste período</TableCell></TableRow>
+                  )}
+                  {shownReceipts.map((r) => (
+                    <TableRow key={`${r.kind}-${r.id}`} className="text-xs">
+                      <TableCell className="whitespace-nowrap">{brDate(r.data)}</TableCell>
+                      {isAllUnits && <TableCell className="text-muted-foreground">{unitNameById.get(r.company_id) || "—"}</TableCell>}
+                      <TableCell className="font-medium">{r.cliente}</TableCell>
                       <TableCell>
-                        <button type="button" aria-label={`Abrir movimentos de ${g.cliente}`} className="flex items-center">
+                        <span>{r.descricao}</span>
+                        {r.observacao && r.kind === "sale" && <span className="block text-muted-foreground">{r.observacao}</span>}
+                      </TableCell>
+                      <TableCell>{r.forma ? resolvePaymentLabel(r.forma) : "—"}</TableCell>
+                      <TableCell className="text-right font-medium tabular-nums text-emerald-600 dark:text-emerald-400">{formatPrice(r.valor)}</TableCell>
+                      <TableCell className="text-right">
+                        <span className="inline-flex items-center gap-1.5">
+                          {r.comprovante_url && /^https?:/.test(r.comprovante_url) && (
+                            <a href={r.comprovante_url} target="_blank" rel="noreferrer" title="Ver comprovante" className="text-muted-foreground hover:text-foreground">
+                              <Paperclip className="h-3.5 w-3.5" />
+                            </a>
+                          )}
+                          <Button size="sm" variant="outline" className="h-7 text-[11px]" onClick={() => setEstornando(r)}>
+                            <Undo2 className="mr-1 h-3 w-3" /> Estornar
+                          </Button>
+                        </span>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </CardContent>
+          </Card>
+
+          {/* Recebidos — celular */}
+          <div className="space-y-2 md:hidden">
+            {loadingReceipts && <p className="py-8 text-center text-sm text-muted-foreground">Carregando...</p>}
+            {!loadingReceipts && shownReceipts.length === 0 && (
+              <p className="rounded-xl border border-dashed border-border py-8 text-center text-sm text-muted-foreground">Nenhum recebimento neste período</p>
+            )}
+            {shownReceipts.map((r) => (
+              <div key={`${r.kind}-${r.id}`} className="rounded-xl border border-border bg-card p-3 shadow-sm">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold">{r.cliente}</p>
+                    <p className="truncate text-[11px] text-muted-foreground">{r.descricao}</p>
+                    {isAllUnits && <p className="truncate text-[11px] text-muted-foreground">{unitNameById.get(r.company_id) || "—"}</p>}
+                  </div>
+                  <p className="shrink-0 text-sm font-semibold tabular-nums text-emerald-600 dark:text-emerald-400">{formatPrice(r.valor)}</p>
+                </div>
+                <div className="mt-2 flex items-center justify-between gap-2 text-[11px] text-muted-foreground">
+                  <span>{brDate(r.data)}{r.forma ? ` · ${resolvePaymentLabel(r.forma)}` : ""}</span>
+                  <span className="inline-flex items-center gap-1.5">
+                    {r.comprovante_url && /^https?:/.test(r.comprovante_url) && (
+                      <a href={r.comprovante_url} target="_blank" rel="noreferrer" title="Ver comprovante" className="text-muted-foreground hover:text-foreground">
+                        <Paperclip className="h-3.5 w-3.5" />
+                      </a>
+                    )}
+                    <Button size="sm" variant="outline" className="h-7 text-[11px]" onClick={() => setEstornando(r)}>
+                      <Undo2 className="mr-1 h-3 w-3" /> Estornar
+                    </Button>
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </>
+      ) : (
+        <>
+          {/* Lista principal — desktop / tablet */}
+          <Card className="hidden overflow-hidden md:block">
+            <CardContent className="p-0">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead className="w-10"></TableHead>
+                    <TableHead>Contrato / Cliente</TableHead>
+                    <TableHead className="text-center">Títulos</TableHead>
+                    <TableHead className="text-right">Valor total</TableHead>
+                    <TableHead className="text-right">Recebido</TableHead>
+                    <TableHead className="text-right">Saldo em aberto</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {isLoading && (
+                    <TableRow><TableCell colSpan={6} className="py-8 text-center text-muted-foreground">Carregando...</TableCell></TableRow>
+                  )}
+                  {!isLoading && grouped.length === 0 && (
+                    <TableRow><TableCell colSpan={6} className="py-8 text-center text-muted-foreground">
+                      {hasFilter ? "Nenhum título encontrado com estes filtros" : "Nenhum título pendente de recebimento"}
+                    </TableCell></TableRow>
+                  )}
+                  {grouped.map((g) => (
+                    <TableRow
+                      key={g.key}
+                      className="cursor-pointer transition-colors hover:bg-muted/40"
+                      onClick={() => setOpenClient({ key: g.key, cliente: g.cliente, contractId: g.contractId, contractNumber: g.contractNumber, unitId: g.unitId })}
+                    >
+                      <TableCell className="pr-0">
+                        <button
+                          type="button"
+                          aria-label={`Abrir títulos de ${g.cliente}`}
+                          className="flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-primary/10 hover:text-primary"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setOpenClient({ key: g.key, cliente: g.cliente, contractId: g.contractId, contractNumber: g.contractNumber, unitId: g.unitId });
+                          }}
+                        >
                           <ChevronRight className="h-4 w-4" />
                         </button>
                       </TableCell>
                       <TableCell className="font-medium">
-                        {g.cliente}
-                        {g.contractNumber && <Badge variant="secondary" className="ml-2 text-[10px]">Contrato {g.contractNumber}</Badge>}
-                        {isAllUnits && g.unitId && (
-                          <Badge variant="outline" className="ml-2 text-[10px]">{unitNameById.get(g.unitId) || "Unidade"}</Badge>
-                        )}
-                        {g.vencido > 0 && (
-                          <Badge variant="outline" className="ml-2 text-[10px] text-destructive border-destructive/40">
-                            {formatPrice(g.vencido)} vencido
-                          </Badge>
-                        )}
+                        <span className="block">{g.cliente}</span>
+                        <span className="mt-1 flex flex-wrap items-center gap-1.5">
+                          {g.contractNumber && <Badge variant="secondary" className="text-[10px]">Contrato {g.contractNumber}</Badge>}
+                          {isAllUnits && g.unitId && (
+                            <Badge variant="outline" className="text-[10px]">{unitNameById.get(g.unitId) || "Unidade"}</Badge>
+                          )}
+                          {g.vencido > 0 && (
+                            <Badge variant="outline" className="border-destructive/40 text-[10px] text-destructive">
+                              {formatPrice(g.vencido)} vencido
+                            </Badge>
+                          )}
+                        </span>
                       </TableCell>
-                      <TableCell className="text-center">{g.notas.length}</TableCell>
-                      <TableCell className="text-right">{formatPrice(g.total)}</TableCell>
-                      <TableCell className="text-right text-emerald-500">{formatPrice(g.pago)}</TableCell>
-                      <TableCell className="text-right font-semibold text-amber-500">{formatPrice(g.saldo)}</TableCell>
-                      <TableCell></TableCell>
+                      <TableCell className="text-center tabular-nums">{g.notas.length}</TableCell>
+                      <TableCell className="text-right tabular-nums">{formatPrice(g.total)}</TableCell>
+                      <TableCell className="text-right tabular-nums text-emerald-600 dark:text-emerald-400">{formatPrice(g.pago)}</TableCell>
+                      <TableCell className="text-right font-semibold tabular-nums text-amber-600 dark:text-amber-400">{formatPrice(g.saldo)}</TableCell>
                     </TableRow>
-                );
-              })}
-            </TableBody>
-          </Table>
-        </CardContent>
-      </Card>
+                  ))}
+                </TableBody>
+              </Table>
+            </CardContent>
+          </Card>
+
+          {/* Lista principal — celular */}
+          <div className="space-y-2 md:hidden">
+            {isLoading && <p className="py-8 text-center text-sm text-muted-foreground">Carregando...</p>}
+            {!isLoading && grouped.length === 0 && (
+              <p className="rounded-xl border border-dashed border-border py-8 text-center text-sm text-muted-foreground">
+                {hasFilter ? "Nenhum título encontrado com estes filtros" : "Nenhum título pendente de recebimento"}
+              </p>
+            )}
+            {grouped.map((g) => (
+              <button
+                key={g.key}
+                type="button"
+                onClick={() => setOpenClient({ key: g.key, cliente: g.cliente, contractId: g.contractId, contractNumber: g.contractNumber, unitId: g.unitId })}
+                className="w-full rounded-xl border border-border bg-card p-3 text-left shadow-sm transition-colors active:bg-muted/50"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold">{g.cliente}</p>
+                    <span className="mt-1 flex flex-wrap items-center gap-1.5">
+                      {g.contractNumber && <Badge variant="secondary" className="text-[10px]">Contrato {g.contractNumber}</Badge>}
+                      {isAllUnits && g.unitId && <Badge variant="outline" className="text-[10px]">{unitNameById.get(g.unitId) || "Unidade"}</Badge>}
+                      <Badge variant="outline" className="text-[10px]">{g.notas.length} título(s)</Badge>
+                    </span>
+                  </div>
+                  <ChevronRight className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
+                </div>
+                <div className="mt-2 grid grid-cols-3 gap-2 rounded-lg bg-muted/40 p-2 text-[11px]">
+                  <div>
+                    <p className="text-muted-foreground">Total</p>
+                    <p className="font-medium tabular-nums">{formatPrice(g.total)}</p>
+                  </div>
+                  <div>
+                    <p className="text-muted-foreground">Recebido</p>
+                    <p className="font-medium tabular-nums text-emerald-600 dark:text-emerald-400">{formatPrice(g.pago)}</p>
+                  </div>
+                  <div>
+                    <p className="text-muted-foreground">Em aberto</p>
+                    <p className="font-semibold tabular-nums text-amber-600 dark:text-amber-400">{formatPrice(g.saldo)}</p>
+                  </div>
+                </div>
+                {g.vencido > 0 && (
+                  <p className="mt-2 text-[11px] font-medium text-destructive">{formatPrice(g.vencido)} vencido</p>
+                )}
+              </button>
+            ))}
+          </div>
+        </>
       )}
 
       {openClient && (
         <ReceivableClientSheet
-          key={openClient.key}
+          key={`${openClient.key}|${openClient.unitId || ""}`}
           titulo={openClient.cliente}
           contractNumber={openClient.contractNumber}
           notas={grouped.find((g) => g.key === openClient.key)?.notas || []}

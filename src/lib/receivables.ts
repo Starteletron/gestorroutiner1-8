@@ -108,3 +108,65 @@ export const partialKey = (row: { company_id: string; reference_type: string | n
 /** Linha da lista: títulos de contrato ficam juntos pelo contrato; os demais, pelo cliente. */
 export const receivableGroupKey = (row: Pick<ReceivableRow, "contractId" | "cliente">) =>
   row.contractId ? `contrato:${row.contractId}` : `cliente:${row.cliente || "Sem cliente identificado"}`;
+
+/** Situação visual de um título (não altera nenhum valor; é só leitura). */
+export type ReceivableStatus = "cancelado" | "recebido" | "vencido" | "parcial" | "aberto";
+
+export const receivableStatus = (row: ReceivableRow & { status?: string | null }, today: string): ReceivableStatus => {
+  const status = String(row.status || "").toLowerCase();
+  if (status === "cancelado" || status === "cancelada" || status === "canceled") return "cancelado";
+  if (cents(row.saldo) <= 0) return "recebido";
+  if (isOverdue(row, today)) return "vencido";
+  if (cents(row.pago) > 0) return "parcial";
+  return "aberto";
+};
+
+/** Quantidade de títulos por aba, calculada sobre a mesma lista já carregada (sem novas consultas). */
+export const receivableSituationCounts = (rows: ReceivableRow[], today: string) => {
+  let vencidos = 0;
+  let parciais = 0;
+  rows.forEach((row) => {
+    if (isOverdue(row, today)) vencidos += 1;
+    if (isPartial(row)) parciais += 1;
+  });
+  return { abertos: rows.length, vencidos, a_vencer: rows.length - vencidos, parciais };
+};
+
+const moneyVariants = (value: number) => {
+  const fixed = (cents(value) / 100).toFixed(2);
+  const br = (cents(value) / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return `${fixed} ${br} ${br.replace(/\./g, "")}`;
+};
+
+const dateVariants = (value?: string | null) => {
+  if (!value) return "";
+  const iso = String(value).slice(0, 10);
+  const m = iso.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) return iso;
+  return `${iso} ${m[3]}/${m[2]}/${m[1]} ${m[3]}/${m[2]}`;
+};
+
+/** Texto pesquisável de um título: descrição, número, cliente, datas e valores. */
+export const receivableSearchHaystack = (row: ReceivableRow & { label?: string; status?: string | null }) =>
+  plainText([
+    row.cliente,
+    row.label || "",
+    row.searchText || "",
+    row.id,
+    dateVariants(row.due),
+    dateVariants(row.date),
+    moneyVariants(row.total),
+    moneyVariants(row.pago),
+    moneyVariants(row.saldo),
+  ].join(" "));
+
+/** Pesquisa interna (por cliente/contrato): filtra os títulos em memória, sem tocar nos dados. */
+export const filterReceivableRows = <T extends ReceivableRow & { label?: string }>(rows: T[], query: string): T[] => {
+  const q = plainText(query);
+  if (!q) return rows;
+  const terms = q.split(/\s+/).filter(Boolean);
+  return rows.filter((row) => {
+    const hay = receivableSearchHaystack(row);
+    return terms.every((term) => hay.includes(term));
+  });
+};

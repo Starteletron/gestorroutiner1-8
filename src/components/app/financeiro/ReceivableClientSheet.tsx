@@ -1,15 +1,19 @@
-import { Fragment } from "react";
+import { Fragment, useMemo, useState } from "react";
 import { format } from "date-fns";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { FileSignature, HandCoins, Paperclip, Undo2 } from "lucide-react";
+import { FileSignature, HandCoins, Paperclip, Search, Undo2, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { SaleReceivable } from "@/hooks/useSaleReceivables";
 import type { ManualReceivable, ReceivedReceipt } from "@/hooks/useManualReceivables";
 import { resolvePaymentLabel } from "@/lib/payment-methods";
-import { isOverdue, receivableTotals, type ReceivableKind, type ReceivableRow } from "@/lib/receivables";
+import {
+  filterReceivableRows, isOverdue, receivableStatus, receivableTotals,
+  type ReceivableKind, type ReceivableRow, type ReceivableStatus,
+} from "@/lib/receivables";
 
 /** Título da lista: venda a prazo, título lançado no financeiro ou nota de expedição. */
 export interface Note extends ReceivableRow {
@@ -26,6 +30,28 @@ const brDate = (value?: string | null) => (value ? format(new Date(`${String(val
 const NF_LABEL: Record<string, string> = { a_faturar: "A faturar", emitida: "NF emitida", cancelada: "NF cancelada" };
 const CONTRACT_TYPE: Record<string, string> = { convenio: "Convênio", venda: "Venda", compra: "Compra" };
 
+const STATUS_META: Record<ReceivableStatus, { label: string; className: string }> = {
+  aberto: { label: "Em aberto", className: "border-amber-500/40 bg-amber-500/10 text-amber-600 dark:text-amber-400" },
+  vencido: { label: "Vencido", className: "border-destructive/40 bg-destructive/10 text-destructive" },
+  parcial: { label: "Parcial", className: "border-blue-500/40 bg-blue-500/10 text-blue-600 dark:text-blue-400" },
+  recebido: { label: "Recebido", className: "border-emerald-500/40 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400" },
+  cancelado: { label: "Cancelado", className: "border-border bg-muted text-muted-foreground" },
+};
+
+/** Número/identificação do documento do título, quando existir. */
+const docNumber = (n: Note): string | null => {
+  if (n.kind === "sale") {
+    if (n.sale?.sale_number) return `Venda #${n.sale.sale_number}`;
+    if (n.sale?.order_numero) return `OS ${n.sale.order_numero}`;
+    return null;
+  }
+  if (n.kind === "manual") {
+    if (n.title?.numero_nota) return `Doc. ${n.title.numero_nota}`;
+    return null;
+  }
+  return n.label || null;
+};
+
 const Line = ({ label, children }: { label: string; children: React.ReactNode }) => (
   <p><span className="text-muted-foreground">{label}: </span>{children}</p>
 );
@@ -38,9 +64,18 @@ const Totals = ({ notas, today, testId }: { notas: Note[]; today: string; testId
   const pago = notas.reduce((sum, n) => sum + Math.round(n.pago * 100), 0) / 100;
   return (
     <div className="grid grid-cols-3 gap-2 text-xs" data-testid={testId}>
-      <div className="rounded-md border border-border p-2"><p className="text-muted-foreground text-[10px]">Em aberto</p><p className="font-semibold text-amber-500">{brl(t.saldo)}</p></div>
-      <div className="rounded-md border border-border p-2"><p className="text-muted-foreground text-[10px]">Vencido</p><p className="font-semibold text-destructive">{brl(t.vencido)}</p></div>
-      <div className="rounded-md border border-border p-2"><p className="text-muted-foreground text-[10px]">Já recebido</p><p className="font-semibold text-emerald-500">{brl(pago)}</p></div>
+      <div className="rounded-lg border border-border bg-card p-2.5">
+        <p className="text-muted-foreground text-[10px] uppercase tracking-wide">Em aberto</p>
+        <p className="mt-0.5 font-semibold tabular-nums text-amber-600 dark:text-amber-400">{brl(t.saldo)}</p>
+      </div>
+      <div className="rounded-lg border border-border bg-card p-2.5">
+        <p className="text-muted-foreground text-[10px] uppercase tracking-wide">Vencido</p>
+        <p className="mt-0.5 font-semibold tabular-nums text-destructive">{brl(t.vencido)}</p>
+      </div>
+      <div className="rounded-lg border border-border bg-card p-2.5">
+        <p className="text-muted-foreground text-[10px] uppercase tracking-wide">Já recebido</p>
+        <p className="mt-0.5 font-semibold tabular-nums text-emerald-600 dark:text-emerald-400">{brl(pago)}</p>
+      </div>
     </div>
   );
 };
@@ -56,7 +91,7 @@ const NoteDetails = ({ n }: { n: Note }) => {
         <Line label="Vencimento">{brDate(t.data_vencimento)}</Line>
         {t.forma_pagamento && <Line label="Forma prevista">{t.forma_pagamento}</Line>}
         {t.nf_status && NF_LABEL[t.nf_status] && <Line label="Nota fiscal">{NF_LABEL[t.nf_status]}{t.numero_nota ? ` nº ${t.numero_nota}` : ""}</Line>}
-        {t.pago > 0 && <Line label="Já recebido"><span className="text-emerald-500">{brl(t.pago)}</span></Line>}
+        {t.pago > 0 && <Line label="Já recebido"><span className="text-emerald-600 dark:text-emerald-400">{brl(t.pago)}</span></Line>}
         <Line label="Contrato">{t.contract ? `${t.contract.contract_number} · ${t.contract.title}` : "sem contrato vinculado"}</Line>
         {t.customer_document && <Line label="CPF/CNPJ">{t.customer_document}</Line>}
         {t.customer_phone && <Line label="Telefone">{t.customer_phone}</Line>}
@@ -70,15 +105,14 @@ const NoteDetails = ({ n }: { n: Note }) => {
   return (
     <div className="grid gap-4 text-[11px] md:grid-cols-3">
       <div className="space-y-1">
-      <Heading>Venda</Heading>
-      <Line label="Data">{format(new Date(s.created_at), "dd/MM/yyyy HH:mm")}</Line>
-      {s.payment_method && <Line label="Forma">{resolvePaymentLabel(s.payment_method)}</Line>}
-      {s.customer_document && <Line label="CPF/CNPJ">{s.customer_document}</Line>}
-      {s.customer_phone && <Line label="Telefone">{s.customer_phone}</Line>}
-      {s.customer_email && <Line label="E-mail"><span className="break-all">{s.customer_email}</span></Line>}
-      {s.company_name && <Line label="Empresa">{s.company_name}</Line>}
-      {s.notes && <Line label="Obs">{s.notes}</Line>}
-
+        <Heading>Venda</Heading>
+        <Line label="Data">{format(new Date(s.created_at), "dd/MM/yyyy HH:mm")}</Line>
+        {s.payment_method && <Line label="Forma">{resolvePaymentLabel(s.payment_method)}</Line>}
+        {s.customer_document && <Line label="CPF/CNPJ">{s.customer_document}</Line>}
+        {s.customer_phone && <Line label="Telefone">{s.customer_phone}</Line>}
+        {s.customer_email && <Line label="E-mail"><span className="break-all">{s.customer_email}</span></Line>}
+        {s.company_name && <Line label="Empresa">{s.company_name}</Line>}
+        {s.notes && <Line label="Obs">{s.notes}</Line>}
       </div>
       {c && (
         <div className="space-y-1">
@@ -105,21 +139,20 @@ const NoteDetails = ({ n }: { n: Note }) => {
           {(ex.discount > 0 || ex.surcharge > 0) && <p className="text-muted-foreground">Desconto {brl(ex.discount)} · Acréscimo {brl(ex.surcharge)}</p>}
         </div>
       )}
-
       <div className="space-y-1">
-      <Heading>Recebimentos desta venda</Heading>
-      {(s.payments ?? []).length === 0 && <p className="text-muted-foreground">Nenhum recebimento ainda</p>}
-      {(s.payments ?? []).map((p) => (
-        <div key={p.id} className="flex items-center justify-between gap-2">
-          <span className="text-muted-foreground">{brDate(p.data_pagamento)}{p.forma_pagamento ? ` · ${resolvePaymentLabel(p.forma_pagamento)}` : ""}</span>
-          <span className="flex items-center gap-1.5 shrink-0">
-            <span className="text-emerald-500">{brl(Number(p.valor))}</span>
-            {p.comprovante_url && (
-              <a href={p.comprovante_url} target="_blank" rel="noreferrer" title="Ver comprovante" className="text-muted-foreground hover:text-foreground"><Paperclip className="h-3 w-3" /></a>
-            )}
-          </span>
-        </div>
-      ))}
+        <Heading>Recebimentos desta venda</Heading>
+        {(s.payments ?? []).length === 0 && <p className="text-muted-foreground">Nenhum recebimento ainda</p>}
+        {(s.payments ?? []).map((p) => (
+          <div key={p.id} className="flex items-center justify-between gap-2">
+            <span className="text-muted-foreground">{brDate(p.data_pagamento)}{p.forma_pagamento ? ` · ${resolvePaymentLabel(p.forma_pagamento)}` : ""}</span>
+            <span className="flex items-center gap-1.5 shrink-0">
+              <span className="text-emerald-600 dark:text-emerald-400">{brl(Number(p.valor))}</span>
+              {p.comprovante_url && (
+                <a href={p.comprovante_url} target="_blank" rel="noreferrer" title="Ver comprovante" className="text-muted-foreground hover:text-foreground"><Paperclip className="h-3 w-3" /></a>
+              )}
+            </span>
+          </div>
+        ))}
       </div>
     </div>
   );
@@ -144,99 +177,216 @@ interface Props {
 /** Aba lateral: ao clicar num contrato, lista as lavagens dele para dar baixa; num cliente sem contrato, os movimentos dele. */
 const ReceivableClientSheet = ({ titulo, contractNumber = null, notas: shownNotes, receipts: shownReceipts, receiptLabel, today, onClose, onBaixar, onEstornar }: Props) => {
   const isContract = !!contractNumber;
+  // Pesquisa interna: independente por cliente/contrato (o componente é remontado por chave a cada grupo aberto).
+  const [query, setQuery] = useState("");
+  const filteredNotes = useMemo(() => filterReceivableRows(shownNotes, query), [shownNotes, query]);
+  const searching = query.trim().length > 0;
 
   return (
     <Sheet open onOpenChange={(o) => !o && onClose()}>
-      <SheetContent className="w-full sm:w-[94vw] sm:max-w-6xl overflow-y-auto">
+      <SheetContent className="w-full sm:w-[94vw] sm:max-w-6xl overflow-y-auto pb-24 sm:pb-8">
         <SheetHeader className="pr-6 text-left">
-          <SheetTitle className="flex items-center gap-2">{isContract ? <FileSignature className="h-5 w-5" /> : <HandCoins className="h-5 w-5" />}{titulo}</SheetTitle>
+          <SheetTitle className="flex items-center gap-2 text-base sm:text-lg">
+            {isContract ? <FileSignature className="h-5 w-5 shrink-0" /> : <HandCoins className="h-5 w-5 shrink-0" />}
+            <span className="min-w-0 break-words">{titulo}</span>
+          </SheetTitle>
           <SheetDescription>
-            {isContract ? `Contrato ${contractNumber} · lavagens efetuadas e baixas` : "Movimentos do cliente em contas a receber"}
+            {isContract ? `Contrato ${contractNumber} · títulos e baixas` : "Movimentos do cliente em contas a receber"}
           </SheetDescription>
         </SheetHeader>
 
         <div className="mt-4 space-y-4">
           <Totals notas={shownNotes} today={today} testId="cliente-resumo" />
 
-          <>
-              <section aria-label="Títulos em aberto" className="space-y-2">
-                <h3 className="text-sm font-medium">{isContract ? "Lavagens efetuadas em aberto" : "Em aberto"} ({shownNotes.length})</h3>
-                {shownNotes.length === 0 && <p className="text-xs text-muted-foreground">Nenhum título em aberto com os filtros atuais.</p>}
-                {shownNotes.length > 0 && <div className="rounded-lg border border-border overflow-hidden">
-                  <Table aria-label="Lavagens e títulos em aberto" className="min-w-[960px] text-xs [&_th]:px-3 [&_td]:px-3 [&_td]:py-3">
-                    <TableHeader className="bg-muted/50">
-                      <TableRow>
-                        <TableHead>Lavagem / Cliente</TableHead>
-                        <TableHead>Data / Vencimento</TableHead>
-                        <TableHead>Serviços</TableHead>
-                        <TableHead>Situação</TableHead>
-                        <TableHead className="text-right">Total</TableHead>
-                        <TableHead className="text-right">Recebido</TableHead>
-                        <TableHead className="text-right">Saldo</TableHead>
-                        <TableHead className="text-right">Ações</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {shownNotes.map((n) => {
-                        const overdue = isOverdue(n, today);
-                        const c = n.sale?.contract || n.title?.contract;
-                        return (
-                          <Fragment key={`${n.kind}-${n.id}`}>
-                            <TableRow className="align-top">
-                              <TableCell className="min-w-[180px] align-top">
-                                <p className="font-semibold">{n.label}</p>
-                                <p className="mt-1 text-muted-foreground">{n.cliente}</p>
-                                {n.sale?.order_placa && <Badge variant="outline" className="mt-1 text-[10px] font-mono">{n.sale.order_placa}</Badge>}
-                                {c && !isContract && <p className="mt-1 text-muted-foreground">Contrato {c.contract_number}</p>}
-                              </TableCell>
-                              <TableCell className="whitespace-nowrap align-top">
-                                <p>{brDate(n.date)}</p>
-                                {n.due && <p className={cn("mt-1 text-[11px]", overdue ? "text-destructive" : "text-muted-foreground")}>Venc. {brDate(n.due)}{overdue ? " · atrasado" : ""}</p>}
-                              </TableCell>
-                              <TableCell className="min-w-[230px] align-top">
-                                {(n.sale?.items ?? []).map((it) => <div key={it.id} className="flex justify-between gap-3 mb-1"><span>{it.quantity}x {it.product_name}</span><span className="whitespace-nowrap text-muted-foreground">{brl(Number(it.total))}</span></div>)}
-                                {!n.sale?.items?.length && <p>{n.title?.descricao_servico || "Sem itens registrados"}</p>}
-                                {(Number(n.sale?.discount) || 0) > 0 && <p className="text-muted-foreground">Desconto: {brl(Number(n.sale?.discount))}</p>}
-                              </TableCell>
-                              <TableCell className="align-top">
-                                <Badge variant="outline" className={cn("text-[10px] whitespace-nowrap", n.pago > 0 ? "text-blue-500 border-blue-500/40" : "text-amber-500 border-amber-500/40")}>{n.pago > 0 ? "Parcial" : "Em aberto"}</Badge>
-                                {n.title?.nf_status && NF_LABEL[n.title.nf_status] && <p className="mt-1 text-muted-foreground">{n.title.nf_status === "emitida" && n.title.numero_nota ? `NF ${n.title.numero_nota}` : NF_LABEL[n.title.nf_status]}</p>}
-                              </TableCell>
-                              <TableCell className="text-right whitespace-nowrap align-top">{brl(n.total)}</TableCell>
-                              <TableCell className="text-right whitespace-nowrap align-top text-emerald-500">{brl(n.pago)}</TableCell>
-                              <TableCell className="text-right whitespace-nowrap align-top font-semibold text-amber-500">{brl(n.saldo)}</TableCell>
-                              <TableCell className="text-right align-top">
-                                {n.kind !== "nf" && <Button size="sm" variant="outline" className="h-7 text-[11px]" aria-label={`Baixar ${n.label}`} onClick={() => onBaixar(n)}><HandCoins className="h-3 w-3 mr-1" /> Baixar</Button>}
-                              </TableCell>
-                            </TableRow>
-                            {(n.sale || n.title) && <TableRow className="bg-muted/20"><TableCell colSpan={8}><NoteDetails n={n} /></TableCell></TableRow>}
-                          </Fragment>
-                        );
-                      })}
-                    </TableBody>
-                  </Table>
-                </div>}
+          <section aria-label="Títulos em aberto" className="space-y-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-sm font-medium">
+                {isContract ? "Títulos do contrato" : "Títulos do cliente"} ({searching ? `${filteredNotes.length} de ${shownNotes.length}` : shownNotes.length})
+              </h3>
+            </div>
 
-              </section>
+            {/* Pesquisa interna dos títulos deste cliente/contrato */}
+            <div className="relative">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Buscar título por descrição, número, vencimento ou valor..."
+                aria-label={`Buscar títulos de ${titulo}`}
+                data-testid="titulo-busca-interna"
+                className="h-10 pl-9 pr-9 text-sm"
+              />
+              {searching && (
+                <button
+                  type="button"
+                  onClick={() => setQuery("")}
+                  aria-label="Limpar pesquisa de títulos"
+                  className="absolute right-2 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              )}
+            </div>
 
-              <section aria-label="Recebimentos" className="space-y-2">
-                <h3 className="text-sm font-medium">Recebimentos {receiptLabel} ({shownReceipts.length})</h3>
-                {shownReceipts.length === 0 && <p className="text-xs text-muted-foreground">Nenhum recebimento {receiptLabel}.</p>}
-                {shownReceipts.length > 0 && <div className="rounded-lg border border-border overflow-hidden">
-                  <Table aria-label="Histórico de recebimentos" className="min-w-[600px] text-xs">
-                    <TableHeader className="bg-muted/50"><TableRow><TableHead>Movimento / Cliente</TableHead><TableHead>Data</TableHead><TableHead>Forma de pagamento</TableHead><TableHead className="text-right">Valor</TableHead><TableHead className="text-right">Ações</TableHead></TableRow></TableHeader>
-                    <TableBody>{shownReceipts.map((r) => <TableRow key={`${r.kind}-${r.id}`}>
-                      <TableCell><p className="font-medium">{r.descricao}{isContract ? ` · ${r.cliente}` : ""}</p></TableCell>
-                      <TableCell className="whitespace-nowrap">{brDate(r.data)}</TableCell>
-                      <TableCell>{r.forma ? resolvePaymentLabel(r.forma) : "—"}</TableCell>
-                      <TableCell className="text-right whitespace-nowrap font-medium text-emerald-500">{brl(r.valor)}</TableCell>
-                      <TableCell className="text-right"><Button size="sm" variant="outline" className="h-7 text-[11px]" aria-label={`Estornar ${r.descricao}`} onClick={() => onEstornar(r)}><Undo2 className="h-3 w-3 mr-1" /> Estornar</Button></TableCell>
-                    </TableRow>)}</TableBody>
-                  </Table>
-                </div>}
+            {shownNotes.length === 0 && (
+              <p className="rounded-lg border border-dashed border-border p-4 text-center text-xs text-muted-foreground">
+                Nenhum título em aberto com os filtros atuais.
+              </p>
+            )}
 
-              </section>
-          </>
+            {shownNotes.length > 0 && filteredNotes.length === 0 && (
+              <div className="rounded-lg border border-dashed border-border p-6 text-center" role="status">
+                <p className="text-sm font-medium text-foreground">Nenhum título encontrado</p>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Nenhum título de {titulo} corresponde a “{query.trim()}”. Limpe a pesquisa para ver todos os títulos.
+                </p>
+                <Button variant="outline" size="sm" className="mt-3 h-8 text-xs" onClick={() => setQuery("")}>
+                  <X className="mr-1 h-3.5 w-3.5" /> Limpar pesquisa
+                </Button>
+              </div>
+            )}
+
+            {/* Desktop / tablet: tabela completa */}
+            {filteredNotes.length > 0 && (
+              <div className="hidden rounded-lg border border-border overflow-hidden md:block">
+                <Table aria-label="Títulos em aberto" className="min-w-[960px] text-xs [&_th]:px-3 [&_td]:px-3 [&_td]:py-3">
+                  <TableHeader className="bg-muted/50">
+                    <TableRow>
+                      <TableHead>Título / Cliente</TableHead>
+                      <TableHead>Emissão / Vencimento</TableHead>
+                      <TableHead>Serviços</TableHead>
+                      <TableHead>Situação</TableHead>
+                      <TableHead className="text-right">Valor original</TableHead>
+                      <TableHead className="text-right">Recebido</TableHead>
+                      <TableHead className="text-right">Saldo</TableHead>
+                      <TableHead className="text-right">Ações</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {filteredNotes.map((n) => {
+                      const overdue = isOverdue(n, today);
+                      const status = receivableStatus(n, today);
+                      const meta = STATUS_META[status];
+                      const c = n.sale?.contract || n.title?.contract;
+                      const doc = docNumber(n);
+                      return (
+                        <Fragment key={`${n.kind}-${n.id}`}>
+                          <TableRow className={cn("align-top", overdue && "bg-destructive/[0.04]")}>
+                            <TableCell className="min-w-[190px] align-top">
+                              <p className="font-semibold">{n.label}</p>
+                              {doc && doc !== n.label && <p className="mt-0.5 text-[11px] text-muted-foreground">{doc}</p>}
+                              <p className="mt-1 text-muted-foreground">{n.cliente}</p>
+                              {n.sale?.order_placa && <Badge variant="outline" className="mt-1 text-[10px] font-mono">{n.sale.order_placa}</Badge>}
+                              {c && !isContract && <p className="mt-1 text-muted-foreground">Contrato {c.contract_number}</p>}
+                            </TableCell>
+                            <TableCell className="whitespace-nowrap align-top">
+                              <p className="text-muted-foreground">Emissão {brDate(n.date)}</p>
+                              {n.due && (
+                                <p className={cn("mt-1 text-[11px]", overdue ? "font-medium text-destructive" : "text-muted-foreground")}>
+                                  Venc. {brDate(n.due)}{overdue ? " · atrasado" : ""}
+                                </p>
+                              )}
+                            </TableCell>
+                            <TableCell className="min-w-[230px] align-top">
+                              {(n.sale?.items ?? []).map((it) => <div key={it.id} className="flex justify-between gap-3 mb-1"><span>{it.quantity}x {it.product_name}</span><span className="whitespace-nowrap text-muted-foreground">{brl(Number(it.total))}</span></div>)}
+                              {!n.sale?.items?.length && <p>{n.title?.descricao_servico || "Sem itens registrados"}</p>}
+                              {(Number(n.sale?.discount) || 0) > 0 && <p className="text-muted-foreground">Desconto: {brl(Number(n.sale?.discount))}</p>}
+                            </TableCell>
+                            <TableCell className="align-top">
+                              <Badge variant="outline" className={cn("text-[10px] whitespace-nowrap", meta.className)}>{meta.label}</Badge>
+                              {n.title?.nf_status && NF_LABEL[n.title.nf_status] && <p className="mt-1 text-muted-foreground">{n.title.nf_status === "emitida" && n.title.numero_nota ? `NF ${n.title.numero_nota}` : NF_LABEL[n.title.nf_status]}</p>}
+                            </TableCell>
+                            <TableCell className="text-right whitespace-nowrap align-top tabular-nums">{brl(n.total)}</TableCell>
+                            <TableCell className="text-right whitespace-nowrap align-top tabular-nums text-emerald-600 dark:text-emerald-400">{brl(n.pago)}</TableCell>
+                            <TableCell className={cn("text-right whitespace-nowrap align-top font-semibold tabular-nums", overdue ? "text-destructive" : "text-amber-600 dark:text-amber-400")}>{brl(n.saldo)}</TableCell>
+                            <TableCell className="text-right align-top">
+                              {n.kind !== "nf" && <Button size="sm" variant="outline" className="h-7 text-[11px]" aria-label={`Baixar ${n.label}`} onClick={() => onBaixar(n)}><HandCoins className="h-3 w-3 mr-1" /> Baixar</Button>}
+                            </TableCell>
+                          </TableRow>
+                          {(n.sale || n.title) && <TableRow className="bg-muted/20"><TableCell colSpan={8}><NoteDetails n={n} /></TableCell></TableRow>}
+                        </Fragment>
+                      );
+                    })}
+                  </TableBody>
+                </Table>
+              </div>
+            )}
+
+            {/* Celular: cartões */}
+            {filteredNotes.length > 0 && (
+              <div className="space-y-2 md:hidden">
+                {filteredNotes.map((n) => {
+                  const overdue = isOverdue(n, today);
+                  const status = receivableStatus(n, today);
+                  const meta = STATUS_META[status];
+                  const doc = docNumber(n);
+                  return (
+                    <div
+                      key={`${n.kind}-${n.id}`}
+                      className={cn(
+                        "rounded-xl border border-border bg-card p-3 shadow-sm",
+                        overdue && "border-destructive/40 bg-destructive/[0.03]",
+                      )}
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-semibold">{n.label}</p>
+                          {doc && doc !== n.label && <p className="text-[11px] text-muted-foreground">{doc}</p>}
+                          <p className="mt-0.5 truncate text-[11px] text-muted-foreground">{n.cliente}</p>
+                        </div>
+                        <Badge variant="outline" className={cn("shrink-0 text-[10px]", meta.className)}>{meta.label}</Badge>
+                      </div>
+
+                      <div className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-[11px]">
+                        <p className="text-muted-foreground">Emissão: <span className="text-foreground">{brDate(n.date)}</span></p>
+                        <p className={cn("text-muted-foreground", overdue && "text-destructive")}>
+                          Venc.: <span className={cn(overdue ? "font-medium text-destructive" : "text-foreground")}>{brDate(n.due)}</span>
+                        </p>
+                      </div>
+
+                      <div className="mt-2 grid grid-cols-3 gap-2 rounded-lg bg-muted/40 p-2 text-[11px]">
+                        <div>
+                          <p className="text-muted-foreground">Original</p>
+                          <p className="font-medium tabular-nums">{brl(n.total)}</p>
+                        </div>
+                        <div>
+                          <p className="text-muted-foreground">Recebido</p>
+                          <p className="font-medium tabular-nums text-emerald-600 dark:text-emerald-400">{brl(n.pago)}</p>
+                        </div>
+                        <div>
+                          <p className="text-muted-foreground">Saldo</p>
+                          <p className={cn("font-semibold tabular-nums", overdue ? "text-destructive" : "text-amber-600 dark:text-amber-400")}>{brl(n.saldo)}</p>
+                        </div>
+                      </div>
+
+                      {n.kind !== "nf" && (
+                        <Button size="sm" variant="outline" className="mt-2 h-8 w-full text-xs" aria-label={`Baixar ${n.label}`} onClick={() => onBaixar(n)}>
+                          <HandCoins className="mr-1 h-3.5 w-3.5" /> Baixar
+                        </Button>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </section>
+
+          <section aria-label="Recebimentos" className="space-y-2">
+            <h3 className="text-sm font-medium">Recebimentos {receiptLabel} ({shownReceipts.length})</h3>
+            {shownReceipts.length === 0 && <p className="text-xs text-muted-foreground">Nenhum recebimento {receiptLabel}.</p>}
+            {shownReceipts.length > 0 && <div className="rounded-lg border border-border overflow-hidden">
+              <Table aria-label="Histórico de recebimentos" className="min-w-[600px] text-xs">
+                <TableHeader className="bg-muted/50"><TableRow><TableHead>Movimento / Cliente</TableHead><TableHead>Data</TableHead><TableHead>Forma de pagamento</TableHead><TableHead className="text-right">Valor</TableHead><TableHead className="text-right">Ações</TableHead></TableRow></TableHeader>
+                <TableBody>{shownReceipts.map((r) => <TableRow key={`${r.kind}-${r.id}`}>
+                  <TableCell><p className="font-medium">{r.descricao}{isContract ? ` · ${r.cliente}` : ""}</p></TableCell>
+                  <TableCell className="whitespace-nowrap">{brDate(r.data)}</TableCell>
+                  <TableCell>{r.forma ? resolvePaymentLabel(r.forma) : "—"}</TableCell>
+                  <TableCell className="text-right whitespace-nowrap font-medium tabular-nums text-emerald-600 dark:text-emerald-400">{brl(r.valor)}</TableCell>
+                  <TableCell className="text-right"><Button size="sm" variant="outline" className="h-7 text-[11px]" aria-label={`Estornar ${r.descricao}`} onClick={() => onEstornar(r)}><Undo2 className="h-3 w-3 mr-1" /> Estornar</Button></TableCell>
+                </TableRow>)}</TableBody>
+              </Table>
+            </div>}
+          </section>
         </div>
       </SheetContent>
     </Sheet>

@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-22T17:54:40.255861+00:00",
+  "generated_at": "2026-12-22T17:58:50.068697+00:00",
   "files": [
     {
       "path": "last_part.sql",
@@ -1187,7 +1187,7 @@
     },
     {
       "path": "src/hooks/useMultiStockProducts.ts",
-      "bytes": 10382
+      "bytes": 14114
     },
     {
       "path": "src/hooks/usePendingConversations.ts",
@@ -1570,6 +1570,10 @@
       "bytes": 4812
     },
     {
+      "path": "src/lib/pdv-service-catalog.ts",
+      "bytes": 3615
+    },
+    {
       "path": "src/lib/purchase-classification.ts",
       "bytes": 10982
     },
@@ -1667,7 +1671,7 @@
     },
     {
       "path": "src/lib/quotes.ts",
-      "bytes": 5313
+      "bytes": 7033
     },
     {
       "path": "src/lib/financial-codes.ts",
@@ -2359,7 +2363,7 @@
     },
     {
       "path": "src/lib/offline/sync.ts",
-      "bytes": 8539
+      "bytes": 10026
     },
     {
       "path": "src/lib/__tests__/lavajato-rules.test.ts",
@@ -9162,6 +9166,10 @@
     {
       "source": "src/hooks/useMultiStockProducts.ts",
       "target": "@/lib/quotes"
+    },
+    {
+      "source": "src/hooks/useMultiStockProducts.ts",
+      "target": "@/lib/pdv-service-catalog"
     },
     {
       "source": "src/hooks/usePendingConversations.ts",

@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-22T23:13:54.921534+00:00",
+  "generated_at": "2026-12-22T23:16:41.515479+00:00",
   "files": [
     {
       "path": "last_part.sql",
@@ -4948,6 +4948,10 @@
     {
       "path": "supabase/migrations/20260125173029_3eb8aa8e-0d06-4aeb-89b7-1e4eb62fc4b9.sql",
       "bytes": 885
+    },
+    {
+      "path": "supabase/migrations/20270102000000_service_catalog_mirror_products_v2.sql",
+      "bytes": 6401
     },
     {
       "path": "supabase/migrations/20260728004748_bb95b5c4-8314-4f6f-a07d-9d8acccc6fc6.sql",

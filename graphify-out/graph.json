@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-22T14:33:42.751213+00:00",
+  "generated_at": "2026-12-22T14:37:43.583881+00:00",
   "files": [
     {
       "path": "last_part.sql",
@@ -111,7 +111,7 @@
     },
     {
       "path": "src/App.tsx",
-      "bytes": 22636
+      "bytes": 23691
     },
     {
       "path": "src/main.tsx",
@@ -2094,6 +2094,10 @@
       "bytes": 1835
     },
     {
+      "path": "src/pages/app/financeiro/FinanceiroPedidos.tsx",
+      "bytes": 666
+    },
+    {
       "path": "src/pages/app/financeiro/FinanceiroExtrato.tsx",
       "bytes": 1950
     },
@@ -2126,8 +2130,16 @@
       "bytes": 4168
     },
     {
+      "path": "src/pages/cliente/financeiro/ClienteFinanceiroPlanejamento.tsx",
+      "bytes": 601
+    },
+    {
       "path": "src/pages/cliente/financeiro/ClienteFinanceiroExtrato.tsx",
       "bytes": 622
+    },
+    {
+      "path": "src/pages/cliente/financeiro/ClienteFinanceiroCompras.tsx",
+      "bytes": 577
     },
     {
       "path": "src/pages/cliente/financeiro/ClienteFinanceiroCentrosCusto.tsx",
@@ -2136,6 +2148,14 @@
     {
       "path": "src/pages/cliente/financeiro/ClienteFinanceiroVisaoGeral.tsx",
       "bytes": 2279
+    },
+    {
+      "path": "src/pages/cliente/financeiro/ClienteFinanceiroDespesasFixas.tsx",
+      "bytes": 618
+    },
+    {
+      "path": "src/pages/cliente/financeiro/ClienteFinanceiroNotasFiscais.tsx",
+      "bytes": 611
     },
     {
       "path": "src/pages/cliente/financeiro/ClienteFinanceiroProducao.tsx",
@@ -2655,7 +2675,7 @@
     },
     {
       "path": "src/components/cliente/ClientLayout.tsx",
-      "bytes": 68609
+      "bytes": 68803
     },
     {
       "path": "src/components/cliente/ClientTaxPendenciesTab.tsx",
@@ -3715,7 +3735,7 @@
     },
     {
       "path": "src/components/app/financeiro/FinanceiroSubnav.tsx",
-      "bytes": 1578
+      "bytes": 1807
     },
     {
       "path": "src/components/app/financeiro/PendencyEditDialog.tsx",
@@ -3887,7 +3907,7 @@
     },
     {
       "path": "src/components/app/financeiro/FinanceiroResumoEnxuto.tsx",
-      "bytes": 24161
+      "bytes": 24157
     },
     {
       "path": "src/components/app/financeiro/PlanejamentoEstrategicoTab.tsx",
@@ -4395,7 +4415,7 @@
     },
     {
       "path": "src/components/cliente/financeiro/ClienteFinanceiroSubnav.ts",
-      "bytes": 1655
+      "bytes": 3709
     },
     {
       "path": "src/components/cliente/financeiro/ConfiguracoesFinanceiroTabs.tsx",
@@ -8081,6 +8101,10 @@
     },
     {
       "source": "src/App.tsx",
+      "target": "./pages/app/financeiro/FinanceiroPedidos"
+    },
+    {
+      "source": "src/App.tsx",
       "target": "./pages/app/FinanceiroApresentacao"
     },
     {
@@ -8206,6 +8230,22 @@
     {
       "source": "src/App.tsx",
       "target": "./pages/cliente/financeiro/ClienteFinanceiroConfiguracoes"
+    },
+    {
+      "source": "src/App.tsx",
+      "target": "./pages/cliente/financeiro/ClienteFinanceiroNotasFiscais"
+    },
+    {
+      "source": "src/App.tsx",
+      "target": "./pages/cliente/financeiro/ClienteFinanceiroDespesasFixas"
+    },
+    {
+      "source": "src/App.tsx",
+      "target": "./pages/cliente/financeiro/ClienteFinanceiroCompras"
+    },
+    {
+      "source": "src/App.tsx",
+      "target": "./pages/cliente/financeiro/ClienteFinanceiroPlanejamento"
     },
     {
       "source": "src/App.tsx",
@@ -15756,6 +15796,14 @@
       "target": "@/components/cliente/financeiro/ConfiguracoesLancamentosTab"
     },
     {
+      "source": "src/pages/app/financeiro/FinanceiroPedidos.tsx",
+      "target": "@/components/app/financeiro/FinanceiroShell"
+    },
+    {
+      "source": "src/pages/app/financeiro/FinanceiroPedidos.tsx",
+      "target": "@/components/app/financeiro/PedidosSiteTab"
+    },
+    {
       "source": "src/pages/app/financeiro/FinanceiroExtrato.tsx",
       "target": "react"
     },
@@ -15984,12 +16032,28 @@
       "target": "@/components/ui/reorderable-tabs-list"
     },
     {
+      "source": "src/pages/cliente/financeiro/ClienteFinanceiroPlanejamento.tsx",
+      "target": "@/components/cliente/financeiro/ClienteFinanceiroShell"
+    },
+    {
+      "source": "src/pages/cliente/financeiro/ClienteFinanceiroPlanejamento.tsx",
+      "target": "@/components/app/financeiro/PlanejamentoEstrategicoTab"
+    },
+    {
       "source": "src/pages/cliente/financeiro/ClienteFinanceiroExtrato.tsx",
       "target": "@/components/cliente/financeiro/ClienteFinanceiroShell"
     },
     {
       "source": "src/pages/cliente/financeiro/ClienteFinanceiroExtrato.tsx",
       "target": "@/components/cliente/financeiro/ClienteExtratoTab"
+    },
+    {
+      "source": "src/pages/cliente/financeiro/ClienteFinanceiroCompras.tsx",
+      "target": "@/components/cliente/financeiro/ClienteFinanceiroShell"
+    },
+    {
+      "source": "src/pages/cliente/financeiro/ClienteFinanceiroCompras.tsx",
+      "target": "@/components/app/financeiro/ComprasTab"
     },
     {
       "source": "src/pages/cliente/financeiro/ClienteFinanceiroCentrosCusto.tsx",
@@ -16038,6 +16102,22 @@
     {
       "source": "src/pages/cliente/financeiro/ClienteFinanceiroVisaoGeral.tsx",
       "target": "@/components/cliente/InvestmentControlTab"
+    },
+    {
+      "source": "src/pages/cliente/financeiro/ClienteFinanceiroDespesasFixas.tsx",
+      "target": "@/components/cliente/financeiro/ClienteFinanceiroShell"
+    },
+    {
+      "source": "src/pages/cliente/financeiro/ClienteFinanceiroDespesasFixas.tsx",
+      "target": "@/components/app/financeiro/DespesasFixasTab"
+    },
+    {
+      "source": "src/pages/cliente/financeiro/ClienteFinanceiroNotasFiscais.tsx",
+      "target": "@/components/cliente/financeiro/ClienteFinanceiroShell"
+    },
+    {
+      "source": "src/pages/cliente/financeiro/ClienteFinanceiroNotasFiscais.tsx",
+      "target": "@/components/app/financeiro/NotasFiscaisTab"
     },
     {
       "source": "src/pages/cliente/financeiro/ClienteFinanceiroProducao.tsx",

@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-22T17:58:50.068697+00:00",
+  "generated_at": "2026-12-22T18:16:37.032997+00:00",
   "files": [
     {
       "path": "last_part.sql",
@@ -111,7 +111,7 @@
     },
     {
       "path": "src/App.tsx",
-      "bytes": 23900
+      "bytes": 23973
     },
     {
       "path": "src/main.tsx",
@@ -4434,6 +4434,22 @@
       "bytes": 5896
     },
     {
+      "path": "src/components/cliente/pedidos/pedidos-kanban-utils.ts",
+      "bytes": 7047
+    },
+    {
+      "path": "src/components/cliente/pedidos/PedidosKanbanBoard.tsx",
+      "bytes": 7150
+    },
+    {
+      "path": "src/components/cliente/pedidos/PedidosKanbanCard.tsx",
+      "bytes": 5567
+    },
+    {
+      "path": "src/components/cliente/pedidos/PedidosKanbanPage.tsx",
+      "bytes": 12541
+    },
+    {
       "path": "src/components/cliente/compras/InboundInvoiceDetailSheet.tsx",
       "bytes": 11718
     },
@@ -8346,6 +8362,10 @@
     {
       "source": "src/App.tsx",
       "target": "./pages/cliente/ClienteGestaoPedidos"
+    },
+    {
+      "source": "src/App.tsx",
+      "target": "./components/cliente/pedidos/PedidosKanbanPage"
     },
     {
       "source": "src/App.tsx",
@@ -39618,6 +39638,134 @@
     {
       "source": "src/components/cliente/site/registry.ts",
       "target": "./panels/ComingSoonPanel"
+    },
+    {
+      "source": "src/components/cliente/pedidos/pedidos-kanban-utils.ts",
+      "target": "lucide-react"
+    },
+    {
+      "source": "src/components/cliente/pedidos/PedidosKanbanBoard.tsx",
+      "target": "react"
+    },
+    {
+      "source": "src/components/cliente/pedidos/PedidosKanbanBoard.tsx",
+      "target": "@dnd-kit/core"
+    },
+    {
+      "source": "src/components/cliente/pedidos/PedidosKanbanBoard.tsx",
+      "target": "lucide-react"
+    },
+    {
+      "source": "src/components/cliente/pedidos/PedidosKanbanBoard.tsx",
+      "target": "@/lib/utils"
+    },
+    {
+      "source": "src/components/cliente/pedidos/PedidosKanbanBoard.tsx",
+      "target": "./PedidosKanbanCard"
+    },
+    {
+      "source": "src/components/cliente/pedidos/PedidosKanbanBoard.tsx",
+      "target": "./pedidos-kanban-utils"
+    },
+    {
+      "source": "src/components/cliente/pedidos/PedidosKanbanCard.tsx",
+      "target": "react"
+    },
+    {
+      "source": "src/components/cliente/pedidos/PedidosKanbanCard.tsx",
+      "target": "@dnd-kit/core"
+    },
+    {
+      "source": "src/components/cliente/pedidos/PedidosKanbanCard.tsx",
+      "target": "date-fns"
+    },
+    {
+      "source": "src/components/cliente/pedidos/PedidosKanbanCard.tsx",
+      "target": "date-fns/locale"
+    },
+    {
+      "source": "src/components/cliente/pedidos/PedidosKanbanCard.tsx",
+      "target": "lucide-react"
+    },
+    {
+      "source": "src/components/cliente/pedidos/PedidosKanbanCard.tsx",
+      "target": "@/lib/utils"
+    },
+    {
+      "source": "src/components/cliente/pedidos/PedidosKanbanCard.tsx",
+      "target": "./pedidos-kanban-utils"
+    },
+    {
+      "source": "src/components/cliente/pedidos/PedidosKanbanPage.tsx",
+      "target": "react"
+    },
+    {
+      "source": "src/components/cliente/pedidos/PedidosKanbanPage.tsx",
+      "target": "@tanstack/react-query"
+    },
+    {
+      "source": "src/components/cliente/pedidos/PedidosKanbanPage.tsx",
+      "target": "date-fns"
+    },
+    {
+      "source": "src/components/cliente/pedidos/PedidosKanbanPage.tsx",
+      "target": "date-fns/locale"
+    },
+    {
+      "source": "src/components/cliente/pedidos/PedidosKanbanPage.tsx",
+      "target": "lucide-react"
+    },
+    {
+      "source": "src/components/cliente/pedidos/PedidosKanbanPage.tsx",
+      "target": "sonner"
+    },
+    {
+      "source": "src/components/cliente/pedidos/PedidosKanbanPage.tsx",
+      "target": "@/integrations/supabase/client"
+    },
+    {
+      "source": "src/components/cliente/pedidos/PedidosKanbanPage.tsx",
+      "target": "@/contexts/ClientContext"
+    },
+    {
+      "source": "src/components/cliente/pedidos/PedidosKanbanPage.tsx",
+      "target": "@/hooks/useClientThemeClasses"
+    },
+    {
+      "source": "src/components/cliente/pedidos/PedidosKanbanPage.tsx",
+      "target": "@/hooks/usePersistentFilter"
+    },
+    {
+      "source": "src/components/cliente/pedidos/PedidosKanbanPage.tsx",
+      "target": "@/hooks/useBranchModules"
+    },
+    {
+      "source": "src/components/cliente/pedidos/PedidosKanbanPage.tsx",
+      "target": "@/hooks/useModuleWriteAccess"
+    },
+    {
+      "source": "src/components/cliente/pedidos/PedidosKanbanPage.tsx",
+      "target": "@/components/ui/button"
+    },
+    {
+      "source": "src/components/cliente/pedidos/PedidosKanbanPage.tsx",
+      "target": "@/components/ui/input"
+    },
+    {
+      "source": "src/components/cliente/pedidos/PedidosKanbanPage.tsx",
+      "target": "@/lib/utils"
+    },
+    {
+      "source": "src/components/cliente/pedidos/PedidosKanbanPage.tsx",
+      "target": "@/pages/cliente/pdv/PDVPedidosSite"
+    },
+    {
+      "source": "src/components/cliente/pedidos/PedidosKanbanPage.tsx",
+      "target": "./PedidosKanbanBoard"
+    },
+    {
+      "source": "src/components/cliente/pedidos/PedidosKanbanPage.tsx",
+      "target": "./pedidos-kanban-utils"
     },
     {
       "source": "src/components/cliente/compras/InboundInvoiceDetailSheet.tsx",

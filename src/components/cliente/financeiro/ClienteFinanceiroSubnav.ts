@@ -29,7 +29,7 @@ export const CLIENTE_FINANCEIRO_PATH = "/cliente/financeiro";
 export const CLIENTE_FINANCEIRO_SUBMENU: ClienteFinanceiroSubItem[] = [
   { id: "visao-geral", title: "Visão Geral", path: "/cliente/financeiro", icon: LayoutDashboard, module: "financeiro" },
   { id: "producao", title: "Produção", path: "/cliente/financeiro/producao", icon: FileSpreadsheet, module: "financeiro" },
-  { id: "pedidos", title: "Pedidos", path: "/cliente/pedidos", icon: ClipboardList, module: "gestao_pedidos" },
+  { id: "pedidos", title: "Pedidos", path: "/cliente/financeiro/pedidos", icon: ClipboardList, module: "gestao_pedidos" },
   { id: "notas-fiscais", title: "Notas Fiscais", path: "/cliente/financeiro/notas-fiscais", icon: FileText, module: "notas_fiscais" },
   { id: "extrato", title: "Extrato Bancário", path: "/cliente/financeiro/extrato", icon: Landmark, module: "financeiro" },
   { id: "contas-receber", title: "Contas a Receber", path: "/cliente/financeiro/contas-receber", icon: HandCoins, module: "financeiro" },
@@ -70,7 +70,12 @@ export function filterClienteFinanceiroSubmenu(
   return CLIENTE_FINANCEIRO_SUBMENU.filter((sub) => {
     if (!sub.module) return true;
     if (sub.module === "financeiro") return canFinanceiro;
-    if (sub.module === "notas_fiscais") return canAccess("notas_fiscais") || canAccess("solicitacoes");
+    // Pedidos e Notas Fiscais fazem parte do ambiente Financeiro: quem tem acesso
+    // ao Financeiro sempre enxerga esses submenus (mesma regra das rotas em
+    // ClientLayout.currentRouteAllowed), além de quem tem o módulo específico.
+    if (sub.module === "gestao_pedidos") return canFinanceiro || canAccess("gestao_pedidos");
+    if (sub.module === "notas_fiscais")
+      return canFinanceiro || canAccess("notas_fiscais") || canAccess("solicitacoes");
     return canAccess(sub.module);
   });
 }

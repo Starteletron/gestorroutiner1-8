@@ -480,6 +480,8 @@ const ClientLayout = () => {
     if (path.startsWith("/cliente/meu-cadastro")) return canAccess("cadastro");
     if (path.startsWith("/cliente/financeiro/notas-fiscais"))
       return canAccessFinanceiro || canAccess("notas_fiscais") || canAccess("solicitacoes");
+    if (path.startsWith("/cliente/financeiro/pedidos"))
+      return canAccessFinanceiro || canAccess("gestao_pedidos");
     if (path.startsWith("/cliente/financeiro")) return canAccessFinanceiro;
     if (path.startsWith("/cliente/impostos")) return canAccess("impostos");
     if (path.startsWith("/cliente/declaracoes")) return canAccess("declaracoes");

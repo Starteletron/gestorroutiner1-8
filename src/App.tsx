@@ -273,6 +273,8 @@ const App = () => {
                           <Route path="meu-cadastro" element={<ClienteMeuCadastro />} />
                           <Route path="financeiro" element={<ClienteFinanceiroVisaoGeral />} />
                           <Route path="financeiro/producao" element={<ClienteFinanceiroProducao />} />
+                          {/* Pedidos: alias dentro do Financeiro apontando para a tela original de Pedidos */}
+                          <Route path="financeiro/pedidos" element={<ClienteGestaoPedidos />} />
                           <Route path="financeiro/notas-fiscais" element={<ClienteFinanceiroNotasFiscais />} />
                           <Route path="financeiro/despesas-fixas" element={<ClienteFinanceiroDespesasFixas />} />
                           <Route path="financeiro/compras" element={<ClienteFinanceiroCompras />} />

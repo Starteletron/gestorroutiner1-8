@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-22T23:00:03.731854+00:00",
+  "generated_at": "2026-12-22T23:09:56.485085+00:00",
   "files": [
     {
       "path": "last_part.sql",
@@ -1191,7 +1191,7 @@
     },
     {
       "path": "src/hooks/useMultiStockProducts.ts",
-      "bytes": 16396
+      "bytes": 16785
     },
     {
       "path": "src/hooks/usePendingConversations.ts",
@@ -1531,7 +1531,7 @@
     },
     {
       "path": "src/lib/query-keys.ts",
-      "bytes": 2244
+      "bytes": 2264
     },
     {
       "path": "src/lib/employee-expense-to-financeiro.ts",
@@ -2383,7 +2383,7 @@
     },
     {
       "path": "src/lib/offline/sync.ts",
-      "bytes": 10203
+      "bytes": 10825
     },
     {
       "path": "src/lib/__tests__/lavajato-rules.test.ts",
@@ -2483,7 +2483,7 @@
     },
     {
       "path": "src/hooks/data/useCatalog.ts",
-      "bytes": 5760
+      "bytes": 6234
     },
     {
       "path": "src/components/shared/ServicePicker.tsx",
@@ -5132,6 +5132,10 @@
     {
       "path": "supabase/migrations/20260723050942_a98ce761-d0f1-4b77-ae3b-5cd21a26793e.sql",
       "bytes": 228
+    },
+    {
+      "path": "supabase/migrations/20270101000000_service_catalog_mirror_products.sql",
+      "bytes": 6937
     },
     {
       "path": "supabase/migrations/20260219173610_5c1fbb77-f754-48ec-9ba2-66ea8956a4bb.sql",

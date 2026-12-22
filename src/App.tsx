@@ -85,7 +85,13 @@ import EscritorioDetalhe from "./pages/admin/EscritorioDetalhe";
 // Cliente pages
 import ClienteDashboard from "./pages/cliente/ClienteDashboard";
 import ClienteMeuCadastro from "./pages/cliente/ClienteMeuCadastro";
-import ClienteFinanceiro from "./pages/cliente/ClienteFinanceiro";
+import ClienteFinanceiroVisaoGeral from "./pages/cliente/financeiro/ClienteFinanceiroVisaoGeral";
+import ClienteFinanceiroProducao from "./pages/cliente/financeiro/ClienteFinanceiroProducao";
+import ClienteFinanceiroExtrato from "./pages/cliente/financeiro/ClienteFinanceiroExtrato";
+import ClienteFinanceiroContasReceber from "./pages/cliente/financeiro/ClienteFinanceiroContasReceber";
+import ClienteFinanceiroContasPagar from "./pages/cliente/financeiro/ClienteFinanceiroContasPagar";
+import ClienteFinanceiroCentrosCusto from "./pages/cliente/financeiro/ClienteFinanceiroCentrosCusto";
+import ClienteFinanceiroConfiguracoes from "./pages/cliente/financeiro/ClienteFinanceiroConfiguracoes";
 import ClienteImpostos from "./pages/cliente/ClienteImpostos";
 import ClienteDeclaracoes from "./pages/cliente/ClienteDeclaracoes";
 import ClienteDocumentos from "./pages/cliente/ClienteDocumentos";
@@ -259,7 +265,13 @@ const App = () => {
                         <Route path="/cliente" element={<ClientLayout />}>
                           <Route index element={<ClienteDashboard />} />
                           <Route path="meu-cadastro" element={<ClienteMeuCadastro />} />
-                          <Route path="financeiro" element={<ClienteFinanceiro />} />
+                          <Route path="financeiro" element={<ClienteFinanceiroVisaoGeral />} />
+                          <Route path="financeiro/producao" element={<ClienteFinanceiroProducao />} />
+                          <Route path="financeiro/extrato" element={<ClienteFinanceiroExtrato />} />
+                          <Route path="financeiro/contas-receber" element={<ClienteFinanceiroContasReceber />} />
+                          <Route path="financeiro/contas-pagar" element={<ClienteFinanceiroContasPagar />} />
+                          <Route path="financeiro/centros-custo" element={<ClienteFinanceiroCentrosCusto />} />
+                          <Route path="financeiro/configuracoes" element={<ClienteFinanceiroConfiguracoes />} />
                           <Route path="impostos" element={<ClienteImpostos />} />
                           <Route path="declaracoes" element={<ClienteDeclaracoes />} />
                           <Route path="documentos" element={<ClienteDocumentos />} />

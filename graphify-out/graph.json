@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-22T23:44:44.606505+00:00",
+  "generated_at": "2026-12-22T23:49:37.323868+00:00",
   "files": [
     {
       "path": "last_part.sql",
@@ -1699,7 +1699,7 @@
     },
     {
       "path": "src/lib/receivables.ts",
-      "bytes": 5162
+      "bytes": 7650
     },
     {
       "path": "src/lib/constants.ts",
@@ -3794,6 +3794,10 @@
       "bytes": 14379
     },
     {
+      "path": "src/components/app/financeiro/ReceivableSituationTabs.tsx",
+      "bytes": 1941
+    },
+    {
       "path": "src/components/app/financeiro/ROISimulator.tsx",
       "bytes": 10847
     },
@@ -3807,11 +3811,15 @@
     },
     {
       "path": "src/components/app/financeiro/ReceivableClientSheet.tsx",
-      "bytes": 15881
+      "bytes": 23824
     },
     {
       "path": "src/components/app/financeiro/CollapsibleSection.tsx",
       "bytes": 2021
+    },
+    {
+      "path": "src/components/app/financeiro/ReceivableKpiCards.tsx",
+      "bytes": 3545
     },
     {
       "path": "src/components/app/financeiro/FinanceiroShell.tsx",
@@ -3835,7 +3843,7 @@
     },
     {
       "path": "src/components/app/financeiro/ContasAReceberTab.tsx",
-      "bytes": 28433
+      "bytes": 34711
     },
     {
       "path": "src/components/app/financeiro/ClientesTab.tsx",
@@ -31584,6 +31592,14 @@
       "target": "@/lib/category-icons"
     },
     {
+      "source": "src/components/app/financeiro/ReceivableSituationTabs.tsx",
+      "target": "@/lib/utils"
+    },
+    {
+      "source": "src/components/app/financeiro/ReceivableSituationTabs.tsx",
+      "target": "@/lib/receivables"
+    },
+    {
       "source": "src/components/app/financeiro/ROISimulator.tsx",
       "target": "react"
     },
@@ -31733,6 +31749,10 @@
     },
     {
       "source": "src/components/app/financeiro/ReceivableClientSheet.tsx",
+      "target": "@/components/ui/input"
+    },
+    {
+      "source": "src/components/app/financeiro/ReceivableClientSheet.tsx",
       "target": "@/components/ui/table"
     },
     {
@@ -31777,6 +31797,14 @@
     },
     {
       "source": "src/components/app/financeiro/CollapsibleSection.tsx",
+      "target": "@/lib/utils"
+    },
+    {
+      "source": "src/components/app/financeiro/ReceivableKpiCards.tsx",
+      "target": "lucide-react"
+    },
+    {
+      "source": "src/components/app/financeiro/ReceivableKpiCards.tsx",
       "target": "@/lib/utils"
     },
     {
@@ -32061,10 +32089,6 @@
     },
     {
       "source": "src/components/app/financeiro/ContasAReceberTab.tsx",
-      "target": "@/lib/utils"
-    },
-    {
-      "source": "src/components/app/financeiro/ContasAReceberTab.tsx",
       "target": "@/hooks/usePersistentFilter"
     },
     {
@@ -32098,6 +32122,14 @@
     {
       "source": "src/components/app/financeiro/ContasAReceberTab.tsx",
       "target": "./ReceivableClientSheet"
+    },
+    {
+      "source": "src/components/app/financeiro/ContasAReceberTab.tsx",
+      "target": "./ReceivableKpiCards"
+    },
+    {
+      "source": "src/components/app/financeiro/ContasAReceberTab.tsx",
+      "target": "./ReceivableSituationTabs"
     },
     {
       "source": "src/components/app/financeiro/ClientesTab.tsx",

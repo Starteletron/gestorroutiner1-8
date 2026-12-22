@@ -1,6 +1,6 @@
 # Design system
 
-Generated: 2026-12-22T23:44:44.606505+00:00
+Generated: 2026-12-22T23:49:37.323868+00:00
 
 ## Tokens
 - --background: 214 32% 93% (src/index.css)
@@ -394,7 +394,9 @@ Generated: 2026-12-22T23:44:44.606505+00:00
 - src/components/app/financeiro/ROISimulator.tsx
 - src/components/app/financeiro/ROISimulatorSheet.tsx
 - src/components/app/financeiro/ReceivableClientSheet.tsx
+- src/components/app/financeiro/ReceivableKpiCards.tsx
 - src/components/app/financeiro/ReceivablePaymentDialog.tsx
+- src/components/app/financeiro/ReceivableSituationTabs.tsx
 - src/components/app/financeiro/RegrasCategorizacaoDialog.tsx
 - src/components/app/financeiro/RegrasCategorizacaoTab.tsx
 - src/components/app/financeiro/SolicitacoesNfeTab.tsx

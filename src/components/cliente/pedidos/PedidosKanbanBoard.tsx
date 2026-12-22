@@ -180,7 +180,7 @@ const PedidosKanbanBoard = ({
   onToggleSelect,
 }: PedidosKanbanBoardProps) => {
   const [activeGroup, setActiveGroup] = useState<KanbanOrderGroup | null>(null);
-  const [cancelCollapsed, setCancelCollapsed] = useState(true);
+  const [cancelCollapsed, setCancelCollapsed] = useState(false);
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),

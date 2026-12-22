@@ -2,7 +2,7 @@ import type { CSSProperties } from "react";
 import { useDraggable } from "@dnd-kit/core";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { ArrowRight, Car, Check, Droplets, Package, Phone, Store } from "lucide-react";
+import { ArrowRight, Car, Check, Droplets, FileText, Package, Phone, Store } from "lucide-react";
 import { cn } from "@/lib/utils";
 import KanbanInvoiceActions from "./KanbanInvoiceActions";
 import {
@@ -32,6 +32,9 @@ interface PedidosKanbanCardProps {
 }
 
 const originBadge = (group: KanbanOrderGroup) => {
+  if (group.origem === "fiscal_invoice") {
+    return { label: "Nota fiscal", icon: FileText, color: "#ef4444" };
+  }
   if (group.origem === "lavajato" || group.tipo_venda === "lava-jato") {
     return { label: "Lava-Jato", icon: Droplets, color: "#0ea5e9" };
   }

@@ -42,7 +42,7 @@ const CANCELED_STATUSES = ["canceled", "cancelled", "cancelada", "cancelado"];
 const REJECTED_STATUSES = ["rejected", "failed", "error", "rejeitada", "rejeitado", "denied", "denegada"];
 
 const FISCAL_COLUMNS =
-  "id, status, invoice_number, series, access_key, pdf_url, xml_url, authorized_at, issued_on, canceled_at, amount, receiver_name, integration_id, origin_id, created_at";
+  "id, company_id, status, invoice_number, series, access_key, pdf_url, xml_url, authorized_at, issued_on, canceled_at, amount, receiver_name, integration_id, origin_id, created_at";
 
 interface KanbanInvoiceActionsProps {
   group: KanbanOrderGroup;
@@ -81,7 +81,17 @@ const KanbanInvoiceActions = ({ group, isDark, theme, onOpen }: KanbanInvoiceAct
       let sale: any = null;
       let lavajato: any = null;
 
-      if (saleId) {
+      if (group.origem === "fiscal_invoice") {
+        const fiscalId = group.key.replace(/^fiscal:/, "");
+        const { data } = await supabase
+          .from("fiscal_invoices")
+          .select(FISCAL_COLUMNS)
+          .eq("id", fiscalId)
+          .maybeSingle();
+        fiscal = data || null;
+      }
+
+      if (!fiscal && saleId) {
         const { data } = await supabase
           .from("fiscal_invoices")
           .select(FISCAL_COLUMNS)
@@ -145,7 +155,7 @@ const KanbanInvoiceActions = ({ group, isDark, theme, onOpen }: KanbanInvoiceAct
   const accessKey: string | null =
     fiscal?.access_key || sale?.nota_fiscal_chave || lavajato?.nota_fiscal_chave || group.nota_fiscal_chave || null;
   const fiscalId: string | null = fiscal?.id || null;
-  const companyId: string | null = sale?.company_id || lavajato?.company_id || null;
+  const companyId: string | null = fiscal?.company_id || sale?.company_id || lavajato?.company_id || null;
   const status = String(fiscal?.status || group.spedy_invoice_status || "").toLowerCase();
   const isCanceled = CANCELED_STATUSES.includes(status);
   const isRejected = REJECTED_STATUSES.includes(status);

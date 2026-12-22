@@ -42,6 +42,7 @@ import BatchEmitServiceInvoiceDialog from "@/components/app/financeiro/BatchEmit
 import PedidosKanbanBoard from "./PedidosKanbanBoard";
 import KanbanInvoiceDialog, { extractInvoiceInfo, type EmittedInvoiceInfo } from "./KanbanInvoiceDialog";
 import {
+  buildCanceledInvoiceGroups,
   buildCustomerOptions,
   buildInvoiceOrder,
   buildLavajatoGroups,
@@ -81,12 +82,85 @@ const LAVAJATO_STATUS_BY_KANBAN: Record<KanbanStatus, string> = {
 };
 
 const originMeta = (group: KanbanOrderGroup) => {
+  if (group.origem === "fiscal_invoice") {
+    return { label: "Nota fiscal", icon: FileText, color: "#ef4444" };
+  }
   if (group.origem === "lavajato" || group.tipo_venda === "lava-jato") {
     return { label: "Lava-Jato", icon: Droplets, color: "#0ea5e9" };
   }
   if (group.origem === "sale") return { label: "PDV", icon: Store, color: "#8b5cf6" };
   return { label: "Site", icon: Package, color: "#10b981" };
 };
+
+/** Detalhe de uma nota fiscal cancelada sem pedido comercial vinculado. */
+const CanceledInvoiceDetail = ({
+  group,
+  onBack,
+  isDark,
+  theme,
+}: {
+  group: KanbanOrderGroup;
+  onBack: () => void;
+  isDark: boolean;
+  theme: any;
+}) => (
+  <div className="space-y-4">
+    <div className="flex items-center gap-3">
+      <Button type="button" size="sm" variant="outline" onClick={onBack} className="h-8 gap-1.5 text-xs">
+        <ArrowLeft className="h-3.5 w-3.5" /> Voltar
+      </Button>
+      <span className={cn("font-mono text-sm font-semibold", theme.textPrimary)}>
+        {group.order_number || "Nota fiscal"}
+      </span>
+      <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-red-500/15 text-red-600">
+        Cancelada
+      </span>
+    </div>
+
+    <div
+      className={cn(
+        "rounded-xl border p-4 space-y-3",
+        isDark ? "bg-white/[0.02] border-white/10" : "bg-white border-slate-200",
+      )}
+    >
+      <div className="flex flex-wrap items-center gap-2">
+        <span className={cn("text-sm font-bold", theme.textPrimary)}>
+          {group.customer?.nome || "Tomador não informado"}
+        </span>
+        {group.customer?.cpf_cnpj && (
+          <span className={cn("text-xs", theme.textSecondary)}>{group.customer.cpf_cnpj}</span>
+        )}
+      </div>
+
+      <div className={cn("rounded-lg border divide-y", isDark ? "border-white/10 divide-white/10" : "border-slate-200 divide-slate-200")}>
+        {group.items.map((item: any) => (
+          <div key={item.id} className="flex items-center justify-between gap-3 px-3 py-2 text-xs">
+            <span className={theme.textPrimary}>{item.produto_nome || "Nota fiscal"}</span>
+            <span className={cn("font-semibold", theme.textPrimary)}>{formatBRL(item.preco_total)}</span>
+          </div>
+        ))}
+      </div>
+
+      <div className="flex items-center justify-between gap-3 flex-wrap">
+        <span className={cn("text-xs", theme.textSecondary)}>
+          Cancelada em {format(new Date(group.date), "dd/MM/yyyy HH:mm", { locale: ptBR })}
+        </span>
+        <span className={cn("text-base font-bold", theme.textPrimary)}>{formatBRL(group.totalPrice)}</span>
+      </div>
+
+      {group.nota_fiscal_url && (
+        <a
+          href={group.nota_fiscal_url}
+          target="_blank"
+          rel="noreferrer"
+          className="inline-flex items-center gap-1.5 text-xs font-medium text-red-600 hover:underline"
+        >
+          <FileText className="h-3.5 w-3.5" /> Abrir DANFE / nota
+        </a>
+      )}
+    </div>
+  </div>
+);
 
 const LavajatoOrderDetail = ({
   group,
@@ -207,56 +281,102 @@ const PedidosKanbanPage = () => {
 
   const canEditOrders = canWrite("gestao_pedidos") || canWrite("financeiro") || canWrite("pdv");
 
-  const { data: source = { storeOrders: [], sales: [], lavajatoActive: [], lavajatoBySaleId: {} }, isLoading } = useQuery({
+  const { data: source = { storeOrders: [], sales: [], lavajatoActive: [], lavajatoBySaleId: {}, canceledInvoices: [] }, isLoading } = useQuery({
     queryKey: ["store-orders", scopedCompanyIds.join(",")],
     queryFn: async () => {
       if (scopedCompanyIds.length === 0) {
-        return { storeOrders: [], sales: [], lavajatoActive: [], lavajatoBySaleId: {} };
+        return { storeOrders: [], sales: [], lavajatoActive: [], lavajatoBySaleId: {}, canceledInvoices: [] };
       }
 
-      const [storeOrdersRes, salesRes, lavajatoActiveRes] = await Promise.all([
-        supabase
-          .from("store_orders")
-          .select(
-            "id, order_number, produto_nome, quantidade, preco_unitario, preco_total, product_id, created_at, customer_id, forma_entrega, forma_pagamento, status, company_id, comprovante_url, nota_fiscal_url, nota_fiscal_numero, observacao, pdv_customers(nome, telefone, email, cpf_cnpj)",
-          )
-          .in("company_id", scopedCompanyIds)
-          .order("created_at", { ascending: false }),
-
-        supabase
-          .from("sales")
-          .select(
-            `id, company_id, sale_number, customer_id, customer_name, customer_document,
+      const SALES_SELECT = `id, company_id, sale_number, customer_id, customer_name, customer_document,
              total, payment_method, parcelas, status, payment_status, pipeline_stage, notes, created_at, quote_id,
              tipo_venda, is_service_sale, fiscal_scenario_id,
              spedy_invoice_status, spedy_invoice_number, spedy_invoice_pdf_url,
              nota_fiscal_url, nota_fiscal_numero, nota_fiscal_chave,
              sale_items(id, product_id, service_catalog_id, product_name, quantity, unit_price, discount, total, source_company_id),
              company_salespeople(nome),
-             pdv_customers:customer_id(nome, telefone, email, cpf_cnpj)`,
-          )
-          .in("company_id", scopedCompanyIds)
-          .order("created_at", { ascending: false })
-          .limit(200),
+             pdv_customers:customer_id(nome, telefone, email, cpf_cnpj)`;
 
-        supabase
-          .from("lavajato_orders")
-          .select(
-            "id, company_id, numero, status, total, placa, cliente_nome, customer_id, forma_pagamento, forma_pagamento_prevista, pago, pagamento_status, observacoes, comprovante_url, entrada_at, created_at, sale_id, nota_fiscal_numero, nota_fiscal_url, nota_fiscal_chave, lavajato_order_items(id, tipo, nome, quantidade, preco_unitario, total)",
-          )
-          .in("company_id", scopedCompanyIds)
-          .in("status", LAVAJATO_ACTIVE_STATUSES)
-          .order("created_at", { ascending: false }),
-      ]);
+      const LAVAJATO_SELECT =
+        "id, company_id, numero, status, total, placa, cliente_nome, customer_id, forma_pagamento, forma_pagamento_prevista, pago, pagamento_status, observacoes, comprovante_url, entrada_at, created_at, sale_id, nota_fiscal_numero, nota_fiscal_url, nota_fiscal_chave, lavajato_order_items(id, tipo, nome, quantidade, preco_unitario, total)";
+
+      const [storeOrdersRes, salesRes, lavajatoActiveRes, canceledSalesRes, canceledLavajatoRes, canceledInvoicesRes] =
+        await Promise.all([
+          supabase
+            .from("store_orders")
+            .select(
+              "id, order_number, produto_nome, quantidade, preco_unitario, preco_total, product_id, created_at, customer_id, forma_entrega, forma_pagamento, status, company_id, comprovante_url, nota_fiscal_url, nota_fiscal_numero, observacao, pdv_customers(nome, telefone, email, cpf_cnpj)",
+            )
+            .in("company_id", scopedCompanyIds)
+            .order("created_at", { ascending: false }),
+
+          supabase
+            .from("sales")
+            .select(SALES_SELECT)
+            .in("company_id", scopedCompanyIds)
+            .order("created_at", { ascending: false })
+            .limit(200),
+
+          supabase
+            .from("lavajato_orders")
+            .select(LAVAJATO_SELECT)
+            .in("company_id", scopedCompanyIds)
+            .in("status", LAVAJATO_ACTIVE_STATUSES)
+            .order("created_at", { ascending: false }),
+
+          // Vendas canceladas fora da janela das 200 mais recentes: sem esta
+          // consulta o cartão desaparecia de "NF Emitida" e não aparecia em "Cancelados".
+          supabase
+            .from("sales")
+            .select(SALES_SELECT)
+            .in("company_id", scopedCompanyIds)
+            .or(
+              "status.in.(cancelada,cancelado),pipeline_stage.eq.cancelado,spedy_invoice_status.in.(canceled,cancelled,cancelada,cancelado)",
+            )
+            .order("created_at", { ascending: false })
+            .limit(300),
+
+          // Ordens do Lava-Jato canceladas (a consulta principal só traz as ativas).
+          supabase
+            .from("lavajato_orders")
+            .select(LAVAJATO_SELECT)
+            .in("company_id", scopedCompanyIds)
+            .in("status", ["cancelada", "cancelado"])
+            .order("created_at", { ascending: false })
+            .limit(300),
+
+          // Notas fiscais oficialmente canceladas (NF-e e NFS-e), inclusive avulsas.
+          supabase
+            .from("fiscal_invoices")
+            .select(
+              "id, company_id, invoice_number, invoice_type, status, amount, description, receiver_name, receiver_document, customer_id, pdf_url, access_key, canceled_at, created_at, origin_id, origin_type",
+            )
+            .in("company_id", scopedCompanyIds)
+            .in("status", ["canceled", "cancelled", "cancelada", "cancelado"])
+            .order("canceled_at", { ascending: false })
+            .limit(300),
+        ]);
 
       if (storeOrdersRes.error) throw storeOrdersRes.error;
       if (salesRes.error) throw salesRes.error;
       if (lavajatoActiveRes.error) throw lavajatoActiveRes.error;
 
-      const sales = (salesRes.data || []) as any[];
+      const salesById = new Map<string, any>();
+      ((salesRes.data || []) as any[]).forEach((s) => salesById.set(s.id, s));
+      ((canceledSalesRes.data || []) as any[]).forEach((s) => {
+        if (!salesById.has(s.id)) salesById.set(s.id, s);
+      });
+      const sales = Array.from(salesById.values());
+
+      const lavajatoById = new Map<string, any>();
+      ((lavajatoActiveRes.data || []) as any[]).forEach((o) => lavajatoById.set(o.id, o));
+      ((canceledLavajatoRes.data || []) as any[]).forEach((o) => {
+        if (!lavajatoById.has(o.id)) lavajatoById.set(o.id, o);
+      });
+      const lavajatoActive = Array.from(lavajatoById.values());
+
       const saleIds = sales.map((s) => s.id).filter(Boolean);
       const storeOrders = (storeOrdersRes.data || []) as any[];
-      const lavajatoActive = (lavajatoActiveRes.data || []) as any[];
 
       let lavajatoBySaleId: Record<string, any> = {};
       if (saleIds.length > 0) {
@@ -271,24 +391,11 @@ const PedidosKanbanPage = () => {
 
       // Notas fiscais canceladas: mesmo que a venda/pedido ainda esteja marcado
       // como emitido, o cartão precisa ir para a coluna "Cancelados".
-      const originIds = Array.from(
-        new Set([
-          ...saleIds,
-          ...storeOrders.map((o: any) => o.id).filter(Boolean),
-          ...lavajatoActive.map((o: any) => o.id).filter(Boolean),
-        ]),
-      ) as string[];
+      const canceledInvoices = (canceledInvoicesRes.data || []) as any[];
       const canceledInvoiceOrigins = new Set<string>();
-      if (originIds.length > 0) {
-        const { data: canceledRows } = await supabase
-          .from("fiscal_invoices")
-          .select("origin_id, status")
-          .in("origin_id", originIds)
-          .in("status", ["canceled", "cancelled", "cancelada", "cancelado"]);
-        (canceledRows || []).forEach((row: any) => {
-          if (row.origin_id) canceledInvoiceOrigins.add(row.origin_id);
-        });
-      }
+      canceledInvoices.forEach((row: any) => {
+        if (row.origin_id) canceledInvoiceOrigins.add(String(row.origin_id));
+      });
 
       const salesWithCancel = sales.map((s: any) =>
         canceledInvoiceOrigins.has(s.id) ? { ...s, invoice_canceled: true } : s,
@@ -300,11 +407,23 @@ const PedidosKanbanPage = () => {
         canceledInvoiceOrigins.has(o.id) ? { ...o, status: "cancelada" } : o,
       );
 
+      // Notas canceladas sem pedido comercial carregado (avulsas ou de origem
+      // inexistente) viram cartões próprios na coluna "Cancelados".
+      const loadedOriginIds = new Set<string>([
+        ...sales.map((s: any) => String(s.id)),
+        ...storeOrders.map((o: any) => String(o.id)),
+        ...lavajatoActive.map((o: any) => String(o.id)),
+      ]);
+      const standaloneCanceledInvoices = canceledInvoices.filter(
+        (inv: any) => !inv.origin_id || !loadedOriginIds.has(String(inv.origin_id)),
+      );
+
       return {
         storeOrders: storeOrdersWithCancel,
         sales: salesWithCancel,
         lavajatoActive: lavajatoWithCancel,
         lavajatoBySaleId,
+        canceledInvoices: standaloneCanceledInvoices,
       };
     },
     enabled: scopedCompanyIds.length > 0,
@@ -381,7 +500,8 @@ const PedidosKanbanPage = () => {
       (o: any) => !o.sale_id || !linkedSaleIds.has(o.sale_id),
     );
     const lavajatoGroups = buildLavajatoGroups(standaloneLavajato);
-    return mergeGroups(storeGroups, saleGroups, lavajatoGroups);
+    const canceledInvoiceGroups = buildCanceledInvoiceGroups(source.canceledInvoices || []);
+    return mergeGroups(storeGroups, saleGroups, lavajatoGroups, canceledInvoiceGroups);
   }, [source]);
 
   /** Grupos filtrados pelo mês/competência (fuso local). */
@@ -652,6 +772,10 @@ const PedidosKanbanPage = () => {
       toast.error("Você não tem permissão para alterar pedidos.");
       return;
     }
+    if (group.origem === "fiscal_invoice") {
+      toast.info("Esta nota fiscal cancelada não possui pedido comercial vinculado para movimentar.");
+      return;
+    }
     if (status === group.status) return;
 
     // Arrastar para "NF Emitida" sem nota autorizada → abre a emissão fiscal
@@ -740,6 +864,16 @@ const PedidosKanbanPage = () => {
   };
 
   if (selectedGroup) {
+    if (selectedGroup.origem === "fiscal_invoice") {
+      return (
+        <CanceledInvoiceDetail
+          group={selectedGroup}
+          onBack={() => setSelectedGroup(null)}
+          isDark={isDark}
+          theme={theme}
+        />
+      );
+    }
     if (selectedGroup.origem === "lavajato") {
       return (
         <LavajatoOrderDetail

@@ -18,7 +18,7 @@ export type KanbanStatus =
   | "entregue"
   | "cancelado";
 
-export type KanbanOrigin = "sale" | "lavajato" | "store_order";
+export type KanbanOrigin = "sale" | "lavajato" | "store_order" | "fiscal_invoice";
 
 export interface KanbanOrderGroup {
   key: string;
@@ -105,6 +105,7 @@ const isKanbanStatus = (value: unknown): value is KanbanStatus =>
 /** Normaliza o status de pedidos da loja online (store_orders). */
 export const normalizeStatus = (status?: string | null): KanbanStatus => {
   const s = String(status || "").toLowerCase();
+  if (s === "cancelada" || s === "cancelado" || s === "cancelled" || s === "canceled") return "cancelado";
   if (s === "nf_emitida" || s === "nf_emitida_manual") return "nf_emitida";
   if (s === "processando") return "em_preparacao";
   if (s === "nf_rejeitada") return "confirmado";
@@ -426,6 +427,59 @@ export const buildLavajatoGroups = (orders: any[]): KanbanOrderGroup[] =>
     } as KanbanOrderGroup;
   });
 
+/**
+ * Cartões de notas fiscais canceladas sem pedido comercial vinculado
+ * (notas avulsas ou cujo pedido de origem não existe mais).
+ * Garante que toda nota oficialmente cancelada apareça em "Cancelados".
+ */
+export const buildCanceledInvoiceGroups = (invoices: any[]): KanbanOrderGroup[] =>
+  (invoices || []).map((inv) => {
+    const numero = inv.invoice_number ? String(inv.invoice_number) : null;
+    const amount = toNumber(inv.amount);
+    const isService = String(inv.invoice_type || "").toLowerCase().includes("service");
+    return {
+      key: `fiscal:${inv.id}`,
+      origem: "fiscal_invoice",
+      order_number: numero ? `NF-${numero}` : null,
+      sale_number: null,
+      sale_id: null,
+      lavajato_order_id: null,
+      lavajato_numero: null,
+      placa: null,
+      tipo_venda: isService ? "servico" : "mercadoria",
+      is_service_sale: isService,
+      origem_pdv: false,
+      date: inv.canceled_at || inv.created_at,
+      customer: inv.receiver_name
+        ? { nome: inv.receiver_name, cpf_cnpj: inv.receiver_document || null }
+        : null,
+      customer_id: inv.customer_id || null,
+      items: [
+        {
+          id: `fiscal-${inv.id}`,
+          produto_nome: inv.description || (isService ? "Serviço" : "Nota fiscal"),
+          quantidade: 1,
+          preco_unitario: amount,
+          preco_total: amount,
+          created_at: inv.created_at,
+        },
+      ],
+      totalPrice: amount,
+      status: "cancelado",
+      forma_pagamento: null,
+      forma_entrega: null,
+      observacao: null,
+      comprovante_url: null,
+      nota_fiscal_url: inv.pdf_url || null,
+      nota_fiscal_numero: numero,
+      nota_fiscal_chave: inv.access_key || null,
+      spedy_invoice_number: numero,
+      spedy_invoice_status: "canceled",
+      invoice_canceled: true,
+      vendedor: null,
+    } as KanbanOrderGroup;
+  });
+
 /** Junta todas as origens e ordena por data decrescente. */
 export const mergeGroups = (...lists: KanbanOrderGroup[][]): KanbanOrderGroup[] =>
   lists
@@ -495,7 +549,9 @@ export const groupMatchesSearch = (group: KanbanOrderGroup, search: string): boo
       ? "lava-jato lava jato lavagem"
       : group.origem === "sale"
         ? "balcao pdv venda"
-        : "loja site pedido online";
+        : group.origem === "fiscal_invoice"
+          ? "nota fiscal cancelada nf nfse"
+          : "loja site pedido online";
 
   const parts: unknown[] = [
     group.order_number,
@@ -570,6 +626,7 @@ export const invoiceBadgeState = (
 /** Pedido de serviço (NFS-e) x pedido de mercadoria (NF-e/NFC-e). */
 export const isServiceGroup = (group: KanbanOrderGroup): boolean => {
   if (group.origem === "lavajato" || group.tipo_venda === "lava-jato") return true;
+  if (group.origem === "fiscal_invoice") return group.is_service_sale === true;
   if (group.is_service_sale) return true;
   const items = group.items || [];
   return items.length > 0 && items.every((it: any) => it.service_catalog_id || !it.product_id);
@@ -594,7 +651,9 @@ export const buildInvoiceOrder = (group: KanbanOrderGroup) => ({
   key:
     group.origem === "store_order"
       ? group.items[0]?.id || group.key
-      : group.sale_id || group.key,
+      : group.origem === "fiscal_invoice"
+        ? group.key
+        : group.sale_id || group.key,
   order_number: group.order_number,
   customer: group.customer || {},
   customer_id: group.customer_id,

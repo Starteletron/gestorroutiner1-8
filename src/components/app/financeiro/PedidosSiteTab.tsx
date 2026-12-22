@@ -830,44 +830,44 @@ const PedidosSiteTab = ({ companyId, competencia, competencias }: PedidosSiteTab
   return (
     <div className="space-y-6">
       {/* KPI Stats - flat style, no cards */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
-        <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-none bg-primary/10 flex items-center justify-center">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6">
+        <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+          <div className="w-9 h-9 shrink-0 rounded-none bg-primary/10 flex items-center justify-center">
             <ShoppingBag className="h-4.5 w-4.5 text-primary" />
           </div>
-          <div>
-            <p className={cn("text-[11px] uppercase tracking-wider font-medium", theme.textSecondary)}>Total Aprovados</p>
-            <p className={cn("text-xl font-bold", theme.textPrimary)}>{stats.totalPedidos}</p>
+          <div className="min-w-0">
+            <p className={cn("text-[10px] sm:text-[11px] uppercase tracking-wider font-medium truncate", theme.textSecondary)}>Total Aprovados</p>
+            <p className={cn("text-lg sm:text-xl font-bold", theme.textPrimary)}>{stats.totalPedidos}</p>
           </div>
         </div>
-        <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-none bg-info/10 flex items-center justify-center">
+        <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+          <div className="w-9 h-9 shrink-0 rounded-none bg-info/10 flex items-center justify-center">
             <AlertTriangle className="h-4.5 w-4.5 text-info" />
           </div>
-          <div>
-            <p className={cn("text-[11px] uppercase tracking-wider font-medium", theme.textSecondary)}>Pendentes NF</p>
-            <p className={cn("text-xl font-bold", theme.textPrimary)}>{stats.pendentesNF}</p>
-            <p className={cn("text-[10px]", theme.textSecondary)}>{formatPrice(stats.valorPendenteNF)}</p>
+          <div className="min-w-0">
+            <p className={cn("text-[10px] sm:text-[11px] uppercase tracking-wider font-medium truncate", theme.textSecondary)}>Pendentes NF</p>
+            <p className={cn("text-lg sm:text-xl font-bold", theme.textPrimary)}>{stats.pendentesNF}</p>
+            <p className={cn("text-[10px] truncate", theme.textSecondary)}>{formatPrice(stats.valorPendenteNF)}</p>
           </div>
         </div>
-        <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-none bg-info/10 flex items-center justify-center">
-            <AlertTriangle className="h-4.5 w-4.5 text-info" />
+        <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+          <div className="w-9 h-9 shrink-0 rounded-none bg-emerald-500/10 flex items-center justify-center">
+            <FileText className="h-4.5 w-4.5 text-emerald-600" />
           </div>
-          <div>
-            <p className={cn("text-[11px] uppercase tracking-wider font-medium", theme.textSecondary)}>Pendentes NF</p>
-            <p className={cn("text-xl font-bold", theme.textPrimary)}>{stats.pendentesNF}</p>
-            <p className={cn("text-[10px]", theme.textSecondary)}>{formatPrice(stats.valorPendenteNF)}</p>
+          <div className="min-w-0">
+            <p className={cn("text-[10px] sm:text-[11px] uppercase tracking-wider font-medium truncate", theme.textSecondary)}>NF Emitidas</p>
+            <p className={cn("text-lg sm:text-xl font-bold", theme.textPrimary)}>{stats.nfEmitidas}</p>
+            <p className={cn("text-[10px] truncate", theme.textSecondary)}>{formatPrice(stats.valorNF)}</p>
           </div>
         </div>
-        <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-none bg-primary/10 flex items-center justify-center">
+        <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+          <div className="w-9 h-9 shrink-0 rounded-none bg-primary/10 flex items-center justify-center">
             <Truck className="h-4.5 w-4.5 text-primary" />
           </div>
-          <div>
-            <p className={cn("text-[11px] uppercase tracking-wider font-medium", theme.textSecondary)}>Enviados/Entregues</p>
-            <p className={cn("text-xl font-bold", theme.textPrimary)}>{stats.enviados}</p>
-            <p className={cn("text-[10px]", theme.textSecondary)}>{formatPrice(stats.valorEnviados)}</p>
+          <div className="min-w-0">
+            <p className={cn("text-[10px] sm:text-[11px] uppercase tracking-wider font-medium truncate", theme.textSecondary)}>Enviados/Entregues</p>
+            <p className={cn("text-lg sm:text-xl font-bold", theme.textPrimary)}>{stats.enviados}</p>
+            <p className={cn("text-[10px] truncate", theme.textSecondary)}>{formatPrice(stats.valorEnviados)}</p>
           </div>
         </div>
       </div>
@@ -884,7 +884,7 @@ const PedidosSiteTab = ({ companyId, competencia, competencias }: PedidosSiteTab
           />
         </div>
         <Select value={statusFilter} onValueChange={setStatusFilter}>
-          <SelectTrigger className="w-[200px]">
+          <SelectTrigger className="w-full sm:w-[200px]">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -904,8 +904,8 @@ const PedidosSiteTab = ({ companyId, competencia, competencias }: PedidosSiteTab
 
       {/* Barra de emissão em lote */}
       {emitableOrders.length > 0 && (
-        <div className={cn("flex items-center justify-between gap-3 flex-wrap border rounded-none px-4 py-2.5", theme.cardBg)}>
-          <div className="flex items-center gap-3">
+        <div className={cn("flex flex-col sm:flex-row sm:items-center justify-between gap-3 border rounded-none px-3 sm:px-4 py-2.5", theme.cardBg)}>
+          <div className="flex items-start sm:items-center gap-3 min-w-0">
             <input
               type="checkbox"
               className="h-4 w-4 accent-primary"
@@ -926,11 +926,11 @@ const PedidosSiteTab = ({ companyId, competencia, competencias }: PedidosSiteTab
               )}
             </span>
           </div>
-          <div className="flex items-center gap-2 flex-wrap">
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full sm:w-auto">
             {serviceBatchOrders.length > 0 && (
               <Button
                 size="sm"
-                className="rounded-none gap-1"
+                className="rounded-none gap-1 w-full sm:w-auto"
                 onClick={() => setServiceBatchOpen(true)}
               >
                 <Receipt className="h-3.5 w-3.5" />
@@ -940,7 +940,7 @@ const PedidosSiteTab = ({ companyId, competencia, competencias }: PedidosSiteTab
             <Button
               size="sm"
               variant={serviceBatchOrders.length > 0 ? "outline" : "default"}
-              className="rounded-none gap-1"
+              className="rounded-none gap-1 w-full sm:w-auto"
               disabled={productBatchOrders.length === 0}
               onClick={() => setBatchOpen(true)}
             >
@@ -978,10 +978,10 @@ const PedidosSiteTab = ({ companyId, competencia, competencias }: PedidosSiteTab
             return (
               <div
                 key={group.key}
-                className={cn("border rounded-none p-4 sm:p-5 cursor-pointer hover:border-primary/40 transition-all", theme.cardBg)}
+                className={cn("border rounded-none p-3 sm:p-5 cursor-pointer hover:border-primary/40 transition-all", theme.cardBg)}
                 onClick={() => setSelectedOrder(group)}
               >
-                <div className="flex items-start gap-4">
+                <div className="flex items-start gap-2.5 sm:gap-4">
                   <div className="shrink-0 pt-1" onClick={(e) => e.stopPropagation()}>
                     <input
                       type="checkbox"
@@ -996,7 +996,7 @@ const PedidosSiteTab = ({ companyId, competencia, competencias }: PedidosSiteTab
                       }
                     />
                   </div>
-                  <div className="shrink-0 w-16 h-16 rounded-none overflow-hidden bg-muted flex items-center justify-center">
+                  <div className="shrink-0 w-11 h-11 sm:w-16 sm:h-16 rounded-none overflow-hidden bg-muted flex items-center justify-center">
                     {thumbnail ? (
                       <img src={thumbnail} alt="" className="w-full h-full object-cover" />
                     ) : (
@@ -1062,9 +1062,9 @@ const PedidosSiteTab = ({ companyId, competencia, competencias }: PedidosSiteTab
                         </span>
                       )}
                     </div>
-                    <div className={cn("flex items-center gap-x-3 text-sm", theme.textSecondary)}>
+                    <div className={cn("flex flex-wrap items-center gap-x-3 gap-y-0.5 text-sm", theme.textSecondary)}>
                       {customer && (
-                        <span>
+                        <span className="min-w-0 break-words">
                           <strong className={theme.textPrimary}>{customer.nome}</strong>
                           {customer.cpf_cnpj && <span className="opacity-70"> · {customer.cpf_cnpj}</span>}
                           {customer.telefone && <span className="opacity-70"> · {customer.telefone}</span>}
@@ -2297,12 +2297,12 @@ const OrderDetailView = ({
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex items-center gap-3 flex-wrap">
+      <div className="flex flex-wrap items-center gap-2 sm:gap-3">
         <Button variant="ghost" size="icon" onClick={onBack}>
           <ArrowLeft className="h-5 w-5" />
         </Button>
-        <div className="flex-1 min-w-0">
-          <h2 className={cn("text-lg font-bold", theme.textPrimary)}>
+        <div className="flex-1 min-w-0 basis-[calc(100%-3rem)] sm:basis-auto">
+          <h2 className={cn("text-base sm:text-lg font-bold break-words", theme.textPrimary)}>
             Pedido #{group.order_number || "—"} · {format(new Date(group.date), "dd/MM/yyyy", { locale: ptBR })}
           </h2>
           <p className={cn("text-xs flex items-center gap-2 flex-wrap", theme.textSecondary)}>
@@ -2470,9 +2470,9 @@ const OrderDetailView = ({
               const qtd = Number(it.quantidade || 0);
               const fat = Number(invoicedByItem[it.id] || 0);
               return (
-                <div key={it.id} className="flex items-center justify-between gap-3">
-                  <span className="truncate">{it.produto_nome || "Item"}</span>
-                  <span className="tabular-nums whitespace-nowrap">
+                <div key={it.id} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5">
+                  <span className="truncate min-w-0">{it.produto_nome || "Item"}</span>
+                  <span className="tabular-nums whitespace-nowrap text-right">
                     {fat} de {qtd} faturado(s)
                     {it.source_company_name ? ` · ${it.source_company_name}` : ""}
                   </span>
@@ -2489,9 +2489,9 @@ const OrderDetailView = ({
                 ]),
               ).values(),
             ).map((a: any) => (
-              <div key={a.id} className="flex items-center gap-2">
-                <FileText className="h-3 w-3" />
-                <span>
+              <div key={a.id} className="flex flex-wrap items-center gap-2">
+                <FileText className="h-3 w-3 shrink-0" />
+                <span className="min-w-0 break-words">
                   NF {a.invoice_number || "s/nº"} · {a.issuer_company_name || "empresa"} ·{" "}
                   {a.invoice_status || "—"}
                 </span>
@@ -2560,7 +2560,7 @@ const OrderDetailView = ({
       </div>
 
       {/* Cenário fiscal (não se aplica a pedidos exclusivamente de serviço) */}
-      <div className={cn("border-t px-6 py-4 flex flex-col md:flex-row md:items-end gap-3", serviceOnlyOrder && "hidden")}>
+      <div className={cn("border-t px-3 sm:px-6 py-4 flex flex-col md:flex-row md:items-end gap-3", serviceOnlyOrder && "hidden")}>
         <div className="flex-1 min-w-0">
           <Label className="text-[10px] uppercase tracking-wider">Cenário Fiscal</Label>
           <Select
@@ -2606,7 +2606,7 @@ const OrderDetailView = ({
         </div>
         <Button
           variant="outline"
-          className="h-9 rounded-none"
+          className="h-9 rounded-none w-full md:w-auto"
           disabled={!scenarioId}
           onClick={() => applyScenario({ force: true })}
         >
@@ -2616,7 +2616,7 @@ const OrderDetailView = ({
 
       {/* Numeração da reemissão (quando há NF cancelada neste pedido) */}
       {canceledInvoice && (
-        <div className="border-t px-6 py-4 space-y-2">
+        <div className="border-t px-3 sm:px-6 py-4 space-y-2">
           <Label className="text-[10px] uppercase tracking-wider">Numeração da reemissão</Label>
           <div className="grid gap-2 md:grid-cols-2">
             <button
@@ -2655,8 +2655,8 @@ const OrderDetailView = ({
 
       {/* Product table */}
 
-      <div className="border-t overflow-hidden">
-        <table className="w-full text-sm">
+      <div className="border-t overflow-x-auto">
+        <table className="w-full min-w-[680px] text-sm">
           <thead>
             <tr className="border-b">
               <th className={cn("text-left px-4 py-3 font-semibold w-12", theme.textPrimary)}>Nº</th>
@@ -2807,7 +2807,7 @@ const OrderDetailView = ({
         })()}
 
         {/* Totals + Payment side by side */}
-        <div className="border-t px-4 py-4">
+        <div className="border-t px-3 sm:px-4 py-4">
           <div className="flex flex-col md:flex-row gap-6">
             {/* Payment Info - left */}
             <div className="flex-1 space-y-3">
@@ -2854,7 +2854,7 @@ const OrderDetailView = ({
             </div>
 
             {/* Totals - right */}
-            <div className="flex flex-col items-end gap-1.5 text-sm">
+            <div className="flex flex-col items-stretch md:items-end gap-1.5 text-sm w-full md:w-auto [&>div]:justify-between md:[&>div]:justify-end">
               <div className="flex gap-8">
                 <span className={theme.textSecondary}>Subtotal:</span>
                 <span className={cn("font-medium w-28 text-right", theme.textPrimary)}>{formatPrice(group.totalPrice)}</span>

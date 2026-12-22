@@ -48,6 +48,7 @@ export interface KanbanOrderGroup {
   spedy_invoice_number?: string | null;
   spedy_invoice_status?: string | null;
   vendedor?: any;
+  seller_name?: string | null;
   fiscal_scenario_id?: string | null;
   quote_id?: string | null;
   parcelas?: number;
@@ -340,6 +341,11 @@ export const buildSaleGroups = (sales: any[], lavajatoBySaleId: Record<string, a
       spedy_invoice_number: sale.spedy_invoice_number || null,
       spedy_invoice_status: sale.spedy_invoice_status || null,
       vendedor: null,
+      seller_name:
+        sale.salesperson_name ||
+        sale.company_salespeople?.nome ||
+        sale.salesperson?.nome ||
+        null,
       fiscal_scenario_id: sale.fiscal_scenario_id || null,
       quote_id: sale.quote_id || null,
       parcelas: sale.parcelas || 1,
@@ -414,21 +420,112 @@ export const mergeGroups = (...lists: KanbanOrderGroup[][]): KanbanOrderGroup[] 
     .flat()
     .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
 
+const onlyDigits = (value: unknown): string => String(value ?? "").replace(/\D/g, "");
+const onlyAlnum = (value: unknown): string => normalizeText(value as string).replace(/[^a-z0-9]/g, "");
+
+/** Competência (YYYY-MM) de uma data, respeitando o fuso horário local. */
+export const groupMonthKey = (date?: string | null): string => {
+  if (!date) return "";
+  const d = new Date(date);
+  if (Number.isNaN(d.getTime())) return "";
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+};
+
+/** Nome de exibição do cliente do pedido. */
+export const groupCustomerLabel = (group: KanbanOrderGroup): string => {
+  const c: any = group.customer || {};
+  return c.nome || c.razao || c.razao_social || c.nome_fantasia || c.apelido || "Cliente não informado";
+};
+
+/** Chave estável do cliente para o filtro de clientes. */
+export const groupCustomerFilterKey = (group: KanbanOrderGroup): string => {
+  const key = groupCustomerKey(group);
+  if (key) return key;
+  const nome = normalizeText(groupCustomerLabel(group));
+  return nome ? `nome:${nome}` : "sem-cliente";
+};
+
+export interface CustomerFilterOption {
+  key: string;
+  label: string;
+  count: number;
+}
+
+/** Lista de clientes (com contagem de pedidos) para o seletor do Kanban. */
+export const buildCustomerOptions = (groups: KanbanOrderGroup[]): CustomerFilterOption[] => {
+  const map = new Map<string, CustomerFilterOption>();
+  groups.forEach((group) => {
+    const key = groupCustomerFilterKey(group);
+    const label = groupCustomerLabel(group);
+    const existing = map.get(key);
+    if (existing) existing.count += 1;
+    else map.set(key, { key, label, count: 1 });
+  });
+  return Array.from(map.values()).sort((a, b) =>
+    a.label.localeCompare(b.label, "pt-BR", { sensitivity: "base" }),
+  );
+};
+
+/**
+ * Busca multi-termos (AND) do Kanban: cada palavra digitada precisa existir em
+ * algum campo do pedido. Ignora acentos, pontuação, máscara de CPF/CNPJ,
+ * telefone e hífen de placa.
+ */
 export const groupMatchesSearch = (group: KanbanOrderGroup, search: string): boolean => {
-  const term = normalizeText(search);
-  if (!term) return true;
-  const haystack = [
+  const raw = String(search || "").trim();
+  if (!raw) return true;
+  const tokens = normalizeText(raw).split(/\s+/).filter(Boolean);
+  if (tokens.length === 0) return true;
+
+  const tipoVenda = String(group.tipo_venda || "").toLowerCase();
+  const origemLabel =
+    group.origem === "lavajato" || tipoVenda === "lava-jato"
+      ? "lava-jato lava jato lavagem"
+      : group.origem === "sale"
+        ? "balcao pdv venda"
+        : "loja site pedido online";
+
+  const parts: unknown[] = [
     group.order_number,
+    group.lavajato_numero != null ? `lav-${group.lavajato_numero}` : null,
+    group.lavajato_numero,
+    group.sale_number != null ? `pdv-${group.sale_number}` : null,
+    group.sale_number,
+    group.sale_id,
+    group.key,
     group.placa,
     group.tipo_venda,
+    origemLabel,
     group.customer?.nome,
+    group.customer?.razao,
+    group.customer?.razao_social,
+    group.customer?.nome_fantasia,
+    group.customer?.apelido,
+    group.customer?.cpf_cnpj,
     group.customer?.telefone,
     group.customer?.email,
+    group.seller_name,
+    group.vendedor?.nome,
+    group.vendedor?.full_name,
+    group.vendedor?.name,
+    group.forma_pagamento,
+    paymentLabel(group.forma_pagamento),
+    group.observacao,
     ...group.items.map((item: any) => item.produto_nome || item.nome),
-  ]
-    .map((v) => normalizeText(v))
-    .join(" ");
-  return haystack.includes(term);
+  ];
+
+  const haystack = parts.map((v) => normalizeText(v as string)).filter(Boolean).join(" ");
+  const digitsHaystack = parts.map(onlyDigits).filter(Boolean).join(" ");
+  const alnumHaystack = parts.map(onlyAlnum).filter(Boolean).join(" ");
+
+  return tokens.every((token) => {
+    if (haystack.includes(token)) return true;
+    const tokenDigits = onlyDigits(token);
+    if (tokenDigits.length >= 3 && digitsHaystack.includes(tokenDigits)) return true;
+    const tokenAlnum = onlyAlnum(token);
+    if (tokenAlnum.length >= 3 && alnumHaystack.includes(tokenAlnum)) return true;
+    return false;
+  });
 };
 
 /** O pedido já possui nota fiscal autorizada ou anexada manualmente? */

@@ -13,6 +13,9 @@
 /** Chave do módulo "Vendas / PDV" no array `service_catalog.modules`. */
 export const PDV_SERVICE_MODULE = "vendas";
 
+/** Módulos que habilitam o serviço a aparecer no PDV / Cotações. */
+export const PDV_SERVICE_MODULES = ["vendas", "pdv", "cotacoes", "area_cliente"] as const;
+
 export interface ServiceCatalogRow {
   id: string;
   company_id: string;
@@ -38,12 +41,51 @@ export interface ServiceCatalogRow {
 export const SERVICE_CATALOG_COLS =
   "id, company_id, code, name, default_description, category, unit, default_price, suggested_amount, unit_cost, active, modules, emits_nfse, federal_service_code, city_service_code, nbs_code, cnae_code, national_taxation_code";
 
-/** Serviço pode ser vendido no PDV? (ativo + módulo Vendas / PDV habilitado) */
+/**
+ * Serviço pode ser vendido no PDV / Cotações?
+ * Ativo e com o módulo Vendas/PDV (ou Cotações / Área do cliente) habilitado.
+ * Serviço sem restrição de módulos (vazio/nulo) também é considerado disponível.
+ */
 export function isServiceEnabledForPdv(service: Partial<ServiceCatalogRow> | null | undefined): boolean {
   if (!service) return false;
   if (service.active === false) return false;
   const mods = Array.isArray(service.modules) ? service.modules : [];
-  return mods.includes(PDV_SERVICE_MODULE);
+  if (mods.length === 0) return true;
+  return mods.some((m) => (PDV_SERVICE_MODULES as readonly string[]).includes(String(m)));
+}
+
+/** Item de serviço no formato consumido pela busca/carrinho do PDV. */
+export interface PdvServiceItem {
+  id: string;
+  service_catalog_id: string;
+  name: string;
+  sku: string;
+  barcode: null;
+  price: number;
+  stock_quantity: number;
+  is_service: true;
+  unit: string;
+  tipo_item: "servico";
+  description: string | null;
+  category: string | null;
+}
+
+/** Normaliza um serviço do catálogo para o formato de item pesquisável do PDV. */
+export function serviceToPdvItem(service: Partial<ServiceCatalogRow> & { id: string }): PdvServiceItem {
+  return {
+    id: `svc-${service.id}`,
+    service_catalog_id: service.id,
+    name: service.name || "Serviço",
+    sku: service.code || `SRV-${String(service.id).slice(0, 6)}`,
+    barcode: null,
+    price: servicePrice(service),
+    stock_quantity: 999999, // Serviços não possuem limitação de estoque físico
+    is_service: true,
+    unit: service.unit || "UN",
+    tipo_item: "servico",
+    description: service.default_description || null,
+    category: service.category || null,
+  };
 }
 
 /** Preço do serviço no PDV: preço padrão e, na falta dele, o valor sugerido. */
@@ -52,27 +94,36 @@ export function servicePrice(service: Partial<ServiceCatalogRow>): number {
   return Number(price) || 0;
 }
 
+/** Normaliza texto para busca: sem acentos, minúsculo. */
+export function normalizeServiceText(value: unknown): string {
+  return String(value ?? "")
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .toLowerCase();
+}
+
 /** Texto pesquisável de um serviço (nome, descrição, código, categoria, códigos fiscais). */
 export function serviceHaystack(service: Partial<ServiceCatalogRow>): string {
-  return [
-    service.name,
-    service.default_description,
-    service.code,
-    service.category,
-    service.federal_service_code,
-    service.city_service_code,
-    service.nbs_code,
-    service.cnae_code,
-    service.national_taxation_code,
-  ]
-    .filter(Boolean)
-    .join(" ")
-    .toLowerCase();
+  return normalizeServiceText(
+    [
+      service.name,
+      service.default_description,
+      service.code,
+      service.category,
+      service.federal_service_code,
+      service.city_service_code,
+      service.nbs_code,
+      service.cnae_code,
+      service.national_taxation_code,
+    ]
+      .filter(Boolean)
+      .join(" "),
+  );
 }
 
 /** Todos os tokens do termo precisam existir no serviço (busca por parte do nome, código etc.). */
 export function serviceMatchesTerm(service: Partial<ServiceCatalogRow>, term: string): boolean {
-  const q = term.trim().toLowerCase();
+  const q = normalizeServiceText(term).trim();
   if (!q) return false;
   const tokens = q.split(/\s+/).filter(Boolean);
   const haystack = serviceHaystack(service);
@@ -81,12 +132,52 @@ export function serviceMatchesTerm(service: Partial<ServiceCatalogRow>, term: st
 
 /** Pontuação de relevância (mesma lógica usada para produtos). */
 export function serviceSearchScore(service: Partial<ServiceCatalogRow>, term: string): number {
-  const q = term.trim().toLowerCase();
-  const code = String(service.code || "").trim().toLowerCase();
-  const name = String(service.name || "").trim().toLowerCase();
+  const q = normalizeServiceText(term).trim();
+  const code = normalizeServiceText(service.code).trim();
+  const name = normalizeServiceText(service.name).trim();
   let score = 0;
   if (code && code === q) score += 100;
   if (name.startsWith(q)) score += 50;
   if (name.includes(q)) score += 20;
   return score;
+}
+
+/** Item de carrinho do PDV (produto ou serviço). */
+export interface PdvCartItemLike {
+  product_id?: string | null;
+  service_catalog_id?: string | null;
+  is_service?: boolean;
+  name?: string | null;
+  product_name?: string | null;
+  quantity: number;
+  unit_price: number;
+  total: number;
+  discount?: number | null;
+  serial_number?: string | null;
+  source_company_id?: string | null;
+}
+
+/**
+ * Monta a linha de `sale_items` para um item do carrinho do PDV.
+ * Serviços gravam `product_id: null` + `service_catalog_id` (nunca baixam estoque físico).
+ */
+export function buildSaleItemRow(item: PdvCartItemLike, saleId: string) {
+  const isService = !!item.is_service || !!item.service_catalog_id;
+  return {
+    sale_id: saleId,
+    product_id: isService ? null : item.product_id || null,
+    service_catalog_id: isService ? item.service_catalog_id || null : null,
+    product_name: item.name || item.product_name || (isService ? "Serviço" : "Item"),
+    quantity: Number(item.quantity) || 1,
+    unit_price: Number(item.unit_price) || 0,
+    discount: Number(item.discount) || 0,
+    total: Number(item.total) || 0,
+    serial_number: isService ? null : item.serial_number || null,
+    source_company_id: isService ? null : item.source_company_id || null,
+  };
+}
+
+/** Item do carrinho é serviço? (não sofre bloqueio de estoque) */
+export function isServiceCartItem(item: { is_service?: boolean; service_catalog_id?: string | null }): boolean {
+  return !!item?.is_service || !!item?.service_catalog_id;
 }

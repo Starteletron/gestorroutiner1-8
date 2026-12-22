@@ -267,17 +267,19 @@ const SaveQuoteDialog = ({
       }
 
       const itemRows = items.map((it, index) => {
-        const fb = it.product_id ? resolvedOrigin.get(it.product_id) : null;
+        const isService = !!it.is_service || !!it.service_catalog_id;
+        const fb = !isService && it.product_id ? resolvedOrigin.get(it.product_id) : null;
         return {
 
         quote_id: quote.id,
-        product_id: it.product_id,
+        product_id: isService ? null : it.product_id,
+        service_catalog_id: isService ? it.service_catalog_id || null : null,
         product_name: it.product_name,
         product_code: it.product_code,
         sku: it.sku,
-        ncm: it.ncm,
+        ncm: isService ? null : it.ncm,
         unit: it.unit,
-        description: it.description,
+        description: it.description || (isService ? "Serviço" : null),
         quantity: it.quantity,
         unit_price: it.unit_price,
         original_price: it.original_price,

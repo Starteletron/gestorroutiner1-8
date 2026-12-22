@@ -88,7 +88,11 @@ async function pullServices(companyId: string): Promise<number> {
     .eq("active", true);
   if (error) return 0;
   const rows: LocalProduct[] = ((data || []) as any[])
-    .filter((s) => Array.isArray(s.modules) && s.modules.includes("vendas"))
+    .filter((s) => {
+      const mods = Array.isArray(s.modules) ? s.modules : [];
+      if (mods.length === 0) return true;
+      return mods.some((m: string) => ["vendas", "pdv", "cotacoes", "area_cliente"].includes(String(m)));
+    })
     .map((s) => ({
       id: s.id,
       company_id: s.company_id,

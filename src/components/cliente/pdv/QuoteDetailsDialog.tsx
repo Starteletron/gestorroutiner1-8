@@ -193,7 +193,14 @@ const QuoteDetailsDialog = ({
                 {items.map((it: any) => (
                   <TableRow key={it.id} className="border-white/5 text-white/80 hover:bg-white/[0.04]">
                     <TableCell className="py-2 text-xs text-white">
-                      <div className="font-medium">{it.product_name}</div>
+                      <div className="flex items-center gap-1.5 font-medium">
+                        {it.product_name}
+                        {(it.service_catalog_id || (!it.product_id && String(it.description || "").toLowerCase() === "serviço")) && (
+                          <span className="rounded border border-cyan-400/40 bg-cyan-500/15 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-cyan-300">
+                            Serviço
+                          </span>
+                        )}
+                      </div>
                       {(it.sku || it.product_code) && (
                         <div className="text-[10px] text-white/40">
                           {it.sku || it.product_code}

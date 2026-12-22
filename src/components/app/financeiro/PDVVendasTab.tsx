@@ -349,7 +349,16 @@ const PDVVendasTab = ({ companyId, competencia }: PDVVendasTabProps) => {
                     <TableBody>
                       {selectedSale.sale_items?.map((item: any) => (
                         <TableRow key={item.id}>
-                          <TableCell>{item.products?.name || item.product_name}</TableCell>
+                          <TableCell>
+                            <span className="inline-flex items-center gap-1.5">
+                              {item.products?.name || item.product_name}
+                              {item.service_catalog_id && (
+                                <span className="rounded border border-cyan-500/40 bg-cyan-500/10 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-cyan-600 dark:text-cyan-300">
+                                  Serviço
+                                </span>
+                              )}
+                            </span>
+                          </TableCell>
                           <TableCell className="text-right">{item.quantity}</TableCell>
                           <TableCell className="text-right">
                             R$ {Number(item.unit_price).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}

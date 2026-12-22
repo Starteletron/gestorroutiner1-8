@@ -4,8 +4,13 @@ import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import {
   ArrowLeft,
+  Calendar,
   Car,
+  Check,
   CheckSquare,
+  ChevronLeft,
+  ChevronRight,
+  ChevronsUpDown,
   Droplets,
   FileText,
   Layers,
@@ -14,6 +19,7 @@ import {
   Package,
   Search,
   Store,
+  User,
   X,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -25,6 +31,8 @@ import { useBranchModules } from "@/hooks/useBranchModules";
 import { useModuleWriteAccess } from "@/hooks/useModuleWriteAccess";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { cn } from "@/lib/utils";
 import { withFiscalDefaults } from "@/lib/fiscal-defaults";
 import { OrderDetailView } from "@/pages/cliente/pdv/PDVPedidosSite";
@@ -34,15 +42,18 @@ import BatchEmitServiceInvoiceDialog from "@/components/app/financeiro/BatchEmit
 import PedidosKanbanBoard from "./PedidosKanbanBoard";
 import KanbanInvoiceDialog, { extractInvoiceInfo, type EmittedInvoiceInfo } from "./KanbanInvoiceDialog";
 import {
+  buildCustomerOptions,
   buildInvoiceOrder,
   buildLavajatoGroups,
   buildSaleGroups,
   deliveryLabel,
   formatBRL,
   getColumnConfig,
+  groupCustomerFilterKey,
   groupCustomerKey,
   groupItemCount,
   groupMatchesSearch,
+  groupMonthKey,
   groupOrders,
   groupPrimaryProduct,
   hasIssuedInvoice,
@@ -175,6 +186,9 @@ const PedidosKanbanPage = () => {
 
   const [search, setSearch] = usePersistentFilter<string>("PDVPedidosSite:search", "");
   const [viewMode, setViewMode] = usePersistentFilter<ViewMode>("PDVPedidosSite:viewMode", "kanban");
+  const [monthFilter, setMonthFilter] = usePersistentFilter<string>("PDVPedidosSite:monthFilter", "todos");
+  const [customerFilter, setCustomerFilter] = usePersistentFilter<string>("PDVPedidosSite:customerFilter", "todos");
+  const [customerPickerOpen, setCustomerPickerOpen] = useState(false);
   const [selectedGroup, setSelectedGroup] = useState<KanbanOrderGroup | null>(null);
 
   // Emissão fiscal
@@ -218,6 +232,7 @@ const PedidosKanbanPage = () => {
              spedy_invoice_status, spedy_invoice_number, spedy_invoice_pdf_url,
              nota_fiscal_url, nota_fiscal_numero, nota_fiscal_chave,
              sale_items(id, product_id, service_catalog_id, product_name, quantity, unit_price, discount, total, source_company_id),
+             company_salespeople(nome),
              pdv_customers:customer_id(nome, telefone, email, cpf_cnpj)`,
           )
           .in("company_id", scopedCompanyIds)
@@ -336,10 +351,70 @@ const PedidosKanbanPage = () => {
     return mergeGroups(storeGroups, saleGroups, lavajatoGroups);
   }, [source]);
 
-  const filteredGroups = useMemo(
-    () => groups.filter((group) => groupMatchesSearch(group, search)),
-    [groups, search],
+  /** Grupos filtrados pelo mês/competência (fuso local). */
+  const monthGroups = useMemo(
+    () =>
+      monthFilter === "todos"
+        ? groups
+        : groups.filter((group) => groupMonthKey(group.date) === monthFilter),
+    [groups, monthFilter],
   );
+
+  /** Clientes disponíveis no período selecionado, com contagem de pedidos. */
+  const customerOptions = useMemo(() => buildCustomerOptions(monthGroups), [monthGroups]);
+
+  const filteredGroups = useMemo(
+    () =>
+      monthGroups.filter(
+        (group) =>
+          (customerFilter === "todos" ||
+            !customerOptions.some((o) => o.key === customerFilter) ||
+            groupCustomerFilterKey(group) === customerFilter) &&
+          groupMatchesSearch(group, search),
+      ),
+    [monthGroups, customerFilter, customerOptions, search],
+  );
+
+  /** Mês de referência para os botões < e > (mês filtrado ou mês atual). */
+  const currentMonthKey = useMemo(() => groupMonthKey(new Date().toISOString()), []);
+
+  const referenceMonth = useMemo(() => {
+    if (monthFilter !== "todos") return monthFilter;
+    return groupMonthKey(new Date().toISOString());
+  }, [monthFilter]);
+
+  const shiftMonth = (delta: number) => {
+    const [y, m] = referenceMonth.split("-").map((n) => Number(n));
+    if (!y || !m) return;
+    const d = new Date(y, m - 1 + delta, 1);
+    setMonthFilter(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`);
+  };
+
+  /** Opções de mês: mês atual + meses com pedidos + o mês filtrado (se fora da lista). */
+  const monthOptions = useMemo(() => {
+    const keys = new Set<string>([currentMonthKey]);
+    groups.forEach((g) => {
+      const mk = groupMonthKey(g.date);
+      if (mk) keys.add(mk);
+    });
+    if (monthFilter !== "todos" && /^\d{4}-\d{2}$/.test(monthFilter)) keys.add(monthFilter);
+    return Array.from(keys)
+      .sort((a, b) => b.localeCompare(a))
+      .map((mk) => {
+        const [y, m] = mk.split("-").map((n) => Number(n));
+        return {
+          value: mk,
+          label: format(new Date(y, m - 1, 1), "MMMM 'de' yyyy", { locale: ptBR }),
+        };
+      });
+  }, [groups, monthFilter, currentMonthKey]);
+
+  const monthLabel = useMemo(() => {
+    if (monthFilter === "todos") return "Todos os períodos";
+    const [y, m] = monthFilter.split("-").map((n) => Number(n));
+    if (!y || !m) return monthFilter;
+    return format(new Date(y, m - 1, 1), "MMMM 'de' yyyy", { locale: ptBR });
+  }, [monthFilter]);
 
   const selectedGroups = useMemo(
     () => groups.filter((g) => selectedKeys.includes(g.key)),
@@ -665,7 +740,7 @@ const PedidosKanbanPage = () => {
           <Input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Buscar por cliente, número, placa ou produto..."
+            placeholder="Buscar por cliente, CPF/CNPJ, telefone, placa, nº do pedido, OS, vendedor, produto..."
             className="pl-8 h-9 text-xs"
           />
           {search && (
@@ -679,6 +754,146 @@ const PedidosKanbanPage = () => {
             </button>
           )}
         </div>
+
+        {/* Filtro de mês/competência */}
+        <div
+          className={cn(
+            "flex items-center gap-1 rounded-lg border p-0.5",
+            isDark ? "border-white/10 bg-white/5" : "border-slate-200 bg-slate-50",
+          )}
+        >
+          <Button
+            type="button"
+            size="sm"
+            variant="ghost"
+            onClick={() => shiftMonth(-1)}
+            title="Mês anterior"
+            className={cn("h-8 w-8 p-0", theme.textSecondary)}
+          >
+            <ChevronLeft className="h-4 w-4" />
+          </Button>
+          <div className="relative flex items-center">
+            <Calendar className={cn("absolute left-2 h-3.5 w-3.5 pointer-events-none", theme.textSecondary)} />
+            <select
+              value={monthFilter}
+              onChange={(e) => setMonthFilter(e.target.value)}
+              title={monthLabel}
+              className={cn(
+                "h-8 pl-7 pr-2 rounded-md text-xs font-medium bg-transparent outline-none cursor-pointer max-w-[170px]",
+                theme.textPrimary,
+              )}
+            >
+              <option value="todos">Todos os períodos</option>
+              {monthOptions.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+          </div>
+          <Button
+            type="button"
+            size="sm"
+            variant="ghost"
+            onClick={() => shiftMonth(1)}
+            title="Próximo mês"
+            className={cn("h-8 w-8 p-0", theme.textSecondary)}
+          >
+            <ChevronRight className="h-4 w-4" />
+          </Button>
+          {monthFilter !== "todos" && (
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              onClick={() => setMonthFilter("todos")}
+              title="Ver todos os períodos"
+              className={cn("h-8 px-2 text-[11px]", theme.textSecondary)}
+            >
+              Todos
+            </Button>
+          )}
+        </div>
+
+        {/* Filtro de cliente (combobox pesquisável) */}
+        <Popover open={customerPickerOpen} onOpenChange={setCustomerPickerOpen}>
+          <PopoverTrigger asChild>
+            <Button
+              type="button"
+              variant="outline"
+              role="combobox"
+              aria-expanded={customerPickerOpen}
+              title="Filtrar por cliente"
+              className={cn(
+                "h-9 min-w-[200px] max-w-[260px] justify-between gap-2 px-2.5 text-xs font-medium",
+                isDark
+                  ? "border-white/10 bg-white/5 text-white hover:bg-white/10 hover:text-white"
+                  : "border-slate-200 bg-white text-slate-900 hover:bg-slate-50",
+              )}
+            >
+              <span className="flex items-center gap-2 truncate">
+                <User className={cn("h-3.5 w-3.5 shrink-0", theme.textSecondary)} />
+                <span className="truncate">
+                  {customerFilter === "todos"
+                    ? `Todos os clientes (${customerOptions.length})`
+                    : (() => {
+                        const opt = customerOptions.find((o) => o.key === customerFilter);
+                        return opt ? `${opt.label} (${opt.count})` : "Todos os clientes";
+                      })()}
+                </span>
+              </span>
+              <ChevronsUpDown className={cn("h-3.5 w-3.5 shrink-0 opacity-60", theme.textSecondary)} />
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent align="start" className="w-[300px] p-0">
+            <Command>
+              <CommandInput placeholder="Pesquisar cliente..." className="h-9 text-xs" />
+              <CommandList>
+                <CommandEmpty className="py-4 text-center text-xs text-muted-foreground">
+                  Nenhum cliente encontrado.
+                </CommandEmpty>
+                <CommandGroup>
+                  <CommandItem
+                    value="todos os clientes"
+                    onSelect={() => {
+                      setCustomerFilter("todos");
+                      setCustomerPickerOpen(false);
+                    }}
+                    className="text-xs"
+                  >
+                    <Check
+                      className={cn(
+                        "mr-2 h-3.5 w-3.5",
+                        customerFilter === "todos" ? "opacity-100" : "opacity-0",
+                      )}
+                    />
+                    Todos os clientes ({customerOptions.length})
+                  </CommandItem>
+                  {customerOptions.map((opt) => (
+                    <CommandItem
+                      key={opt.key}
+                      value={`${opt.label} ${opt.key}`}
+                      onSelect={() => {
+                        setCustomerFilter(opt.key);
+                        setCustomerPickerOpen(false);
+                      }}
+                      className="text-xs"
+                    >
+                      <Check
+                        className={cn(
+                          "mr-2 h-3.5 w-3.5",
+                          customerFilter === opt.key ? "opacity-100" : "opacity-0",
+                        )}
+                      />
+                      <span className="truncate">{opt.label}</span>
+                      <span className="ml-auto pl-2 text-[10px] text-muted-foreground">({opt.count})</span>
+                    </CommandItem>
+                  ))}
+                </CommandGroup>
+              </CommandList>
+            </Command>
+          </PopoverContent>
+        </Popover>
 
         <div className="flex items-center gap-2 text-xs">
           <span className={cn("px-2 py-1 rounded-md border", isDark ? "border-white/10 bg-white/5" : "border-slate-200 bg-slate-50", theme.textSecondary)}>

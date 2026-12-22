@@ -431,11 +431,13 @@ const QuotesTab = () => {
 
     const { data: items, error: itErr } = await (supabase as any)
       .from("quote_items")
-      .select("product_id, product_name, quantity, source_company_id, source_company_name")
+      .select("product_id, service_catalog_id, product_name, quantity, source_company_id, source_company_name")
       .eq("quote_id", quote.id)
       .order("position");
     if (itErr) throw itErr;
-    if (!items?.length) throw new Error("Cotação sem itens");
+    // Serviços do catálogo não entram no pedido de armazém (não têm estoque físico).
+    const stockItems = (items || []).filter((i: any) => !i.service_catalog_id && i.product_id);
+    if (!stockItems.length) throw new Error("Cotação sem itens de estoque para separar no armazém");
 
     const { data: numData, error: numErr } = await (supabase as any).rpc("next_warehouse_order_number", {
       p_company_id: companyId,
@@ -462,7 +464,7 @@ const QuotesTab = () => {
     if (ordErr) throw ordErr;
 
     const { error: insErr } = await (supabase as any).from("warehouse_order_items").insert(
-      items.map((i: any) => ({
+      stockItems.map((i: any) => ({
         order_id: order.id,
         product_id: i.product_id,
         product_name: i.product_name,
@@ -626,6 +628,8 @@ const QuotesTab = () => {
         items: items.map((it: any) => ({
           key: it.id,
           product_id: it.product_id,
+          service_catalog_id: it.service_catalog_id || null,
+          is_service: !!it.service_catalog_id || (!it.product_id && String(it.description || "").toLowerCase() === "serviço"),
           product_name: it.product_name,
           product_code: it.product_code,
           sku: it.sku,

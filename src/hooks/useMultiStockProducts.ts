@@ -319,32 +319,39 @@ export function useMultiStockProducts(enabled = true) {
 
   /** Busca livre por nome, código, SKU, NCM, descrição, empresa, depósito, localização. */
   const search = useMemo(() => {
+    const norm = (v: unknown) =>
+      String(v ?? "")
+        .normalize("NFD")
+        .replace(/[̀-ͯ]/g, "")
+        .toLowerCase();
     return (term: string, limit = 40): StockSearchResult[] => {
-      const q = term.trim().toLowerCase();
+      const q = norm(term).trim();
       if (!q) return [];
       const tokens = q.split(/\s+/).filter(Boolean);
 
       const scored: { item: StockSearchResult; score: number }[] = [];
       for (const item of grouped) {
-        const haystack = [
-          item.name,
-          item.sku,
-          item.code,
-          item.ncm,
-          item.description,
-          item.category,
-          ...item.origins.map((o) => `${o.company_name || ""} ${o.warehouse_name || ""} ${o.location || ""}`),
-        ]
-          .filter(Boolean)
-          .join(" ")
-          .toLowerCase();
+        const haystack = norm(
+          [
+            item.name,
+            item.sku,
+            item.code,
+            item.ncm,
+            item.description,
+            item.category,
+            item.is_service ? "servico servico" : "",
+            ...item.origins.map((o) => `${o.company_name || ""} ${o.warehouse_name || ""} ${o.location || ""}`),
+          ]
+            .filter(Boolean)
+            .join(" "),
+        );
 
         if (!tokens.every((t) => haystack.includes(t))) continue;
 
         let score = 0;
-        if (String(item.sku || "").toLowerCase() === q) score += 100;
-        if (String(item.code || "").toLowerCase() === q) score += 90;
-        if (item.name.toLowerCase().startsWith(q)) score += 50;
+        if (norm(item.sku) === q) score += 100;
+        if (norm(item.code) === q) score += 90;
+        if (norm(item.name).startsWith(q)) score += 50;
         if (item.totalAvailable > 0) score += 10;
         if (item.source === "service_catalog") score += 5;
         scored.push({ item, score });

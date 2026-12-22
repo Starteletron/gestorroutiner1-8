@@ -70,7 +70,46 @@ async function pullProducts(companyId: string): Promise<number> {
   }
 
   if (maxUpdated) await setMeta(metaKeys.productsWatermark(companyId), maxUpdated);
+  total += await pullServices(companyId);
   return total;
+}
+
+/**
+ * Espelha no cache local os SERVIÇOS do catálogo (`service_catalog`) ativos e
+ * habilitados para o módulo "vendas" (Vendas / PDV). Eles entram na mesma
+ * tabela local de produtos com `is_service = true` e `raw.service_catalog_id`,
+ * para que a busca do PDV offline também encontre serviços.
+ */
+async function pullServices(companyId: string): Promise<number> {
+  const { data, error } = await supabase
+    .from("service_catalog" as any)
+    .select("id, company_id, code, name, default_description, category, unit, default_price, suggested_amount, unit_cost, active, modules, updated_at")
+    .eq("company_id", companyId)
+    .eq("active", true);
+  if (error) return 0;
+  const rows: LocalProduct[] = ((data || []) as any[])
+    .filter((s) => Array.isArray(s.modules) && s.modules.includes("vendas"))
+    .map((s) => ({
+      id: s.id,
+      company_id: s.company_id,
+      name: s.name,
+      sku: s.code ?? null,
+      barcode: null,
+      price: Number(s.default_price ?? s.suggested_amount ?? 0) || 0,
+      price_bronze: null,
+      price_prata: null,
+      price_ouro: null,
+      stock_quantity: 0,
+      reserved_quantity: 0,
+      unit: s.unit ?? null,
+      is_service: true,
+      active: true,
+      tipo_item: "servico",
+      updated_at: s.updated_at ?? null,
+      raw: { ...s, service_catalog_id: s.id, is_service: true },
+    }));
+  if (rows.length) await localDB.products.bulkPut(rows);
+  return rows.length;
 }
 
 async function pullCustomers(companyId: string): Promise<number> {

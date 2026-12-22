@@ -58,6 +58,10 @@ export interface StockOrigin {
 export interface QuoteItemDraft {
   key: string;
   product_id: string | null;
+  /** Preenchido quando o item é um serviço do catálogo (`service_catalog`). */
+  service_catalog_id?: string | null;
+  /** true = serviço (NFS-e), false/ausente = produto (NF-e/NFC-e). */
+  is_service?: boolean;
   product_name: string;
   product_code: string | null;
   sku: string | null;
@@ -73,6 +77,53 @@ export interface QuoteItemDraft {
   notes: string | null;
   serial_numbers: string[];
   origin: StockOrigin | null;
+}
+
+/** Item mínimo vindo da busca do PDV (produto ou serviço do catálogo). */
+export interface StockSearchItemLike {
+  key: string;
+  name: string;
+  code?: string | null;
+  sku?: string | null;
+  ncm?: string | null;
+  unit?: string | null;
+  description?: string | null;
+  price?: number | null;
+  cost?: number | null;
+  is_service?: boolean;
+  source?: "product" | "service_catalog";
+  service_catalog_id?: string | null;
+  origins?: StockOrigin[];
+}
+
+/**
+ * Monta o item do carrinho do PDV a partir de um resultado da busca,
+ * preservando a identificação de serviço (service_catalog_id) ou de produto.
+ */
+export function quoteItemFromStock(item: StockSearchItemLike, quantity = 1): QuoteItemDraft {
+  const isService = item.source === "service_catalog" || !!item.is_service;
+  const price = Number(item.price) || 0;
+  return {
+    key: `${item.key}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    product_id: isService ? null : item.key,
+    service_catalog_id: isService ? item.service_catalog_id ?? null : null,
+    is_service: isService,
+    product_name: item.name,
+    product_code: item.code ?? null,
+    sku: item.sku ?? null,
+    ncm: isService ? null : item.ncm ?? null,
+    unit: item.unit ?? null,
+    description: item.description ?? null,
+    quantity,
+    unit_price: price,
+    original_price: price,
+    cost: item.cost ?? null,
+    discount: 0,
+    total: price * quantity,
+    notes: null,
+    serial_numbers: [],
+    origin: item.origins?.[0] ?? null,
+  };
 }
 
 export interface QuoteDraft {

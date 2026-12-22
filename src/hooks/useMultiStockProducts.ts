@@ -3,15 +3,26 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useClient } from "@/contexts/ClientContext";
 import type { StockOrigin } from "@/lib/quotes";
+import {
+  SERVICE_CATALOG_COLS,
+  isServiceEnabledForPdv,
+  servicePrice,
+  type ServiceCatalogRow,
+} from "@/lib/pdv-service-catalog";
 
 /**
- * Busca de produtos em TODOS os estoques acessíveis:
+ * Busca de produtos E SERVIÇOS em TODOS os estoques acessíveis:
  * matriz, filiais, depósitos/armazéns e demais empresas do grupo às quais o
  * usuário tem acesso. Cada resultado carrega a origem do estoque.
+ *
+ * Serviços vêm do cadastro `service_catalog` (não são duplicados em `products`):
+ * entram apenas os ATIVOS e habilitados para o módulo "vendas" (Vendas / PDV).
  */
 
 export interface StockSearchOrigin extends StockOrigin {
-  product_id: string;
+  product_id: string | null;
+  /** Preenchido quando a origem é um serviço do catálogo (`service_catalog`). */
+  service_catalog_id?: string | null;
   reserved_qty: number;
   price: number;
   cost: number | null;
@@ -26,7 +37,13 @@ export interface StockSearchResult {
   unit: string | null;
   description: string | null;
   category_id: string | null;
+  /** Categoria textual do serviço (quando vier do catálogo de serviços). */
+  category?: string | null;
   is_service: boolean;
+  /** "product" = item de `products`; "service_catalog" = serviço do catálogo. */
+  source: "product" | "service_catalog";
+  /** Id do serviço no catálogo (somente para itens de serviço). */
+  service_catalog_id?: string | null;
   active: boolean;
   image_url: string | null;
   price: number;
@@ -158,6 +175,24 @@ export function useMultiStockProducts(enabled = true) {
       ),
   });
 
+  // 4) Serviços do catálogo (`service_catalog`) das empresas do escopo.
+  //    Somente ativos e habilitados para o módulo "vendas" (Vendas / PDV).
+  const { data: services = [] } = useQuery({
+    queryKey: ["pdv-stock-scope-services", companyIds],
+    enabled: companyIds.length > 0 && enabled,
+    staleTime: 60 * 1000,
+    queryFn: async () =>
+      fetchAllPages<ServiceCatalogRow>((from, to) =>
+        supabase
+          .from("service_catalog" as any)
+          .select(SERVICE_CATALOG_COLS)
+          .in("company_id", companyIds)
+          .eq("active", true)
+          .order("name")
+          .range(from, to),
+      ),
+  });
+
   const companyMap = useMemo(() => new Map(scopeCompanies.map((c) => [c.id, c])), [scopeCompanies]);
   const warehouseMap = useMemo(() => new Map(warehouses.map((w: any) => [w.id, w])), [warehouses]);
   /** Acesso direto ao produto por id (para resolver a origem escolhida). */
@@ -216,6 +251,8 @@ export function useMultiStockProducts(enabled = true) {
           description: p.description || null,
           category_id: p.category_id || null,
           is_service: !!p.is_service,
+          source: "product",
+          service_catalog_id: null,
           active: !!p.active,
           image_url: p.image_url || null,
           price: Number(p.price) || 0,
@@ -228,11 +265,57 @@ export function useMultiStockProducts(enabled = true) {
       }
     }
 
+    // Serviços do catálogo habilitados para Vendas / PDV entram na mesma busca.
+    for (const s of services as ServiceCatalogRow[]) {
+      if (!isServiceEnabledForPdv(s)) continue;
+      const comp = companyMap.get(s.company_id);
+      const key = `service::${s.id}`;
+      const price = servicePrice(s);
+      const origin: StockSearchOrigin = {
+        product_id: null,
+        service_catalog_id: s.id,
+        company_id: s.company_id,
+        company_name: comp?.name || null,
+        branch_name: comp?.isBranch ? comp.name : null,
+        warehouse_id: null,
+        warehouse_name: null,
+        location: null,
+        available_qty: 0,
+        reserved_qty: 0,
+        price,
+        cost: s.unit_cost != null ? Number(s.unit_cost) : null,
+      };
+      byKey.set(key, {
+        key,
+        name: s.name,
+        code: s.code || null,
+        sku: s.code || null,
+        ncm: null,
+        unit: s.unit || null,
+        description: s.default_description || null,
+        category_id: null,
+        category: s.category || null,
+        is_service: true,
+        source: "service_catalog",
+        service_catalog_id: s.id,
+        active: s.active !== false,
+        image_url: null,
+        price,
+        cost: s.unit_cost != null ? Number(s.unit_cost) : null,
+        totalAvailable: 0,
+        totalReserved: 0,
+        origins: [origin],
+        // `id: null` evita que o serviço seja gravado como product_id (FK de products).
+        // A identificação do serviço vai em `service_catalog_id`.
+        primary: { ...s, id: null, service_catalog_id: s.id, is_service: true, price },
+      });
+    }
+
     for (const item of byKey.values()) {
       item.origins.sort((a, b) => b.available_qty - a.available_qty);
     }
     return Array.from(byKey.values());
-  }, [products, companyMap, warehouseMap]);
+  }, [products, services, companyMap, warehouseMap]);
 
   /** Busca livre por nome, código, SKU, NCM, descrição, empresa, depósito, localização. */
   const search = useMemo(() => {
@@ -249,6 +332,7 @@ export function useMultiStockProducts(enabled = true) {
           item.code,
           item.ncm,
           item.description,
+          item.category,
           ...item.origins.map((o) => `${o.company_name || ""} ${o.warehouse_name || ""} ${o.location || ""}`),
         ]
           .filter(Boolean)
@@ -262,6 +346,7 @@ export function useMultiStockProducts(enabled = true) {
         if (String(item.code || "").toLowerCase() === q) score += 90;
         if (item.name.toLowerCase().startsWith(q)) score += 50;
         if (item.totalAvailable > 0) score += 10;
+        if (item.source === "service_catalog") score += 5;
         scored.push({ item, score });
       }
 
@@ -274,10 +359,35 @@ export function useMultiStockProducts(enabled = true) {
   const originByProductId = useMemo(() => {
     const map = new Map<string, StockSearchOrigin>();
     for (const item of grouped) {
-      for (const o of item.origins) map.set(o.product_id, o);
+      for (const o of item.origins) {
+        if (o.product_id) map.set(o.product_id, o);
+      }
     }
     return map;
   }, [grouped]);
 
-  return { search, grouped, products, productById, originByProductId, warehouses, scopeCompanies, isLoading };
+  /** Serviços do catálogo habilitados para Vendas / PDV (para listagens e seletores). */
+  const pdvServices = useMemo(
+    () => (services as ServiceCatalogRow[]).filter((s) => isServiceEnabledForPdv(s)),
+    [services],
+  );
+
+  /** Acesso direto ao serviço do catálogo por id. */
+  const serviceById = useMemo(
+    () => new Map(pdvServices.map((s) => [s.id, s])),
+    [pdvServices],
+  );
+
+  return {
+    search,
+    grouped,
+    products,
+    productById,
+    originByProductId,
+    warehouses,
+    scopeCompanies,
+    services: pdvServices,
+    serviceById,
+    isLoading,
+  };
 }

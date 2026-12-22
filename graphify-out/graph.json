@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-22T23:28:48.053438+00:00",
+  "generated_at": "2026-12-22T23:40:48.060846+00:00",
   "files": [
     {
       "path": "last_part.sql",
@@ -1064,6 +1064,10 @@
     {
       "path": "src/hooks/useTabOrder.ts",
       "bytes": 3271
+    },
+    {
+      "path": "src/hooks/useReceivableUnits.ts",
+      "bytes": 3351
     },
     {
       "path": "src/hooks/useDebouncedValue.ts",
@@ -3803,7 +3807,7 @@
     },
     {
       "path": "src/components/app/financeiro/ReceivableClientSheet.tsx",
-      "bytes": 15781
+      "bytes": 15881
     },
     {
       "path": "src/components/app/financeiro/CollapsibleSection.tsx",
@@ -3831,7 +3835,7 @@
     },
     {
       "path": "src/components/app/financeiro/ContasAReceberTab.tsx",
-      "bytes": 25274
+      "bytes": 28433
     },
     {
       "path": "src/components/app/financeiro/ClientesTab.tsx",
@@ -3848,6 +3852,10 @@
     {
       "path": "src/components/app/financeiro/PDVVendasTab.tsx",
       "bytes": 19276
+    },
+    {
+      "path": "src/components/app/financeiro/UnitSelector.tsx",
+      "bytes": 4534
     },
     {
       "path": "src/components/app/financeiro/MonthlyBalancesCard.tsx",
@@ -8745,6 +8753,18 @@
     },
     {
       "source": "src/hooks/useTabOrder.ts",
+      "target": "@/integrations/supabase/client"
+    },
+    {
+      "source": "src/hooks/useReceivableUnits.ts",
+      "target": "react"
+    },
+    {
+      "source": "src/hooks/useReceivableUnits.ts",
+      "target": "@tanstack/react-query"
+    },
+    {
+      "source": "src/hooks/useReceivableUnits.ts",
       "target": "@/integrations/supabase/client"
     },
     {
@@ -32045,6 +32065,18 @@
     },
     {
       "source": "src/components/app/financeiro/ContasAReceberTab.tsx",
+      "target": "@/hooks/usePersistentFilter"
+    },
+    {
+      "source": "src/components/app/financeiro/ContasAReceberTab.tsx",
+      "target": "@/hooks/useReceivableUnits"
+    },
+    {
+      "source": "src/components/app/financeiro/ContasAReceberTab.tsx",
+      "target": "./UnitSelector"
+    },
+    {
+      "source": "src/components/app/financeiro/ContasAReceberTab.tsx",
       "target": "@/hooks/useSaleReceivables"
     },
     {
@@ -32446,6 +32478,30 @@
     {
       "source": "src/components/app/financeiro/PDVVendasTab.tsx",
       "target": "lucide-react"
+    },
+    {
+      "source": "src/components/app/financeiro/UnitSelector.tsx",
+      "target": "react"
+    },
+    {
+      "source": "src/components/app/financeiro/UnitSelector.tsx",
+      "target": "lucide-react"
+    },
+    {
+      "source": "src/components/app/financeiro/UnitSelector.tsx",
+      "target": "@/components/ui/select"
+    },
+    {
+      "source": "src/components/app/financeiro/UnitSelector.tsx",
+      "target": "@/components/ui/badge"
+    },
+    {
+      "source": "src/components/app/financeiro/UnitSelector.tsx",
+      "target": "@/lib/utils"
+    },
+    {
+      "source": "src/components/app/financeiro/UnitSelector.tsx",
+      "target": "@/hooks/useReceivableUnits"
     },
     {
       "source": "src/components/app/financeiro/MonthlyBalancesCard.tsx",

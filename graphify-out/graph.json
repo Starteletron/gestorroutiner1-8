@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-22T14:37:43.583881+00:00",
+  "generated_at": "2026-12-22T17:54:40.255861+00:00",
   "files": [
     {
       "path": "last_part.sql",
@@ -111,7 +111,7 @@
     },
     {
       "path": "src/App.tsx",
-      "bytes": 23691
+      "bytes": 23900
     },
     {
       "path": "src/main.tsx",
@@ -2675,7 +2675,7 @@
     },
     {
       "path": "src/components/cliente/ClientLayout.tsx",
-      "bytes": 68803
+      "bytes": 68924
     },
     {
       "path": "src/components/cliente/ClientTaxPendenciesTab.tsx",
@@ -4415,7 +4415,7 @@
     },
     {
       "path": "src/components/cliente/financeiro/ClienteFinanceiroSubnav.ts",
-      "bytes": 3709
+      "bytes": 4080
     },
     {
       "path": "src/components/cliente/financeiro/ConfiguracoesFinanceiroTabs.tsx",

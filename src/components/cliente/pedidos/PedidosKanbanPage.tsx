@@ -596,12 +596,14 @@ const PedidosKanbanPage = () => {
         email: c.email || "",
         phone: c.telefone || "",
         state_tax_number: c.inscricao_estadual || "",
-        street: c.endereco_rua || "",
-        number: c.endereco_numero || "",
-        district: c.endereco_bairro || "",
-        postal_code: (c.endereco_cep || "").replace(/\D/g, ""),
-        city_name: c.endereco_cidade || "",
-        state: c.endereco_uf || "",
+        address: {
+          street: c.endereco_rua || "",
+          number: c.endereco_numero || "",
+          district: c.endereco_bairro || "",
+          postal_code: (c.endereco_cep || "").replace(/\D/g, ""),
+          city_name: c.endereco_cidade || "",
+          state: c.endereco_uf || "",
+        },
       },
     };
   };

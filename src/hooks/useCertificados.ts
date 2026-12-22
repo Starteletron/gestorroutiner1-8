@@ -74,7 +74,7 @@ export function useCertCompanies() {
           .select("company_id")
           .eq("user_id", user.id);
         if (error) throw error;
-        allowedIds = [...new Set((resp || []).map((r: any) => r.company_id as string))];
+        allowedIds = [...new Set<string>((resp || []).map((r: { company_id: string }) => r.company_id))];
         if (allowedIds.length === 0) return [];
       }
       return fetchAllPages<CertCompanyRow>((from, to) => {

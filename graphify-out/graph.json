@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-21T14:11:36.929576+00:00",
+  "generated_at": "2026-12-22T12:53:59.899082+00:00",
   "files": [
     {
       "path": "last_part.sql",
@@ -111,7 +111,7 @@
     },
     {
       "path": "src/App.tsx",
-      "bytes": 19912
+      "bytes": 21346
     },
     {
       "path": "src/main.tsx",
@@ -1150,6 +1150,10 @@
       "bytes": 16013
     },
     {
+      "path": "src/hooks/useFinanceiroScope.ts",
+      "bytes": 3083
+    },
+    {
       "path": "src/hooks/useManualReceivables.ts",
       "bytes": 14232
     },
@@ -2082,6 +2086,34 @@
       "bytes": 95154
     },
     {
+      "path": "src/pages/app/financeiro/FinanceiroContasReceber.tsx",
+      "bytes": 474
+    },
+    {
+      "path": "src/pages/app/financeiro/FinanceiroConfiguracoes.tsx",
+      "bytes": 1835
+    },
+    {
+      "path": "src/pages/app/financeiro/FinanceiroExtrato.tsx",
+      "bytes": 1950
+    },
+    {
+      "path": "src/pages/app/financeiro/FinanceiroCentrosCusto.tsx",
+      "bytes": 1447
+    },
+    {
+      "path": "src/pages/app/financeiro/FinanceiroProducao.tsx",
+      "bytes": 552
+    },
+    {
+      "path": "src/pages/app/financeiro/FinanceiroVisaoGeral.tsx",
+      "bytes": 5907
+    },
+    {
+      "path": "src/pages/app/financeiro/FinanceiroContasPagar.tsx",
+      "bytes": 461
+    },
+    {
       "path": "src/pages/app/viabilidade/ViabilidadeList.tsx",
       "bytes": 10103
     },
@@ -2739,7 +2771,7 @@
     },
     {
       "path": "src/components/app/AppLayout.tsx",
-      "bytes": 30566
+      "bytes": 33458
     },
     {
       "path": "src/components/app/SendDocumentsButton.tsx",
@@ -3654,6 +3686,10 @@
       "bytes": 11118
     },
     {
+      "path": "src/components/app/financeiro/FinanceiroSubnav.tsx",
+      "bytes": 1578
+    },
+    {
       "path": "src/components/app/financeiro/PendencyEditDialog.tsx",
       "bytes": 5226
     },
@@ -3686,6 +3722,10 @@
       "bytes": 2021
     },
     {
+      "path": "src/components/app/financeiro/FinanceiroShell.tsx",
+      "bytes": 4670
+    },
+    {
       "path": "src/components/app/financeiro/SolicitacoesNfeTab.tsx",
       "bytes": 50532
     },
@@ -3696,6 +3736,10 @@
     {
       "path": "src/components/app/financeiro/FinanceiroExtratoWorkflow.tsx",
       "bytes": 12352
+    },
+    {
+      "path": "src/components/app/financeiro/FinanceiroSidebarMenu.tsx",
+      "bytes": 1890
     },
     {
       "path": "src/components/app/financeiro/ContasAReceberTab.tsx",
@@ -7969,7 +8013,31 @@
     },
     {
       "source": "src/App.tsx",
-      "target": "./pages/app/Financeiro"
+      "target": "./pages/app/financeiro/FinanceiroVisaoGeral"
+    },
+    {
+      "source": "src/App.tsx",
+      "target": "./pages/app/financeiro/FinanceiroProducao"
+    },
+    {
+      "source": "src/App.tsx",
+      "target": "./pages/app/financeiro/FinanceiroExtrato"
+    },
+    {
+      "source": "src/App.tsx",
+      "target": "./pages/app/financeiro/FinanceiroContasReceber"
+    },
+    {
+      "source": "src/App.tsx",
+      "target": "./pages/app/financeiro/FinanceiroContasPagar"
+    },
+    {
+      "source": "src/App.tsx",
+      "target": "./pages/app/financeiro/FinanceiroCentrosCusto"
+    },
+    {
+      "source": "src/App.tsx",
+      "target": "./pages/app/financeiro/FinanceiroConfiguracoes"
     },
     {
       "source": "src/App.tsx",
@@ -8794,6 +8862,38 @@
     {
       "source": "src/hooks/useServiceInvoices.ts",
       "target": "sonner"
+    },
+    {
+      "source": "src/hooks/useFinanceiroScope.ts",
+      "target": "react"
+    },
+    {
+      "source": "src/hooks/useFinanceiroScope.ts",
+      "target": "@tanstack/react-query"
+    },
+    {
+      "source": "src/hooks/useFinanceiroScope.ts",
+      "target": "date-fns"
+    },
+    {
+      "source": "src/hooks/useFinanceiroScope.ts",
+      "target": "@/integrations/supabase/client"
+    },
+    {
+      "source": "src/hooks/useFinanceiroScope.ts",
+      "target": "@/contexts/AuthContext"
+    },
+    {
+      "source": "src/hooks/useFinanceiroScope.ts",
+      "target": "@/hooks/usePersistentFilter"
+    },
+    {
+      "source": "src/hooks/useFinanceiroScope.ts",
+      "target": "@/hooks/useCompetenceSelector"
+    },
+    {
+      "source": "src/hooks/useFinanceiroScope.ts",
+      "target": "@/lib/cliente-desde"
     },
     {
       "source": "src/hooks/useManualReceivables.ts",
@@ -15558,6 +15658,130 @@
     {
       "source": "src/pages/lavajato/app/LavaJatoApp.tsx",
       "target": "@/assets/lavajato/header.webp.asset.json"
+    },
+    {
+      "source": "src/pages/app/financeiro/FinanceiroContasReceber.tsx",
+      "target": "@/components/app/financeiro/FinanceiroShell"
+    },
+    {
+      "source": "src/pages/app/financeiro/FinanceiroContasReceber.tsx",
+      "target": "@/components/app/financeiro/ContasAReceberTab"
+    },
+    {
+      "source": "src/pages/app/financeiro/FinanceiroConfiguracoes.tsx",
+      "target": "@/components/ui/tabs"
+    },
+    {
+      "source": "src/pages/app/financeiro/FinanceiroConfiguracoes.tsx",
+      "target": "lucide-react"
+    },
+    {
+      "source": "src/pages/app/financeiro/FinanceiroConfiguracoes.tsx",
+      "target": "@/components/app/financeiro/FinanceiroShell"
+    },
+    {
+      "source": "src/pages/app/financeiro/FinanceiroConfiguracoes.tsx",
+      "target": "@/components/app/financeiro/ConfiguracoesContasTab"
+    },
+    {
+      "source": "src/pages/app/financeiro/FinanceiroConfiguracoes.tsx",
+      "target": "@/components/app/financeiro/CategoriasTab"
+    },
+    {
+      "source": "src/pages/app/financeiro/FinanceiroConfiguracoes.tsx",
+      "target": "@/components/cliente/financeiro/ConfiguracoesLancamentosTab"
+    },
+    {
+      "source": "src/pages/app/financeiro/FinanceiroExtrato.tsx",
+      "target": "react"
+    },
+    {
+      "source": "src/pages/app/financeiro/FinanceiroExtrato.tsx",
+      "target": "@/components/app/financeiro/FinanceiroShell"
+    },
+    {
+      "source": "src/pages/app/financeiro/FinanceiroExtrato.tsx",
+      "target": "@/components/app/financeiro/ExtratoWorkspace"
+    },
+    {
+      "source": "src/pages/app/financeiro/FinanceiroCentrosCusto.tsx",
+      "target": "@/components/ui/tabs"
+    },
+    {
+      "source": "src/pages/app/financeiro/FinanceiroCentrosCusto.tsx",
+      "target": "lucide-react"
+    },
+    {
+      "source": "src/pages/app/financeiro/FinanceiroCentrosCusto.tsx",
+      "target": "@/components/app/financeiro/FinanceiroShell"
+    },
+    {
+      "source": "src/pages/app/financeiro/FinanceiroCentrosCusto.tsx",
+      "target": "@/components/cliente/financeiro/CentrosCustoClienteTab"
+    },
+    {
+      "source": "src/pages/app/financeiro/FinanceiroCentrosCusto.tsx",
+      "target": "@/components/app/financeiro/CentroCustoAnalisePanel"
+    },
+    {
+      "source": "src/pages/app/financeiro/FinanceiroProducao.tsx",
+      "target": "@/components/app/financeiro/FinanceiroShell"
+    },
+    {
+      "source": "src/pages/app/financeiro/FinanceiroProducao.tsx",
+      "target": "@/components/app/financeiro/TransacoesTab"
+    },
+    {
+      "source": "src/pages/app/financeiro/FinanceiroVisaoGeral.tsx",
+      "target": "react"
+    },
+    {
+      "source": "src/pages/app/financeiro/FinanceiroVisaoGeral.tsx",
+      "target": "@tanstack/react-query"
+    },
+    {
+      "source": "src/pages/app/financeiro/FinanceiroVisaoGeral.tsx",
+      "target": "date-fns"
+    },
+    {
+      "source": "src/pages/app/financeiro/FinanceiroVisaoGeral.tsx",
+      "target": "lucide-react"
+    },
+    {
+      "source": "src/pages/app/financeiro/FinanceiroVisaoGeral.tsx",
+      "target": "@/integrations/supabase/client"
+    },
+    {
+      "source": "src/pages/app/financeiro/FinanceiroVisaoGeral.tsx",
+      "target": "@/components/ui/card"
+    },
+    {
+      "source": "src/pages/app/financeiro/FinanceiroVisaoGeral.tsx",
+      "target": "@/components/app/financeiro/FinanceiroShell"
+    },
+    {
+      "source": "src/pages/app/financeiro/FinanceiroVisaoGeral.tsx",
+      "target": "@/components/app/financeiro/FinanceiroAnalises"
+    },
+    {
+      "source": "src/pages/app/financeiro/FinanceiroVisaoGeral.tsx",
+      "target": "@/hooks/useSaleReceivables"
+    },
+    {
+      "source": "src/pages/app/financeiro/FinanceiroVisaoGeral.tsx",
+      "target": "@/hooks/useManualReceivables"
+    },
+    {
+      "source": "src/pages/app/financeiro/FinanceiroVisaoGeral.tsx",
+      "target": "@/lib/utils"
+    },
+    {
+      "source": "src/pages/app/financeiro/FinanceiroContasPagar.tsx",
+      "target": "@/components/app/financeiro/FinanceiroShell"
+    },
+    {
+      "source": "src/pages/app/financeiro/FinanceiroContasPagar.tsx",
+      "target": "@/components/app/financeiro/ContasAPagarTab"
     },
     {
       "source": "src/pages/app/viabilidade/ViabilidadeList.tsx",
@@ -22446,6 +22670,10 @@
     {
       "source": "src/components/app/AppLayout.tsx",
       "target": "lucide-react"
+    },
+    {
+      "source": "src/components/app/AppLayout.tsx",
+      "target": "@/components/app/financeiro/FinanceiroSidebarMenu"
     },
     {
       "source": "src/components/app/AppLayout.tsx",
@@ -30584,6 +30812,10 @@
       "target": "recharts"
     },
     {
+      "source": "src/components/app/financeiro/FinanceiroSubnav.tsx",
+      "target": "lucide-react"
+    },
+    {
       "source": "src/components/app/financeiro/PendencyEditDialog.tsx",
       "target": "react"
     },
@@ -30940,6 +31172,34 @@
       "target": "@/lib/utils"
     },
     {
+      "source": "src/components/app/financeiro/FinanceiroShell.tsx",
+      "target": "react"
+    },
+    {
+      "source": "src/components/app/financeiro/FinanceiroShell.tsx",
+      "target": "lucide-react"
+    },
+    {
+      "source": "src/components/app/financeiro/FinanceiroShell.tsx",
+      "target": "@/components/ui/card"
+    },
+    {
+      "source": "src/components/app/financeiro/FinanceiroShell.tsx",
+      "target": "@/components/app/central/CompanyPicker"
+    },
+    {
+      "source": "src/components/app/financeiro/FinanceiroShell.tsx",
+      "target": "@/components/app/CompetenceNavigator"
+    },
+    {
+      "source": "src/components/app/financeiro/FinanceiroShell.tsx",
+      "target": "@/hooks/useFinanceiroScope"
+    },
+    {
+      "source": "src/components/app/financeiro/FinanceiroShell.tsx",
+      "target": "@/lib/utils"
+    },
+    {
       "source": "src/components/app/financeiro/SolicitacoesNfeTab.tsx",
       "target": "react"
     },
@@ -31130,6 +31390,18 @@
     {
       "source": "src/components/app/financeiro/FinanceiroExtratoWorkflow.tsx",
       "target": "sonner"
+    },
+    {
+      "source": "src/components/app/financeiro/FinanceiroSidebarMenu.tsx",
+      "target": "react-router-dom"
+    },
+    {
+      "source": "src/components/app/financeiro/FinanceiroSidebarMenu.tsx",
+      "target": "@/lib/utils"
+    },
+    {
+      "source": "src/components/app/financeiro/FinanceiroSidebarMenu.tsx",
+      "target": "./FinanceiroSubnav"
     },
     {
       "source": "src/components/app/financeiro/ContasAReceberTab.tsx",

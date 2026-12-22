@@ -1,6 +1,6 @@
 # Design system
 
-Generated: 2026-12-21T14:11:36.929576+00:00
+Generated: 2026-12-22T12:53:59.899082+00:00
 
 ## Tokens
 - --background: 214 32% 93% (src/index.css)
@@ -376,6 +376,9 @@ Generated: 2026-12-21T14:11:36.929576+00:00
 - src/components/app/financeiro/FinanceiroDashboardComplete.tsx
 - src/components/app/financeiro/FinanceiroExtratoWorkflow.tsx
 - src/components/app/financeiro/FinanceiroResumoEnxuto.tsx
+- src/components/app/financeiro/FinanceiroShell.tsx
+- src/components/app/financeiro/FinanceiroSidebarMenu.tsx
+- src/components/app/financeiro/FinanceiroSubnav.tsx
 - src/components/app/financeiro/ItemFiscalSheet.tsx
 - src/components/app/financeiro/MonthlyBalancesCard.tsx
 - src/components/app/financeiro/MovimentacaoLinkDialog.tsx

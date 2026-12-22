@@ -49,7 +49,13 @@ import MinhasTarefas from "./pages/app/MinhasTarefas";
 import Processual from "./pages/app/Processual";
 import Fiscal from "./pages/app/Fiscal";
 import FiscalPendencias from "./pages/app/FiscalPendencias";
-import Financeiro from "./pages/app/Financeiro";
+import FinanceiroVisaoGeral from "./pages/app/financeiro/FinanceiroVisaoGeral";
+import FinanceiroProducao from "./pages/app/financeiro/FinanceiroProducao";
+import FinanceiroExtrato from "./pages/app/financeiro/FinanceiroExtrato";
+import FinanceiroContasReceber from "./pages/app/financeiro/FinanceiroContasReceber";
+import FinanceiroContasPagar from "./pages/app/financeiro/FinanceiroContasPagar";
+import FinanceiroCentrosCusto from "./pages/app/financeiro/FinanceiroCentrosCusto";
+import FinanceiroConfiguracoes from "./pages/app/financeiro/FinanceiroConfiguracoes";
 import FinanceiroApresentacao from "./pages/app/FinanceiroApresentacao";
 import GestaoFinanceiraInterna from "./pages/app/GestaoFinanceiraInterna";
 import GerenciadorCertificados from "./pages/app/GerenciadorCertificados";
@@ -204,7 +210,13 @@ const App = () => {
                           <Route path="processual" element={<ModuleRoute moduleId="processual"><Processual /></ModuleRoute>} />
                           <Route path="fiscal" element={<ModuleRoute moduleId="fiscal"><Fiscal /></ModuleRoute>} />
                           <Route path="fiscal/pendencias" element={<ModuleRoute moduleId="fiscal"><FiscalPendencias /></ModuleRoute>} />
-                          <Route path="financeiro" element={<ModuleRoute moduleId="financeiro"><Financeiro /></ModuleRoute>} />
+                          <Route path="financeiro" element={<ModuleRoute moduleId="financeiro"><FinanceiroVisaoGeral /></ModuleRoute>} />
+                          <Route path="financeiro/producao" element={<ModuleRoute moduleId="financeiro"><FinanceiroProducao /></ModuleRoute>} />
+                          <Route path="financeiro/extrato" element={<ModuleRoute moduleId="financeiro"><FinanceiroExtrato /></ModuleRoute>} />
+                          <Route path="financeiro/contas-receber" element={<ModuleRoute moduleId="financeiro"><FinanceiroContasReceber /></ModuleRoute>} />
+                          <Route path="financeiro/contas-pagar" element={<ModuleRoute moduleId="financeiro"><FinanceiroContasPagar /></ModuleRoute>} />
+                          <Route path="financeiro/centros-custo" element={<ModuleRoute moduleId="financeiro"><FinanceiroCentrosCusto /></ModuleRoute>} />
+                          <Route path="financeiro/configuracoes" element={<ModuleRoute moduleId="financeiro"><FinanceiroConfiguracoes /></ModuleRoute>} />
                           <Route path="financeiro/apresentacao" element={<ModuleRoute moduleId="financeiro"><FinanceiroApresentacao /></ModuleRoute>} />
                           <Route path="gestao-financeira-interna" element={<ModuleRoute moduleId="gestao-financeira"><GestaoFinanceiraInterna /></ModuleRoute>} />
                           <Route path="certificados" element={<ModuleRoute moduleId="certificados"><GerenciadorCertificados /></ModuleRoute>} />

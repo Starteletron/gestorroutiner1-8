@@ -50,7 +50,9 @@ import {
   Warehouse,
   ShoppingCart,
   Globe,
+  ChevronDown,
 } from "lucide-react";
+import FinanceiroSidebarMenu from "@/components/app/financeiro/FinanceiroSidebarMenu";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Database } from "@/integrations/supabase/types";
 import { useClientTheme } from "@/contexts/ClientThemeContext";
@@ -168,6 +170,11 @@ const AppLayoutContent = () => {
   const location = useLocation();
   const [showPasswordModal, setShowPasswordModal] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [financeiroOpen, setFinanceiroOpen] = useState(() => location.pathname.startsWith("/app/financeiro"));
+
+  useEffect(() => {
+    if (location.pathname.startsWith("/app/financeiro")) setFinanceiroOpen(true);
+  }, [location.pathname]);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
     const saved = localStorage.getItem(SIDEBAR_COLLAPSED_KEY);
     return saved === null ? true : saved === "true";
@@ -305,6 +312,7 @@ const AppLayoutContent = () => {
                   const isActive = location.pathname === item.path ||
                     (item.path !== "/app" && location.pathname.startsWith(item.path));
                   const showBadge = item.showBadge && pendingConversations > 0;
+                  const isFinanceiro = item.path === "/app/financeiro";
 
                   const linkContent = (
                     <Link
@@ -335,10 +343,49 @@ const AppLayoutContent = () => {
                               {pendingConversations > 99 ? "99+" : pendingConversations}
                             </Badge>
                           )}
+                          {isFinanceiro && (
+                            <ChevronDown
+                              className={cn(
+                                "h-4 w-4 shrink-0 transition-transform",
+                                financeiroOpen && "rotate-180",
+                              )}
+                            />
+                          )}
                         </>
                       )}
                     </Link>
                   );
+
+                  const financeiroBlock = isFinanceiro ? (
+                    <div key={item.path}>
+                      <div
+                        className="relative"
+                        onClickCapture={(e) => {
+                          if (!sidebarCollapsed) {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            setFinanceiroOpen((v) => !v);
+                          }
+                        }}
+                      >
+                        {sidebarCollapsed ? (
+                          <Tooltip>
+                            <TooltipTrigger asChild>{linkContent}</TooltipTrigger>
+                            <TooltipContent side="right" className="flex items-center gap-2">
+                              {item.title}
+                            </TooltipContent>
+                          </Tooltip>
+                        ) : (
+                          linkContent
+                        )}
+                      </div>
+                      {financeiroOpen && (
+                        <FinanceiroSidebarMenu collapsed={sidebarCollapsed} />
+                      )}
+                    </div>
+                  ) : null;
+
+                  if (isFinanceiro) return financeiroBlock;
 
                   if (sidebarCollapsed) {
                     return (
@@ -521,29 +568,46 @@ const AppLayoutContent = () => {
                 const isActive = location.pathname === item.path ||
                   (item.path !== "/app" && location.pathname.startsWith(item.path));
                 const showBadge = item.showBadge && pendingConversations > 0;
+                const isFinanceiroMobile = item.path === "/app/financeiro";
                 return (
-                  <Link
-                    key={item.path}
-                    to={item.path}
-                    onClick={() => setSidebarOpen(false)}
-                    className={cn(
-                      "flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all relative",
-                      isActive
-                        ? "bg-sidebar-accent text-sidebar-primary font-medium"
-                        : "text-sidebar-foreground/70 hover:bg-sidebar-accent/60 hover:text-sidebar-foreground"
+                  <div key={item.path}>
+                    <Link
+                      to={item.path}
+                      onClick={(e) => {
+                        if (isFinanceiroMobile) {
+                          e.preventDefault();
+                          setFinanceiroOpen((v) => !v);
+                          return;
+                        }
+                        setSidebarOpen(false);
+                      }}
+                      className={cn(
+                        "flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all relative",
+                        isActive
+                          ? "bg-sidebar-accent text-sidebar-primary font-medium"
+                          : "text-sidebar-foreground/70 hover:bg-sidebar-accent/60 hover:text-sidebar-foreground"
+                      )}
+                    >
+                      {isActive && (
+                        <span className="absolute left-0 top-1/2 -translate-y-1/2 h-5 w-1 rounded-r-full bg-sidebar-primary" />
+                      )}
+                      <item.icon className={cn("h-[18px] w-[18px] shrink-0", isActive && "text-sidebar-primary")} />
+                      <span className="flex-1 truncate text-sm">{item.title}</span>
+                      {showBadge && (
+                        <Badge variant="destructive" className="h-5 min-w-5 flex items-center justify-center text-[10px] px-1.5">
+                          {pendingConversations > 99 ? "99+" : pendingConversations}
+                        </Badge>
+                      )}
+                      {isFinanceiroMobile && (
+                        <ChevronDown
+                          className={cn("h-4 w-4 shrink-0 transition-transform", financeiroOpen && "rotate-180")}
+                        />
+                      )}
+                    </Link>
+                    {isFinanceiroMobile && financeiroOpen && (
+                      <FinanceiroSidebarMenu onNavigate={() => setSidebarOpen(false)} />
                     )}
-                  >
-                    {isActive && (
-                      <span className="absolute left-0 top-1/2 -translate-y-1/2 h-5 w-1 rounded-r-full bg-sidebar-primary" />
-                    )}
-                    <item.icon className={cn("h-[18px] w-[18px] shrink-0", isActive && "text-sidebar-primary")} />
-                    <span className="flex-1 truncate text-sm">{item.title}</span>
-                    {showBadge && (
-                      <Badge variant="destructive" className="h-5 min-w-5 flex items-center justify-center text-[10px] px-1.5">
-                        {pendingConversations > 99 ? "99+" : pendingConversations}
-                      </Badge>
-                    )}
-                  </Link>
+                  </div>
                 );
               })}
             </div>

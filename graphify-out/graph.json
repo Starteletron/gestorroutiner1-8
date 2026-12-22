@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-22T14:11:32.641670+00:00",
+  "generated_at": "2026-12-22T14:33:42.751213+00:00",
   "files": [
     {
       "path": "last_part.sql",
@@ -4427,7 +4427,7 @@
     },
     {
       "path": "src/components/cliente/pdv/QuotesTab.tsx",
-      "bytes": 45864
+      "bytes": 48347
     },
     {
       "path": "src/components/cliente/pdv/QuoteDetailsDialog.tsx",
@@ -5384,6 +5384,10 @@
     {
       "path": "supabase/migrations/20260117140957_5e628bb6-4006-4372-be57-7d2baf5b00bd.sql",
       "bytes": 504
+    },
+    {
+      "path": "supabase/migrations/20261228000000_search_quotes_by_product.sql",
+      "bytes": 4033
     },
     {
       "path": "supabase/migrations/20260117141612_efb79d17-3b58-4ffe-b812-c6a3832bb1a7.sql",

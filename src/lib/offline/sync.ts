@@ -87,7 +87,25 @@ async function pullServices(companyId: string): Promise<number> {
     .eq("company_id", companyId)
     .eq("active", true);
   if (error) return 0;
+
+  // Serviços já espelhados em `products` (coluna service_catalog_id) chegam pelo
+  // pull de produtos — evita duplicar o mesmo serviço no cache local.
+  let mirrored = new Set<string>();
+  try {
+    const { data: mirroredRows } = await supabase
+      .from("products")
+      .select("service_catalog_id")
+      .eq("company_id", companyId)
+      .not("service_catalog_id", "is", null);
+    mirrored = new Set(
+      ((mirroredRows || []) as any[]).map((r) => r.service_catalog_id).filter(Boolean),
+    );
+  } catch {
+    /* coluna pode não existir em bases antigas */
+  }
+
   const rows: LocalProduct[] = ((data || []) as any[])
+    .filter((s) => !mirrored.has(s.id))
     .filter((s) => {
       const mods = Array.isArray(s.modules) ? s.modules : [];
       if (mods.length === 0) return true;

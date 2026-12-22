@@ -42,6 +42,8 @@ export interface ProductListItem {
   cost: number | null;
   active: boolean | null;
   is_service: boolean | null;
+  /** Preenchido quando a linha é o espelho de um serviço do catálogo (`service_catalog`). */
+  service_catalog_id?: string | null;
   category_id: string | null;
   warehouse_id: string | null;
   image_url: string | null;
@@ -53,15 +55,19 @@ export function useProductsList(companyId?: string | null, enabled = true) {
     queryKey: queryKeys.products(companyId, "list"),
     enabled: !!companyId && enabled,
     staleTime: CACHE_TIMES.products,
-    queryFn: () =>
-      fetchAll<ProductListItem>((from, to) =>
+    queryFn: async () => {
+      const rows = await fetchAll<ProductListItem>((from, to) =>
         supabase
           .from("products")
           .select(sel(PRODUCT_LIST_COLUMNS))
           .eq("company_id", companyId!)
           .order("name")
           .range(from, to),
-      ),
+      );
+      // Serviços do catálogo espelhados em `products` não entram nas listagens de
+      // produtos físicos (etiquetas, unidades, estoque): eles vêm de `service_catalog`.
+      return rows.filter((p) => !p.service_catalog_id);
+    },
   });
 }
 
@@ -155,6 +161,7 @@ export function useCatalogInvalidation() {
       qc.invalidateQueries({ queryKey: ["product-detail"] });
       qc.invalidateQueries({ queryKey: ["pdv-services", companyId] });
       qc.invalidateQueries({ queryKey: ["pdv-stock-scope-services"] });
+      qc.invalidateQueries({ queryKey: ["pdv-stock-scope-products"] });
     },
     invalidateStock: (companyId?: string | null) => {
       qc.invalidateQueries({ queryKey: ["products", companyId] });

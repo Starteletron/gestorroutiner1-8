@@ -69,7 +69,7 @@ async function fetchAllPages<T>(build: (from: number, to: number) => any, pageSi
 }
 
 const PRODUCT_COLS =
-  "id, company_id, name, nome_fiscal, sku, codigo_fiscal, barcode, gtin, ncm, unit, description, price, cost, price_bronze, price_prata, price_ouro, stock_quantity, reserved_quantity, min_stock, active, is_service, category_id, warehouse_id, image_url, corredor, prateleira, nivel_prateleira, zona, lado";
+  "id, company_id, service_catalog_id, name, nome_fiscal, sku, codigo_fiscal, barcode, gtin, ncm, unit, description, price, cost, price_bronze, price_prata, price_ouro, stock_quantity, reserved_quantity, min_stock, active, is_service, category_id, warehouse_id, image_url, corredor, prateleira, nivel_prateleira, zona, lado";
 
 export function useMultiStockProducts(enabled = true) {
   const { selectedCompany, companies } = useClient();
@@ -196,8 +196,18 @@ export function useMultiStockProducts(enabled = true) {
 
   const companyMap = useMemo(() => new Map(scopeCompanies.map((c) => [c.id, c])), [scopeCompanies]);
   const warehouseMap = useMemo(() => new Map(warehouses.map((w: any) => [w.id, w])), [warehouses]);
+  /**
+   * Produtos físicos: exclui as linhas espelhadas de serviços do catálogo
+   * (`service_catalog_id` preenchido), que entram pela lista de serviços abaixo
+   * para não duplicar o mesmo item na busca do PDV.
+   */
+  const physicalProducts = useMemo(
+    () => (products as any[]).filter((p) => !p.service_catalog_id),
+    [products],
+  );
+
   /** Acesso direto ao produto por id (para resolver a origem escolhida). */
-  const productById = useMemo(() => new Map((products as any[]).map((p) => [p.id, p])), [products]);
+  const productById = useMemo(() => new Map(physicalProducts.map((p) => [p.id, p])), [physicalProducts]);
 
   /**
    * Serviços do catálogo normalizados no MESMO formato de linha de `products`,
@@ -242,8 +252,8 @@ export function useMultiStockProducts(enabled = true) {
 
   /** Produtos + serviços do catálogo (lista única consumida pelas telas do PDV). */
   const catalogProducts = useMemo(
-    () => [...(products as any[]), ...serviceProductRows],
-    [products, serviceProductRows],
+    () => [...physicalProducts, ...serviceProductRows],
+    [physicalProducts, serviceProductRows],
   );
 
   /** Acesso direto por id, incluindo serviços (`svc-<uuid>`). */
@@ -257,7 +267,7 @@ export function useMultiStockProducts(enabled = true) {
   const grouped = useMemo<StockSearchResult[]>(() => {
     const byKey = new Map<string, StockSearchResult>();
 
-    for (const p of products as any[]) {
+    for (const p of physicalProducts) {
       // A identidade precisa considerar o NOME também: códigos fiscais/barcodes
       // genéricos são compartilhados por produtos diferentes e agrupavam itens
       // sem relação (ex.: bateria agrupada com "peças de drone").
@@ -378,7 +388,7 @@ export function useMultiStockProducts(enabled = true) {
       item.origins.sort((a, b) => b.available_qty - a.available_qty);
     }
     return Array.from(byKey.values());
-  }, [products, services, companyMap, warehouseMap]);
+  }, [physicalProducts, services, companyMap, warehouseMap]);
 
   /** Busca livre por nome, código, SKU, NCM, descrição, empresa, depósito, localização. */
   const search = useMemo(() => {

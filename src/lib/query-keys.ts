@@ -35,5 +35,5 @@ export const queryKeys = {
 
 /** Colunas mínimas para listagens de produtos (evita SELECT * com 70+ colunas). */
 export const PRODUCT_LIST_COLUMNS =
-  "id, name, nome_fiscal, sku, codigo_fiscal, barcode, unit, stock_quantity, min_stock, price, cost, active, is_service, category_id, warehouse_id, image_url";
+  "id, name, nome_fiscal, sku, codigo_fiscal, barcode, unit, stock_quantity, min_stock, price, cost, active, is_service, service_catalog_id, category_id, warehouse_id, image_url";
 

@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-22T23:49:37.323868+00:00",
+  "generated_at": "2026-12-22T23:58:04.096992+00:00",
   "files": [
     {
       "path": "last_part.sql",
@@ -4487,19 +4487,19 @@
     },
     {
       "path": "src/components/cliente/pedidos/pedidos-kanban-utils.ts",
-      "bytes": 25123
+      "bytes": 27350
     },
     {
       "path": "src/components/cliente/pedidos/KanbanInvoiceActions.tsx",
-      "bytes": 17691
+      "bytes": 18048
     },
     {
       "path": "src/components/cliente/pedidos/PedidosKanbanBoard.tsx",
-      "bytes": 8452
+      "bytes": 8453
     },
     {
       "path": "src/components/cliente/pedidos/PedidosKanbanCard.tsx",
-      "bytes": 9378
+      "bytes": 9506
     },
     {
       "path": "src/components/cliente/pedidos/KanbanInvoiceDialog.tsx",
@@ -4507,7 +4507,7 @@
     },
     {
       "path": "src/components/cliente/pedidos/PedidosKanbanPage.tsx",
-      "bytes": 49028
+      "bytes": 54660
     },
     {
       "path": "src/components/cliente/compras/InboundInvoiceDetailSheet.tsx",
@@ -4760,6 +4760,10 @@
     {
       "path": "supabase/migrations/20260506144232_4ffc2389-db2d-450e-8e21-a4960044a009.sql",
       "bytes": 593
+    },
+    {
+      "path": "supabase/migrations/20270103000000_fix_canceled_invoice_kanban_status.sql",
+      "bytes": 5206
     },
     {
       "path": "supabase/migrations/20260129182721_1793bdd6-1b8e-4946-b7f6-747ec72fea19.sql",

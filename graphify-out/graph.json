@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-22T23:16:41.515479+00:00",
+  "generated_at": "2026-12-22T23:21:34.085181+00:00",
   "files": [
     {
       "path": "last_part.sql",
@@ -3843,7 +3843,7 @@
     },
     {
       "path": "src/components/app/financeiro/PedidosSiteTab.tsx",
-      "bytes": 158431
+      "bytes": 159311
     },
     {
       "path": "src/components/app/financeiro/PDVVendasTab.tsx",

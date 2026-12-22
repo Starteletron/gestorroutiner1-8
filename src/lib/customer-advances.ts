@@ -168,6 +168,60 @@ export const summarizeAdvances = (
   };
 };
 
+export interface CompanyAdvancesSummary extends AdvancesSummary {
+  companyId: string;
+  totalAdiantamentos: number;
+  comSaldo: number;
+  compensados: number;
+  cancelados: number;
+  totalCompensacoes: number;
+  ultimoRecebimento: string | null;
+}
+
+/** Resumo dos adiantamentos agrupado por empresa (para os cartões da visão por empresa). */
+export const summarizeAdvancesByCompany = (
+  advances: CustomerAdvance[],
+  usages: CustomerAdvanceUsage[],
+): Map<string, CompanyAdvancesSummary> => {
+  const map = new Map<string, CompanyAdvancesSummary>();
+  const advancesByCompany = new Map<string, CustomerAdvance[]>();
+  advances.forEach((a) => {
+    const list = advancesByCompany.get(a.company_id) || [];
+    list.push(a);
+    advancesByCompany.set(a.company_id, list);
+  });
+
+  advancesByCompany.forEach((list, companyId) => {
+    const ids = new Set(list.map((a) => a.id));
+    const companyUsages = usages.filter((u) => ids.has(u.advance_id));
+    const base = summarizeAdvances(list, companyUsages);
+    let comSaldo = 0;
+    let compensados = 0;
+    let cancelados = 0;
+    let ultimo: string | null = null;
+    list.forEach((a) => {
+      const sit = situationOfAdvance(a, companyUsages);
+      if (sit === "com_saldo") comSaldo += 1;
+      else if (sit === "compensado") compensados += 1;
+      else cancelados += 1;
+      const d = String(a.data_recebimento || "").slice(0, 10);
+      if (d && (!ultimo || d > ultimo)) ultimo = d;
+    });
+    map.set(companyId, {
+      ...base,
+      companyId,
+      totalAdiantamentos: list.length,
+      comSaldo,
+      compensados,
+      cancelados,
+      totalCompensacoes: companyUsages.filter((u) => u.status === "ativo").length,
+      ultimoRecebimento: ultimo,
+    });
+  });
+
+  return map;
+};
+
 export const matchesAdvanceSearch = (advance: CustomerAdvance, term: string) => {
   const q = term.trim().toLowerCase();
   if (!q) return true;

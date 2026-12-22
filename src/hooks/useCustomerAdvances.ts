@@ -63,6 +63,52 @@ export function useCustomerAdvances(companyId: string) {
   };
 }
 
+/** Adiantamentos e utilizações de várias empresas de uma vez (visão por empresa do escritório). */
+export function useCustomerAdvancesMulti(companyIds: string[]) {
+  const ids = [...companyIds].sort();
+  const enabled = ids.length > 0;
+
+  const advancesQuery = useQuery({
+    queryKey: ["customer-advances-multi", ids],
+    queryFn: async () => {
+      const { data, error } = await (supabase as any)
+        .from("customer_advances")
+        .select(
+          "id, company_id, customer_id, customer_key, cliente_nome, cliente_doc, valor, data_recebimento, forma_pagamento, bank_account_id, observacao, comprovante_path, status, created_at",
+        )
+        .in("company_id", ids)
+        .order("data_recebimento", { ascending: false })
+        .order("created_at", { ascending: false });
+      if (error) throw error;
+      return (data || []) as CustomerAdvance[];
+    },
+    enabled,
+  });
+
+  const usagesQuery = useQuery({
+    queryKey: ["customer-advance-usages-multi", ids],
+    queryFn: async () => {
+      const { data, error } = await (supabase as any)
+        .from("customer_advance_usages")
+        .select("id, company_id, advance_id, operation_id, valor, data, referencia, descricao, status, estornado_em, created_at")
+        .in("company_id", ids)
+        .order("data", { ascending: false })
+        .order("created_at", { ascending: false });
+      if (error) throw error;
+      return (data || []) as CustomerAdvanceUsage[];
+    },
+    enabled,
+  });
+
+  return {
+    advances: advancesQuery.data || [],
+    usages: usagesQuery.data || [],
+    isLoading: enabled && (advancesQuery.isLoading || usagesQuery.isLoading),
+    isError: advancesQuery.isError || usagesQuery.isError,
+    error: advancesQuery.error || usagesQuery.error,
+  };
+}
+
 /** Contas bancárias ativas da empresa para o campo "Conta Bancária". */
 export function useBankAccounts(companyId: string) {
   return useQuery({
@@ -78,6 +124,25 @@ export function useBankAccounts(companyId: string) {
       return (data || []) as BankAccountOption[];
     },
     enabled: !!companyId,
+  });
+}
+
+/** Contas bancárias ativas de várias empresas (visão por empresa do escritório). */
+export function useBankAccountsMulti(companyIds: string[]) {
+  const ids = [...companyIds].sort();
+  return useQuery({
+    queryKey: ["customer-advances-bank-accounts-multi", ids],
+    queryFn: async () => {
+      const { data, error } = await (supabase as any)
+        .from("company_bank_accounts")
+        .select("id, company_id, banco, agencia, conta, tipo_conta")
+        .in("company_id", ids)
+        .eq("ativo", true)
+        .order("banco");
+      if (error) throw error;
+      return (data || []) as (BankAccountOption & { company_id: string })[];
+    },
+    enabled: ids.length > 0,
   });
 }
 

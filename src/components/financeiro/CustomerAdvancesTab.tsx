@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { useLocation } from "react-router-dom";
 import { format, startOfMonth, startOfYear, subMonths } from "date-fns";
 import {
   AlertTriangle,
@@ -51,6 +52,7 @@ import {
 import { cn } from "@/lib/utils";
 import NewCustomerAdvanceDialog from "./NewCustomerAdvanceDialog";
 import CustomerAdvanceUsagesSheet from "./CustomerAdvanceUsagesSheet";
+import CustomerAdvancesByCompany from "./CustomerAdvancesByCompany";
 
 interface Props {
   companyId: string;
@@ -68,6 +70,15 @@ const SITUATION_LABEL: Record<AdvanceSituation, string> = {
 const isoDate = (d: Date) => format(d, "yyyy-MM-dd");
 
 export default function CustomerAdvancesTab({ companyId, companyName }: Props) {
+  const location = useLocation();
+  const isOfficeArea = location.pathname.startsWith("/app/");
+  if (isOfficeArea) {
+    return <CustomerAdvancesByCompany initialCompanyId={companyId || undefined} />;
+  }
+  return <CustomerAdvancesCompanyView companyId={companyId} companyName={companyName} />;
+}
+
+function CustomerAdvancesCompanyView({ companyId, companyName }: Props) {
   const { advances, usages, isLoading, isError, error } = useCustomerAdvances(companyId);
   const { data: accounts = [] } = useBankAccounts(companyId);
   const cancelAdvance = useCancelCustomerAdvance();

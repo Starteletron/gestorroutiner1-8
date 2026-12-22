@@ -1,6 +1,6 @@
 # Design system
 
-Generated: 2026-12-22T23:09:56.485085+00:00
+Generated: 2026-12-22T23:13:54.921534+00:00
 
 ## Tokens
 - --background: 214 32% 93% (src/index.css)
@@ -625,6 +625,7 @@ Generated: 2026-12-22T23:09:56.485085+00:00
 - src/components/cliente/site/panels/LinkBioPanel.tsx
 - src/components/cliente/site/panels/PortfolioPanel.tsx
 - src/components/financeiro/CustomerAdvanceUsagesSheet.tsx
+- src/components/financeiro/CustomerAdvancesByCompany.tsx
 - src/components/financeiro/CustomerAdvancesTab.tsx
 - src/components/financeiro/NewCustomerAdvanceDialog.tsx
 - src/components/fiscal/CertificateCard.tsx

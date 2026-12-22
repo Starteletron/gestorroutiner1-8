@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-22T23:09:56.485085+00:00",
+  "generated_at": "2026-12-22T23:13:54.921534+00:00",
   "files": [
     {
       "path": "last_part.sql",
@@ -1235,7 +1235,7 @@
     },
     {
       "path": "src/hooks/useCustomerAdvances.ts",
-      "bytes": 4838
+      "bytes": 7299
     },
     {
       "path": "src/hooks/useNotificationSound.ts",
@@ -1395,7 +1395,7 @@
     },
     {
       "path": "src/lib/customer-advances.ts",
-      "bytes": 6096
+      "bytes": 7845
     },
     {
       "path": "src/lib/spedy-error.ts",
@@ -3023,7 +3023,7 @@
     },
     {
       "path": "src/components/financeiro/CustomerAdvancesTab.tsx",
-      "bytes": 16627
+      "bytes": 17117
     },
     {
       "path": "src/components/financeiro/NewCustomerAdvanceDialog.tsx",
@@ -3032,6 +3032,10 @@
     {
       "path": "src/components/financeiro/CustomerAdvanceUsagesSheet.tsx",
       "bytes": 6611
+    },
+    {
+      "path": "src/components/financeiro/CustomerAdvancesByCompany.tsx",
+      "bytes": 23585
     },
     {
       "path": "src/components/chat/ChatBubble.tsx",
@@ -24281,6 +24285,10 @@
     },
     {
       "source": "src/components/financeiro/CustomerAdvancesTab.tsx",
+      "target": "react-router-dom"
+    },
+    {
+      "source": "src/components/financeiro/CustomerAdvancesTab.tsx",
       "target": "date-fns"
     },
     {
@@ -24338,6 +24346,10 @@
     {
       "source": "src/components/financeiro/CustomerAdvancesTab.tsx",
       "target": "./CustomerAdvanceUsagesSheet"
+    },
+    {
+      "source": "src/components/financeiro/CustomerAdvancesTab.tsx",
+      "target": "./CustomerAdvancesByCompany"
     },
     {
       "source": "src/components/financeiro/NewCustomerAdvanceDialog.tsx",
@@ -24414,6 +24426,66 @@
     {
       "source": "src/components/financeiro/CustomerAdvanceUsagesSheet.tsx",
       "target": "@/lib/utils"
+    },
+    {
+      "source": "src/components/financeiro/CustomerAdvancesByCompany.tsx",
+      "target": "react"
+    },
+    {
+      "source": "src/components/financeiro/CustomerAdvancesByCompany.tsx",
+      "target": "lucide-react"
+    },
+    {
+      "source": "src/components/financeiro/CustomerAdvancesByCompany.tsx",
+      "target": "sonner"
+    },
+    {
+      "source": "src/components/financeiro/CustomerAdvancesByCompany.tsx",
+      "target": "@/components/ui/card"
+    },
+    {
+      "source": "src/components/financeiro/CustomerAdvancesByCompany.tsx",
+      "target": "@/components/ui/input"
+    },
+    {
+      "source": "src/components/financeiro/CustomerAdvancesByCompany.tsx",
+      "target": "@/components/ui/button"
+    },
+    {
+      "source": "src/components/financeiro/CustomerAdvancesByCompany.tsx",
+      "target": "@/components/ui/badge"
+    },
+    {
+      "source": "src/components/financeiro/CustomerAdvancesByCompany.tsx",
+      "target": "@/components/ui/select"
+    },
+    {
+      "source": "src/components/financeiro/CustomerAdvancesByCompany.tsx",
+      "target": "@/components/ui/sheet"
+    },
+    {
+      "source": "src/components/financeiro/CustomerAdvancesByCompany.tsx",
+      "target": "@/components/ui/alert-dialog"
+    },
+    {
+      "source": "src/components/financeiro/CustomerAdvancesByCompany.tsx",
+      "target": "@/hooks/useFinanceiroScope"
+    },
+    {
+      "source": "src/components/financeiro/CustomerAdvancesByCompany.tsx",
+      "target": "@/hooks/useCustomerAdvances"
+    },
+    {
+      "source": "src/components/financeiro/CustomerAdvancesByCompany.tsx",
+      "target": "@/lib/customer-advances"
+    },
+    {
+      "source": "src/components/financeiro/CustomerAdvancesByCompany.tsx",
+      "target": "@/lib/utils"
+    },
+    {
+      "source": "src/components/financeiro/CustomerAdvancesByCompany.tsx",
+      "target": "./NewCustomerAdvanceDialog"
     },
     {
       "source": "src/components/chat/ChatBubble.tsx",

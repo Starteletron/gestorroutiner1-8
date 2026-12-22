@@ -1,6 +1,6 @@
 # Design system
 
-Generated: 2026-12-22T20:21:34.287404+00:00
+Generated: 2026-12-22T23:00:03.731854+00:00
 
 ## Tokens
 - --background: 214 32% 93% (src/index.css)
@@ -624,6 +624,9 @@ Generated: 2026-12-22T20:21:34.287404+00:00
 - src/components/cliente/site/panels/LavaJatoPanel.tsx
 - src/components/cliente/site/panels/LinkBioPanel.tsx
 - src/components/cliente/site/panels/PortfolioPanel.tsx
+- src/components/financeiro/CustomerAdvanceUsagesSheet.tsx
+- src/components/financeiro/CustomerAdvancesTab.tsx
+- src/components/financeiro/NewCustomerAdvanceDialog.tsx
 - src/components/fiscal/CertificateCard.tsx
 - src/components/fiscal/DanfeViewerDialog.tsx
 - src/components/fiscal/EmitServiceInvoiceDialog.tsx

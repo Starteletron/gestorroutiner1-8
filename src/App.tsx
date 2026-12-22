@@ -53,6 +53,7 @@ import FinanceiroVisaoGeral from "./pages/app/financeiro/FinanceiroVisaoGeral";
 import FinanceiroProducao from "./pages/app/financeiro/FinanceiroProducao";
 import FinanceiroExtrato from "./pages/app/financeiro/FinanceiroExtrato";
 import FinanceiroContasReceber from "./pages/app/financeiro/FinanceiroContasReceber";
+import FinanceiroAdiantamentos from "./pages/app/financeiro/FinanceiroAdiantamentos";
 import FinanceiroContasPagar from "./pages/app/financeiro/FinanceiroContasPagar";
 import FinanceiroCentrosCusto from "./pages/app/financeiro/FinanceiroCentrosCusto";
 import FinanceiroConfiguracoes from "./pages/app/financeiro/FinanceiroConfiguracoes";
@@ -90,6 +91,7 @@ import ClienteFinanceiroVisaoGeral from "./pages/cliente/financeiro/ClienteFinan
 import ClienteFinanceiroProducao from "./pages/cliente/financeiro/ClienteFinanceiroProducao";
 import ClienteFinanceiroExtrato from "./pages/cliente/financeiro/ClienteFinanceiroExtrato";
 import ClienteFinanceiroContasReceber from "./pages/cliente/financeiro/ClienteFinanceiroContasReceber";
+import ClienteFinanceiroAdiantamentos from "./pages/cliente/financeiro/ClienteFinanceiroAdiantamentos";
 import ClienteFinanceiroContasPagar from "./pages/cliente/financeiro/ClienteFinanceiroContasPagar";
 import ClienteFinanceiroCentrosCusto from "./pages/cliente/financeiro/ClienteFinanceiroCentrosCusto";
 import ClienteFinanceiroConfiguracoes from "./pages/cliente/financeiro/ClienteFinanceiroConfiguracoes";
@@ -227,6 +229,7 @@ const App = () => {
                           <Route path="financeiro/pedidos" element={<ModuleRoute moduleId="financeiro"><FinanceiroPedidos /></ModuleRoute>} />
                           <Route path="financeiro/extrato" element={<ModuleRoute moduleId="financeiro"><FinanceiroExtrato /></ModuleRoute>} />
                           <Route path="financeiro/contas-receber" element={<ModuleRoute moduleId="financeiro"><FinanceiroContasReceber /></ModuleRoute>} />
+                          <Route path="financeiro/adiantamentos" element={<ModuleRoute moduleId="financeiro"><FinanceiroAdiantamentos /></ModuleRoute>} />
                           <Route path="financeiro/contas-pagar" element={<ModuleRoute moduleId="financeiro"><FinanceiroContasPagar /></ModuleRoute>} />
                           <Route path="financeiro/centros-custo" element={<ModuleRoute moduleId="financeiro"><FinanceiroCentrosCusto /></ModuleRoute>} />
                           <Route path="financeiro/configuracoes" element={<ModuleRoute moduleId="financeiro"><FinanceiroConfiguracoes /></ModuleRoute>} />
@@ -282,6 +285,7 @@ const App = () => {
                           <Route path="financeiro/planejamento" element={<ClienteFinanceiroPlanejamento />} />
                           <Route path="financeiro/extrato" element={<ClienteFinanceiroExtrato />} />
                           <Route path="financeiro/contas-receber" element={<ClienteFinanceiroContasReceber />} />
+                          <Route path="financeiro/adiantamentos" element={<ClienteFinanceiroAdiantamentos />} />
                           <Route path="financeiro/contas-pagar" element={<ClienteFinanceiroContasPagar />} />
                           <Route path="financeiro/centros-custo" element={<ClienteFinanceiroCentrosCusto />} />
                           <Route path="financeiro/configuracoes" element={<ClienteFinanceiroConfiguracoes />} />

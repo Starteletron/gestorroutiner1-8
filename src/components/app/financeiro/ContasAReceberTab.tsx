@@ -14,6 +14,9 @@ import {
 import { Search, ChevronRight, FileDown, HandCoins, AlertTriangle, Paperclip, CalendarClock, CalendarCheck, Undo2, X } from "lucide-react";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
+import { usePersistentFilter } from "@/hooks/usePersistentFilter";
+import { useReceivableUnits } from "@/hooks/useReceivableUnits";
+import UnitSelector, { ALL_UNITS } from "./UnitSelector";
 import { SaleReceivable, useSaleReceivables } from "@/hooks/useSaleReceivables";
 import { ManualReceivable, ReceivedReceipt, useManualReceivables, useReceivedReceipts, useReverseReceipt } from "@/hooks/useManualReceivables";
 import { resolvePaymentLabel } from "@/lib/payment-methods";
@@ -57,7 +60,7 @@ interface Props {
 const ContasAReceberTab = ({ companyId }: Props) => {
   const [params, setParams] = useSearchParams();
   // Cliente aberto na aba lateral; fica em estado local porque a tela é montada duas vezes na área do cliente.
-  const [openClient, setOpenClient] = useState<{ key: string; cliente: string; contractId: string | null; contractNumber: string | null } | null>(null);
+  const [openClient, setOpenClient] = useState<{ key: string; cliente: string; contractId: string | null; contractNumber: string | null; unitId: string | null } | null>(null);
   const [baixando, setBaixando] = useState<Note | null>(null);
   const [estornando, setEstornando] = useState<ReceivedReceipt | null>(null);
   const reverse = useReverseReceipt();
@@ -81,20 +84,39 @@ const ContasAReceberTab = ({ companyId }: Props) => {
       return next;
     }, { replace: true });
 
-  const { data: branches = [] } = useQuery({
-    queryKey: ["company-branches-receivables", companyId],
-    queryFn: async () => {
-      const { data, error } = await (supabase as any).rpc("get_company_branches", { p_company_id: companyId });
-      if (error) return [];
-      return data || [];
-    },
-    enabled: !!companyId,
-  });
+  // Unidades (matriz + filiais) que o usuário pode consultar, já filtradas pela RLS.
+  const { units, isLoading: loadingUnits } = useReceivableUnits(companyId);
+  const [storedUnit, setStoredUnit] = usePersistentFilter<string>("ContasAReceber:unit", "");
+  const allowAll = units.length > 1;
 
-  const scopedCompanyIds = useMemo(
-    () => (companyId ? [companyId, ...(branches as any[]).map((b: any) => b.id)] : []),
-    [companyId, branches]
-  );
+  // Unidade efetiva: mantém a escolha salva na sessão quando ainda é válida;
+  // senão usa a empresa do contexto e, por fim, a primeira unidade disponível.
+  const unitValue = useMemo(() => {
+    if (storedUnit === ALL_UNITS && allowAll) return ALL_UNITS;
+    if (storedUnit && units.some((u) => u.id === storedUnit)) return storedUnit;
+    if (units.some((u) => u.id === companyId)) return companyId;
+    return units[0]?.id || "";
+  }, [storedUnit, units, allowAll, companyId]);
+
+  const isAllUnits = unitValue === ALL_UNITS;
+  const selectedUnit = useMemo(() => units.find((u) => u.id === unitValue) || null, [units, unitValue]);
+  const unitNameById = useMemo(() => {
+    const map = new Map<string, string>();
+    units.forEach((u) => map.set(u.id, `${u.isMatriz ? "Matriz" : "Filial"} — ${u.name}`));
+    return map;
+  }, [units]);
+  const unitLabel = isAllUnits
+    ? "Todas as unidades"
+    : selectedUnit
+      ? `${selectedUnit.isMatriz ? "Matriz" : "Filial"} — ${selectedUnit.name}`
+      : "";
+
+  // Escopo das consultas ao banco: uma unidade específica ou o consolidado autorizado.
+  const scopedCompanyIds = useMemo(() => {
+    if (!companyId) return [];
+    if (isAllUnits) return units.length ? units.map((u) => u.id) : [companyId];
+    return [unitValue || companyId];
+  }, [companyId, isAllUnits, units, unitValue]);
 
   const { data, isLoading: loadingExpeditions } = useQuery({
     queryKey: ["expedition-receivables", scopedCompanyIds.join(",")],
@@ -125,7 +147,7 @@ const ContasAReceberTab = ({ companyId }: Props) => {
 
   const { data: saleReceivables = [], isLoading: loadingSales, error: salesError } = useSaleReceivables(scopedCompanyIds);
   const { data: manualReceivables = [], isLoading: loadingManual, error: manualError } = useManualReceivables(scopedCompanyIds);
-  const isLoading = loadingExpeditions || loadingSales || loadingManual;
+  const isLoading = loadingUnits || loadingExpeditions || loadingSales || loadingManual;
   const loadError = salesError || manualError;
 
   const today = todayBr();
@@ -156,6 +178,7 @@ const ContasAReceberTab = ({ companyId }: Props) => {
         return {
           id: exp.id, kind: "nf" as const, cliente: extractClient(exp), total, pago,
           saldo: Number((total - pago).toFixed(2)), due: null, date: dayBr(exp.data_venda), contractId: null,
+          unitId: exp.company_id || null,
           label: `NF ${exp.numero_nota || "s/n"}`, searchText: `NF ${exp.numero_nota || ""}`,
         };
       })
@@ -163,6 +186,7 @@ const ContasAReceberTab = ({ companyId }: Props) => {
     const vendas: Note[] = (saleReceivables as SaleReceivable[]).map((s) => ({
       id: s.id, kind: "sale" as const, cliente: s.cliente, total: s.total, pago: s.pago, saldo: s.saldo,
       due: s.due_date, date: dayBr(s.created_at), contractId: s.contract_id,
+      unitId: s.company_id || null,
       label: `${s.is_service_sale ? "Serviço" : "Venda"} a prazo${s.sale_number ? ` #${s.sale_number}` : ""}${s.order_numero ? ` · OS ${s.order_numero}` : ""}`,
       searchText: [s.sale_number, s.order_numero, s.order_placa, s.contract?.contract_number, s.contract?.title, s.customer_document, s.notes, ...(s.items || []).map((i) => i.product_name)].filter(Boolean).join(" "),
       sale: s,
@@ -170,6 +194,7 @@ const ContasAReceberTab = ({ companyId }: Props) => {
     const titulos: Note[] = (manualReceivables as ManualReceivable[]).map((t) => ({
       id: t.id, kind: "manual" as const, cliente: t.cliente, total: Number((t.valor + t.pago).toFixed(2)), pago: t.pago, saldo: t.valor,
       due: t.data_vencimento, date: t.data_servico || dayBr((t as any).created_at), contractId: t.contract_id,
+      unitId: t.company_id || null,
       label: t.descricao,
       searchText: [t.descricao, t.descricao_servico, t.numero_nota, t.contract?.contract_number, t.contract?.title, t.customer_document, t.observacao].filter(Boolean).join(" "),
       title: t,
@@ -193,14 +218,17 @@ const ContasAReceberTab = ({ companyId }: Props) => {
 
   const grouped = useMemo(() => {
     // Títulos de contrato aparecem pelo nome do contrato; os demais, pelo cliente.
-    const map: Record<string, { key: string; cliente: string; contractId: string | null; contractNumber: string | null; total: number; pago: number; saldo: number; vencido: number; notas: Note[] }> = {};
+    // No consolidado, a unidade de origem entra na chave para não misturar títulos de unidades diferentes.
+    const map: Record<string, { key: string; cliente: string; contractId: string | null; contractNumber: string | null; unitId: string | null; total: number; pago: number; saldo: number; vencido: number; notas: Note[] }> = {};
     visible.forEach((n) => {
-      const key = receivableGroupKey(n);
+      const baseKey = receivableGroupKey(n);
+      const key = isAllUnits ? `${baseKey}|${n.unitId || ""}` : baseKey;
       const c = n.contractId ? n.sale?.contract || n.title?.contract : null;
       if (!map[key]) {
         map[key] = {
           key, cliente: n.contractId ? c?.title || "Contrato" : n.cliente || "Sem cliente identificado",
           contractId: n.contractId, contractNumber: n.contractId ? c?.contract_number || "s/nº" : null,
+          unitId: n.unitId || null,
           total: 0, pago: 0, saldo: 0, vencido: 0, notas: [],
         };
       }
@@ -213,7 +241,7 @@ const ContasAReceberTab = ({ companyId }: Props) => {
     return Object.values(map)
       .map((g) => ({ ...g, notas: [...g.notas].sort((a, b) => String(a.due || a.date || "").localeCompare(String(b.due || b.date || ""))) }))
       .sort((a, b) => b.saldo - a.saldo);
-  }, [visible, today]);
+  }, [visible, today, isAllUnits]);
 
   const shownReceipts = useMemo(() => {
     const q = plainText(busca);
@@ -224,12 +252,13 @@ const ContasAReceberTab = ({ companyId }: Props) => {
 
   const exportCsv = () => {
     const rows = situacao === "recebidos"
-      ? [["Cliente", "Título", "Data do recebimento", "Forma de pagamento", "Valor recebido", "Observação"],
-        ...shownReceipts.map((r) => [r.cliente, r.descricao, brDate(r.data), r.forma ? resolvePaymentLabel(r.forma) : "", r.valor.toFixed(2), r.observacao || ""])]
-      : [["Cliente", "Documento", "Contato", "Empresa", "Título", "Contrato", "Título do contrato", "Data", "Vencimento", "Valor total", "Recebido", "Em aberto", "Situação"],
+      ? [["Unidade", "Cliente", "Título", "Data do recebimento", "Forma de pagamento", "Valor recebido", "Observação"],
+        ...shownReceipts.map((r) => [unitNameById.get(r.company_id) || "", r.cliente, r.descricao, brDate(r.data), r.forma ? resolvePaymentLabel(r.forma) : "", r.valor.toFixed(2), r.observacao || ""])]
+      : [["Unidade", "Cliente", "Documento", "Contato", "Empresa", "Título", "Contrato", "Título do contrato", "Data", "Vencimento", "Valor total", "Recebido", "Em aberto", "Situação"],
         ...grouped.flatMap((g) => g.notas.map((n) => {
           const c = n.sale?.contract || n.title?.contract;
           return [
+            unitNameById.get(n.unitId || "") || "",
             n.cliente,
             n.sale?.customer_document || n.title?.customer_document || "",
             n.sale?.customer_phone || n.sale?.customer_email || n.title?.customer_phone || "",
@@ -250,7 +279,10 @@ const ContasAReceberTab = ({ companyId }: Props) => {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `contas-a-receber-${new Date().toISOString().slice(0, 10)}.csv`;
+    const unitSlug = isAllUnits
+      ? "todas-unidades"
+      : (selectedUnit?.name || "unidade").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-zA-Z0-9]+/g, "-").toLowerCase();
+    a.download = `contas-a-receber-${unitSlug}-${new Date().toISOString().slice(0, 10)}.csv`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -264,6 +296,21 @@ const ContasAReceberTab = ({ companyId }: Props) => {
 
   return (
     <div className="space-y-3">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+        <UnitSelector
+          units={units}
+          value={unitValue}
+          onChange={(v) => { setStoredUnit(v); setOpenClient(null); }}
+          allowAll={allowAll}
+          loading={loadingUnits}
+        />
+        {unitLabel && (
+          <p className="text-[11px] text-muted-foreground sm:text-right">
+            Exibindo: <span className="font-medium text-foreground">{unitLabel}</span>
+          </p>
+        )}
+      </div>
+
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
         {summary.map((item) => (
           <Card key={item.key}><CardContent className="p-3">
@@ -341,6 +388,7 @@ const ContasAReceberTab = ({ companyId }: Props) => {
               <TableHeader>
                 <TableRow>
                   <TableHead>Recebido em</TableHead>
+                  {isAllUnits && <TableHead>Unidade</TableHead>}
                   <TableHead>Cliente</TableHead>
                   <TableHead>Título</TableHead>
                   <TableHead>Forma</TableHead>
@@ -350,14 +398,15 @@ const ContasAReceberTab = ({ companyId }: Props) => {
               </TableHeader>
               <TableBody>
                 {loadingReceipts && (
-                  <TableRow><TableCell colSpan={6} className="text-center py-8 text-muted-foreground">Carregando...</TableCell></TableRow>
+                  <TableRow><TableCell colSpan={isAllUnits ? 7 : 6} className="text-center py-8 text-muted-foreground">Carregando...</TableCell></TableRow>
                 )}
                 {!loadingReceipts && shownReceipts.length === 0 && (
-                  <TableRow><TableCell colSpan={6} className="text-center py-8 text-muted-foreground">Nenhum recebimento neste período</TableCell></TableRow>
+                  <TableRow><TableCell colSpan={isAllUnits ? 7 : 6} className="text-center py-8 text-muted-foreground">Nenhum recebimento neste período</TableCell></TableRow>
                 )}
                 {shownReceipts.map((r) => (
                   <TableRow key={`${r.kind}-${r.id}`} className="text-xs">
                     <TableCell>{brDate(r.data)}</TableCell>
+                    {isAllUnits && <TableCell className="text-muted-foreground">{unitNameById.get(r.company_id) || "—"}</TableCell>}
                     <TableCell className="font-medium">{r.cliente}</TableCell>
                     <TableCell>
                       <span>{r.descricao}</span>
@@ -409,7 +458,7 @@ const ContasAReceberTab = ({ companyId }: Props) => {
               )}
               {grouped.map((g) => {
                 return (
-                    <TableRow key={g.key} className="cursor-pointer hover:bg-muted/40" onClick={() => setOpenClient({ key: g.key, cliente: g.cliente, contractId: g.contractId, contractNumber: g.contractNumber })}>
+                    <TableRow key={g.key} className="cursor-pointer hover:bg-muted/40" onClick={() => setOpenClient({ key: g.key, cliente: g.cliente, contractId: g.contractId, contractNumber: g.contractNumber, unitId: g.unitId })}>
                       <TableCell>
                         <button type="button" aria-label={`Abrir movimentos de ${g.cliente}`} className="flex items-center">
                           <ChevronRight className="h-4 w-4" />
@@ -418,6 +467,9 @@ const ContasAReceberTab = ({ companyId }: Props) => {
                       <TableCell className="font-medium">
                         {g.cliente}
                         {g.contractNumber && <Badge variant="secondary" className="ml-2 text-[10px]">Contrato {g.contractNumber}</Badge>}
+                        {isAllUnits && g.unitId && (
+                          <Badge variant="outline" className="ml-2 text-[10px]">{unitNameById.get(g.unitId) || "Unidade"}</Badge>
+                        )}
                         {g.vencido > 0 && (
                           <Badge variant="outline" className="ml-2 text-[10px] text-destructive border-destructive/40">
                             {formatPrice(g.vencido)} vencido
@@ -444,7 +496,9 @@ const ContasAReceberTab = ({ companyId }: Props) => {
           titulo={openClient.cliente}
           contractNumber={openClient.contractNumber}
           notas={grouped.find((g) => g.key === openClient.key)?.notas || []}
-          receipts={shownReceipts.filter((r) => (openClient.contractId ? r.contractId === openClient.contractId : !r.contractId && r.cliente === openClient.cliente))}
+          receipts={shownReceipts.filter((r) =>
+            (openClient.contractId ? r.contractId === openClient.contractId : !r.contractId && r.cliente === openClient.cliente) &&
+            (!isAllUnits || !openClient.unitId || r.company_id === openClient.unitId))}
           receiptLabel={receiptRange ? (de || ate ? `de ${receiptRange.label}` : receiptRange.label) : ""}
           today={today}
           onClose={() => setOpenClient(null)}

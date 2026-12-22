@@ -15,6 +15,8 @@ import { isOverdue, receivableTotals, type ReceivableKind, type ReceivableRow } 
 export interface Note extends ReceivableRow {
   kind: ReceivableKind;
   label: string;
+  /** Unidade (empresa) de origem do título — usada no consolidado. */
+  unitId?: string | null;
   sale?: SaleReceivable;
   title?: ManualReceivable;
 }

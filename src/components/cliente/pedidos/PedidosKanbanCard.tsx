@@ -2,7 +2,7 @@ import type { CSSProperties } from "react";
 import { useDraggable } from "@dnd-kit/core";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { ArrowRight, Package, Phone } from "lucide-react";
+import { ArrowRight, Car, Droplets, Package, Phone, Store } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
   deliveryLabel,
@@ -25,6 +25,16 @@ interface PedidosKanbanCardProps {
   accentColor: string;
 }
 
+const originBadge = (group: KanbanOrderGroup) => {
+  if (group.origem === "lavajato" || group.tipo_venda === "lava-jato") {
+    return { label: "Lava-Jato", icon: Droplets, color: "#0ea5e9" };
+  }
+  if (group.origem === "sale") {
+    return { label: "PDV", icon: Store, color: "#8b5cf6" };
+  }
+  return { label: "Site", icon: Package, color: "#10b981" };
+};
+
 const PedidosKanbanCard = ({
   group,
   productsMap,
@@ -46,6 +56,11 @@ const PedidosKanbanCard = ({
   const thumb = product?.image_url || product?.thumbnail || null;
   const next = NEXT_STATUS[group.status];
   const itemCount = groupItemCount(group);
+  const badge = originBadge(group);
+  const BadgeIcon = badge.icon;
+  const isLavajato = group.origem === "lavajato" || group.tipo_venda === "lava-jato";
+  const isPdv = group.origem === "sale";
+  const displayNumber = group.order_number || (group.lavajato_numero ? `LAV-${group.lavajato_numero}` : "—");
 
   const style: CSSProperties = {
     transform: transform ? `translate3d(${transform.x}px, ${transform.y}px, 0)` : undefined,
@@ -68,15 +83,41 @@ const PedidosKanbanCard = ({
         isDragging && "opacity-40",
       )}
     >
-      {/* Topo: número + data/hora */}
+      {/* Topo: origem + número + data/hora */}
       <div className="flex items-center justify-between gap-2 mb-1.5">
-        <span className={cn("font-mono text-[11px] font-semibold", theme.textPrimary)}>
-          #{group.order_number || "—"}
-        </span>
-        <span className={cn("text-[10px]", theme.textSecondary)}>
+        <div className="flex items-center gap-1.5 min-w-0">
+          <span
+            className="inline-flex items-center gap-1 text-[9px] font-bold uppercase tracking-wide px-1.5 py-0.5 rounded shrink-0"
+            style={{ backgroundColor: `${badge.color}22`, color: badge.color }}
+          >
+            <BadgeIcon className="h-2.5 w-2.5" />
+            {badge.label}
+          </span>
+          <span className={cn("font-mono text-[11px] font-semibold truncate", theme.textPrimary)}>
+            #{displayNumber}
+          </span>
+        </div>
+        <span className={cn("text-[10px] shrink-0", theme.textSecondary)}>
           {format(new Date(group.date), "dd/MM/yy HH:mm", { locale: ptBR })}
         </span>
       </div>
+
+      {/* Placa (Lava-Jato) */}
+      {group.placa && (
+        <div className="mb-1.5">
+          <span
+            className={cn(
+              "inline-flex items-center gap-1 rounded border px-1.5 py-0.5 font-mono text-[10px] font-bold tracking-wider",
+              isDark
+                ? "border-sky-400/30 bg-sky-400/10 text-sky-300"
+                : "border-sky-300 bg-sky-50 text-sky-700",
+            )}
+          >
+            <Car className="h-3 w-3" />
+            {group.placa}
+          </span>
+        </div>
+      )}
 
       {/* Corpo: miniatura + produto + cliente */}
       <div className="flex items-start gap-2">
@@ -88,6 +129,8 @@ const PedidosKanbanCard = ({
         >
           {thumb ? (
             <img src={thumb} alt={groupPrimaryProduct(group)} className="h-full w-full object-cover" />
+          ) : isLavajato ? (
+            <Droplets className={cn("h-4 w-4", theme.textMuted)} />
           ) : (
             <Package className={cn("h-4 w-4", theme.textMuted)} />
           )}
@@ -120,14 +163,26 @@ const PedidosKanbanCard = ({
           >
             {paymentLabel(group.forma_pagamento)}
           </span>
-          <span
-            className={cn(
-              "text-[10px] px-1.5 py-0.5 rounded border",
-              isDark ? "bg-white/5 border-white/10 text-white/70" : "bg-slate-100 border-slate-200 text-slate-600",
-            )}
-          >
-            {deliveryLabel(group.forma_entrega)}
-          </span>
+          {!isPdv && !isLavajato && (
+            <span
+              className={cn(
+                "text-[10px] px-1.5 py-0.5 rounded border",
+                isDark ? "bg-white/5 border-white/10 text-white/70" : "bg-slate-100 border-slate-200 text-slate-600",
+              )}
+            >
+              {deliveryLabel(group.forma_entrega)}
+            </span>
+          )}
+          {isLavajato && (
+            <span
+              className={cn(
+                "text-[10px] px-1.5 py-0.5 rounded border",
+                isDark ? "bg-white/5 border-white/10 text-white/70" : "bg-slate-100 border-slate-200 text-slate-600",
+              )}
+            >
+              📦 Retirada
+            </span>
+          )}
         </div>
       </div>
 

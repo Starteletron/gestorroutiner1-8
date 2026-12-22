@@ -47,6 +47,8 @@ export interface KanbanOrderGroup {
   nota_fiscal_chave?: string | null;
   spedy_invoice_number?: string | null;
   spedy_invoice_status?: string | null;
+  /** Nota fiscal cancelada (detectada em fiscal_invoices ou no status da venda). */
+  invoice_canceled?: boolean;
   vendedor?: any;
   seller_name?: string | null;
   fiscal_scenario_id?: string | null;
@@ -121,8 +123,14 @@ export const normalizeLavajatoStatus = (status?: string | null): KanbanStatus =>
   return "pendente";
 };
 
+const CANCELED_INVOICE_STATUSES = ["canceled", "cancelled", "cancelada", "cancelado"];
+
+export const isCanceledInvoiceStatus = (status?: string | null): boolean =>
+  CANCELED_INVOICE_STATUSES.includes(String(status || "").toLowerCase());
+
 const hasAuthorizedInvoice = (sale: any): boolean => {
   const invStatus = String(sale?.spedy_invoice_status || "").toLowerCase();
+  if (CANCELED_INVOICE_STATUSES.includes(invStatus)) return false;
   if (invStatus === "manual" || invStatus === "autorizada" || invStatus === "authorized") return true;
   if (sale?.spedy_invoice_number || sale?.nota_fiscal_url || sale?.nota_fiscal_numero) return true;
   return false;
@@ -132,6 +140,9 @@ const hasAuthorizedInvoice = (sale: any): boolean => {
 export const normalizeSaleStatus = (sale: any, lavajatoStatus?: string | null): KanbanStatus => {
   const raw = String(sale?.status || "").toLowerCase();
   if (raw === "cancelada" || raw === "cancelado") return "cancelado";
+  // Nota fiscal cancelada leva o pedido para a coluna "Cancelados",
+  // mesmo que a venda continue marcada como emitida/concluída.
+  if (sale?.invoice_canceled || isCanceledInvoiceStatus(sale?.spedy_invoice_status)) return "cancelado";
   if (isKanbanStatus(sale?.pipeline_stage)) return sale.pipeline_stage as KanbanStatus;
   if (hasAuthorizedInvoice(sale)) return "nf_emitida";
   if (lavajatoStatus) {
@@ -340,6 +351,7 @@ export const buildSaleGroups = (sales: any[], lavajatoBySaleId: Record<string, a
       nota_fiscal_chave: sale.nota_fiscal_chave || null,
       spedy_invoice_number: sale.spedy_invoice_number || null,
       spedy_invoice_status: sale.spedy_invoice_status || null,
+      invoice_canceled: sale.invoice_canceled === true || isCanceledInvoiceStatus(sale.spedy_invoice_status),
       vendedor: null,
       seller_name:
         sale.salesperson_name ||
@@ -531,6 +543,7 @@ export const groupMatchesSearch = (group: KanbanOrderGroup, search: string): boo
 /** O pedido já possui nota fiscal autorizada ou anexada manualmente? */
 export const hasIssuedInvoice = (group: KanbanOrderGroup): boolean => {
   const status = String(group.spedy_invoice_status || "").toLowerCase();
+  if (group.invoice_canceled || isCanceledInvoiceStatus(status)) return false;
   if (["manual", "autorizada", "authorized", "approved", "issued", "emitida"].includes(status)) return true;
   return Boolean(group.nota_fiscal_numero || group.spedy_invoice_number);
 };
@@ -538,8 +551,12 @@ export const hasIssuedInvoice = (group: KanbanOrderGroup): boolean => {
 /** Situação da nota fiscal exibida no cartão: emitida, pendente ou rejeitada. */
 export const invoiceBadgeState = (
   group: KanbanOrderGroup,
-): { state: "emitida" | "pendente" | "erro"; label: string } => {
+): { state: "emitida" | "pendente" | "erro" | "cancelada"; label: string } => {
   const status = String(group.spedy_invoice_status || "").toLowerCase();
+  if (group.invoice_canceled || isCanceledInvoiceStatus(status)) {
+    const numero = group.nota_fiscal_numero || group.spedy_invoice_number;
+    return { state: "cancelada", label: numero ? `NF ${numero} cancelada` : "NF cancelada" };
+  }
   if (hasIssuedInvoice(group)) {
     const numero = group.nota_fiscal_numero || group.spedy_invoice_number;
     return { state: "emitida", label: numero ? `NF ${numero}` : "NF emitida" };

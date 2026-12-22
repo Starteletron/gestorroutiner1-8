@@ -255,6 +255,8 @@ const PedidosKanbanPage = () => {
 
       const sales = (salesRes.data || []) as any[];
       const saleIds = sales.map((s) => s.id).filter(Boolean);
+      const storeOrders = (storeOrdersRes.data || []) as any[];
+      const lavajatoActive = (lavajatoActiveRes.data || []) as any[];
 
       let lavajatoBySaleId: Record<string, any> = {};
       if (saleIds.length > 0) {
@@ -267,10 +269,41 @@ const PedidosKanbanPage = () => {
         });
       }
 
+      // Notas fiscais canceladas: mesmo que a venda/pedido ainda esteja marcado
+      // como emitido, o cartão precisa ir para a coluna "Cancelados".
+      const originIds = Array.from(
+        new Set([
+          ...saleIds,
+          ...storeOrders.map((o: any) => o.id).filter(Boolean),
+          ...lavajatoActive.map((o: any) => o.id).filter(Boolean),
+        ]),
+      ) as string[];
+      const canceledInvoiceOrigins = new Set<string>();
+      if (originIds.length > 0) {
+        const { data: canceledRows } = await supabase
+          .from("fiscal_invoices")
+          .select("origin_id, status")
+          .in("origin_id", originIds)
+          .in("status", ["canceled", "cancelled", "cancelada", "cancelado"]);
+        (canceledRows || []).forEach((row: any) => {
+          if (row.origin_id) canceledInvoiceOrigins.add(row.origin_id);
+        });
+      }
+
+      const salesWithCancel = sales.map((s: any) =>
+        canceledInvoiceOrigins.has(s.id) ? { ...s, invoice_canceled: true } : s,
+      );
+      const storeOrdersWithCancel = storeOrders.map((o: any) =>
+        canceledInvoiceOrigins.has(o.id) ? { ...o, status: "cancelado" } : o,
+      );
+      const lavajatoWithCancel = lavajatoActive.map((o: any) =>
+        canceledInvoiceOrigins.has(o.id) ? { ...o, status: "cancelada" } : o,
+      );
+
       return {
-        storeOrders: (storeOrdersRes.data || []) as any[],
-        sales,
-        lavajatoActive: (lavajatoActiveRes.data || []) as any[],
+        storeOrders: storeOrdersWithCancel,
+        sales: salesWithCancel,
+        lavajatoActive: lavajatoWithCancel,
         lavajatoBySaleId,
       };
     },

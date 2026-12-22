@@ -67,6 +67,7 @@ const KanbanInvoiceActions = ({ group, isDark, theme, onOpen }: KanbanInvoiceAct
 
   const nf = invoiceBadgeState(group);
   const isIssued = nf.state === "emitida";
+  const isCanceledBadge = nf.state === "cancelada";
   const numero = group.nota_fiscal_numero || group.spedy_invoice_number || null;
   const saleId = group.sale_id;
   const saleNumber = group.sale_number;
@@ -74,7 +75,7 @@ const KanbanInvoiceActions = ({ group, isDark, theme, onOpen }: KanbanInvoiceAct
 
   const { data: details } = useQuery({
     queryKey: ["kanban-invoice-actions", saleId, saleNumber, lavajatoOrderId, numero],
-    enabled: menuOpen && isIssued,
+    enabled: menuOpen && (isIssued || isCanceledBadge),
     queryFn: async () => {
       let fiscal: any = null;
       let sale: any = null;
@@ -239,6 +240,37 @@ const KanbanInvoiceActions = ({ group, isDark, theme, onOpen }: KanbanInvoiceAct
         "Nota fiscal cancelada com sucesso" +
           ((data as any)?.protocol ? ` (protocolo ${(data as any).protocol})` : ""),
       );
+      // Move o pedido/venda para a coluna "Cancelados" do Kanban.
+      try {
+        const now = new Date().toISOString();
+        if (saleId) {
+          await supabase
+            .from("sales")
+            .update({
+              status: "cancelada",
+              pipeline_stage: "cancelado",
+              spedy_invoice_status: "canceled",
+            } as any)
+            .eq("id", saleId);
+        }
+        if (lavajatoOrderId) {
+          await supabase
+            .from("lavajato_orders")
+            .update({ status: "cancelada", updated_at: now } as any)
+            .eq("id", lavajatoOrderId);
+        }
+        if (group.origem === "store_order") {
+          const ids = group.items.map((item: any) => item.id).filter(Boolean);
+          if (ids.length > 0) {
+            await supabase
+              .from("store_orders")
+              .update({ status: "cancelado", updated_at: now } as any)
+              .in("id", ids);
+          }
+        }
+      } catch {
+        /* o cartão ainda vai para Cancelados pela leitura de fiscal_invoices */
+      }
       setCancelOpen(false);
       setJustification("");
       invalidate();
@@ -252,11 +284,13 @@ const KanbanInvoiceActions = ({ group, isDark, theme, onOpen }: KanbanInvoiceAct
   const nfTone =
     nf.state === "emitida"
       ? { bg: "rgba(16,185,129,0.15)", fg: "#059669", border: "rgba(16,185,129,0.35)" }
-      : nf.state === "erro"
-        ? { bg: "rgba(239,68,68,0.15)", fg: "#dc2626", border: "rgba(239,68,68,0.35)" }
-        : { bg: "rgba(245,158,11,0.15)", fg: "#d97706", border: "rgba(245,158,11,0.35)" };
+      : nf.state === "cancelada"
+        ? { bg: "rgba(239,68,68,0.12)", fg: "#b91c1c", border: "rgba(239,68,68,0.35)" }
+        : nf.state === "erro"
+          ? { bg: "rgba(239,68,68,0.15)", fg: "#dc2626", border: "rgba(239,68,68,0.35)" }
+          : { bg: "rgba(245,158,11,0.15)", fg: "#d97706", border: "rgba(245,158,11,0.35)" };
 
-  if (!isIssued) {
+  if (!isIssued && !isCanceledBadge) {
     return (
       <span
         className="inline-flex items-center gap-1 text-[9px] font-bold uppercase tracking-wide px-1.5 py-0.5 rounded border"

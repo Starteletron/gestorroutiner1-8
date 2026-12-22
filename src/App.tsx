@@ -123,6 +123,7 @@ import ClienteFuncionarioDetalhe from "./pages/cliente/ClienteFuncionarioDetalhe
 import ClienteVendedores from "./pages/cliente/ClienteVendedores";
 import ClienteDemandas from "./pages/cliente/ClienteDemandas";
 import ClienteGestaoPedidos from "./pages/cliente/ClienteGestaoPedidos";
+import PedidosKanbanPage from "./components/cliente/pedidos/PedidosKanbanPage";
 import ClienteFiliais from "./pages/cliente/ClienteFiliais";
 import LojaPublica from "./pages/loja/LojaPublica";
 import LojaProdutoDetalhe from "./pages/loja/LojaProdutoDetalhe";
@@ -273,8 +274,8 @@ const App = () => {
                           <Route path="meu-cadastro" element={<ClienteMeuCadastro />} />
                           <Route path="financeiro" element={<ClienteFinanceiroVisaoGeral />} />
                           <Route path="financeiro/producao" element={<ClienteFinanceiroProducao />} />
-                          {/* Pedidos: alias dentro do Financeiro apontando para a tela original de Pedidos */}
-                          <Route path="financeiro/pedidos" element={<ClienteGestaoPedidos />} />
+                          {/* Pedidos: quadro Kanban (com alternância para Lista) dentro do Financeiro */}
+                          <Route path="financeiro/pedidos" element={<PedidosKanbanPage />} />
                           <Route path="financeiro/notas-fiscais" element={<ClienteFinanceiroNotasFiscais />} />
                           <Route path="financeiro/despesas-fixas" element={<ClienteFinanceiroDespesasFixas />} />
                           <Route path="financeiro/compras" element={<ClienteFinanceiroCompras />} />

@@ -1,0 +1,162 @@
+import type { CSSProperties } from "react";
+import { useDraggable } from "@dnd-kit/core";
+import { format } from "date-fns";
+import { ptBR } from "date-fns/locale";
+import { ArrowRight, Package, Phone } from "lucide-react";
+import { cn } from "@/lib/utils";
+import {
+  deliveryLabel,
+  formatBRL,
+  groupItemCount,
+  groupPrimaryProduct,
+  NEXT_STATUS,
+  paymentLabel,
+  type KanbanOrderGroup,
+} from "./pedidos-kanban-utils";
+
+interface PedidosKanbanCardProps {
+  group: KanbanOrderGroup;
+  productsMap: Record<string, any>;
+  onOpen: (group: KanbanOrderGroup) => void;
+  onAdvance: (group: KanbanOrderGroup) => void;
+  canWrite: boolean;
+  isDark: boolean;
+  theme: any;
+  accentColor: string;
+}
+
+const PedidosKanbanCard = ({
+  group,
+  productsMap,
+  onOpen,
+  onAdvance,
+  canWrite,
+  isDark,
+  theme,
+  accentColor,
+}: PedidosKanbanCardProps) => {
+  const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({
+    id: `card:${group.key}`,
+    data: { group },
+    disabled: !canWrite,
+  });
+
+  const firstItem = group.items[0];
+  const product = firstItem?.product_id ? productsMap[firstItem.product_id] : null;
+  const thumb = product?.image_url || product?.thumbnail || null;
+  const next = NEXT_STATUS[group.status];
+  const itemCount = groupItemCount(group);
+
+  const style: CSSProperties = {
+    transform: transform ? `translate3d(${transform.x}px, ${transform.y}px, 0)` : undefined,
+    borderLeftColor: accentColor,
+  };
+
+  return (
+    <div
+      ref={setNodeRef}
+      style={style}
+      {...listeners}
+      {...attributes}
+      onClick={() => onOpen(group)}
+      className={cn(
+        "group rounded-lg border border-l-4 p-2.5 transition-all select-none",
+        canWrite ? "cursor-grab active:cursor-grabbing" : "cursor-pointer",
+        isDark
+          ? "bg-white/[0.03] border-white/10 hover:bg-white/[0.06]"
+          : "bg-white border-slate-200 hover:shadow-md",
+        isDragging && "opacity-40",
+      )}
+    >
+      {/* Topo: número + data/hora */}
+      <div className="flex items-center justify-between gap-2 mb-1.5">
+        <span className={cn("font-mono text-[11px] font-semibold", theme.textPrimary)}>
+          #{group.order_number || "—"}
+        </span>
+        <span className={cn("text-[10px]", theme.textSecondary)}>
+          {format(new Date(group.date), "dd/MM/yy HH:mm", { locale: ptBR })}
+        </span>
+      </div>
+
+      {/* Corpo: miniatura + produto + cliente */}
+      <div className="flex items-start gap-2">
+        <div
+          className={cn(
+            "h-10 w-10 shrink-0 rounded-md overflow-hidden flex items-center justify-center border",
+            isDark ? "bg-white/5 border-white/10" : "bg-slate-100 border-slate-200",
+          )}
+        >
+          {thumb ? (
+            <img src={thumb} alt={groupPrimaryProduct(group)} className="h-full w-full object-cover" />
+          ) : (
+            <Package className={cn("h-4 w-4", theme.textMuted)} />
+          )}
+        </div>
+        <div className="min-w-0 flex-1">
+          <p className={cn("text-xs font-medium truncate", theme.textPrimary)} title={groupPrimaryProduct(group)}>
+            {groupPrimaryProduct(group)}
+          </p>
+          <p className={cn("text-xs font-bold truncate mt-0.5", theme.textPrimary)} title={group.customer?.nome || ""}>
+            {group.customer?.nome || "Cliente não informado"}
+          </p>
+          {group.customer?.telefone && (
+            <p className={cn("text-[10px] flex items-center gap-1 truncate", theme.textSecondary)}>
+              <Phone className="h-2.5 w-2.5 shrink-0" />
+              {group.customer.telefone}
+            </p>
+          )}
+        </div>
+      </div>
+
+      {/* Rodapé: valor + pagamento + entrega */}
+      <div className="mt-2 flex items-center justify-between gap-2 flex-wrap">
+        <span className={cn("text-sm font-bold", theme.textPrimary)}>{formatBRL(group.totalPrice)}</span>
+        <div className="flex items-center gap-1 flex-wrap">
+          <span
+            className={cn(
+              "text-[10px] px-1.5 py-0.5 rounded border",
+              isDark ? "bg-white/5 border-white/10 text-white/70" : "bg-slate-100 border-slate-200 text-slate-600",
+            )}
+          >
+            {paymentLabel(group.forma_pagamento)}
+          </span>
+          <span
+            className={cn(
+              "text-[10px] px-1.5 py-0.5 rounded border",
+              isDark ? "bg-white/5 border-white/10 text-white/70" : "bg-slate-100 border-slate-200 text-slate-600",
+            )}
+          >
+            {deliveryLabel(group.forma_entrega)}
+          </span>
+        </div>
+      </div>
+
+      {/* Ação rápida: avançar etapa */}
+      {canWrite && next && (
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            onAdvance(group);
+          }}
+          onPointerDown={(e) => e.stopPropagation()}
+          className={cn(
+            "mt-2 w-full flex items-center justify-center gap-1 rounded-md border px-2 py-1 text-[11px] font-medium transition-colors",
+            isDark
+              ? "border-white/10 bg-white/5 text-white/80 hover:bg-white/10"
+              : "border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100",
+          )}
+        >
+          {next.label}
+          <ArrowRight className="h-3 w-3" />
+        </button>
+      )}
+
+      {itemCount > 1 && group.items.length === 1 && (
+        <p className={cn("mt-1 text-[10px]", theme.textMuted)}>{itemCount} unidades</p>
+      )}
+    </div>
+  );
+};
+
+export default PedidosKanbanCard;

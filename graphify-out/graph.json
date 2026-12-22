@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-22T19:04:10.473417+00:00",
+  "generated_at": "2026-12-22T20:07:49.917088+00:00",
   "files": [
     {
       "path": "last_part.sql",
@@ -1106,6 +1106,10 @@
       "bytes": 825
     },
     {
+      "path": "src/hooks/usePdvServices.ts",
+      "bytes": 1621
+    },
+    {
       "path": "src/hooks/useSefazApi.ts",
       "bytes": 4437
     },
@@ -1187,7 +1191,7 @@
     },
     {
       "path": "src/hooks/useMultiStockProducts.ts",
-      "bytes": 14114
+      "bytes": 14268
     },
     {
       "path": "src/hooks/usePendingConversations.ts",
@@ -1571,7 +1575,7 @@
     },
     {
       "path": "src/lib/pdv-service-catalog.ts",
-      "bytes": 3615
+      "bytes": 6852
     },
     {
       "path": "src/lib/purchase-classification.ts",
@@ -2363,7 +2367,7 @@
     },
     {
       "path": "src/lib/offline/sync.ts",
-      "bytes": 10026
+      "bytes": 10187
     },
     {
       "path": "src/lib/__tests__/lavajato-rules.test.ts",
@@ -3811,7 +3815,7 @@
     },
     {
       "path": "src/components/app/financeiro/PDVVendasTab.tsx",
-      "bytes": 18743
+      "bytes": 19276
     },
     {
       "path": "src/components/app/financeiro/MonthlyBalancesCard.tsx",
@@ -4435,7 +4439,7 @@
     },
     {
       "path": "src/components/cliente/pedidos/pedidos-kanban-utils.ts",
-      "bytes": 20351
+      "bytes": 24020
     },
     {
       "path": "src/components/cliente/pedidos/PedidosKanbanBoard.tsx",
@@ -4451,7 +4455,7 @@
     },
     {
       "path": "src/components/cliente/pedidos/PedidosKanbanPage.tsx",
-      "bytes": 38861
+      "bytes": 47553
     },
     {
       "path": "src/components/cliente/compras/InboundInvoiceDetailSheet.tsx",
@@ -4471,11 +4475,11 @@
     },
     {
       "path": "src/components/cliente/pdv/QuotesTab.tsx",
-      "bytes": 48347
+      "bytes": 48790
     },
     {
       "path": "src/components/cliente/pdv/QuoteDetailsDialog.tsx",
-      "bytes": 10735
+      "bytes": 11213
     },
     {
       "path": "src/components/cliente/pdv/IBPTTributosSection.tsx",
@@ -4491,7 +4495,7 @@
     },
     {
       "path": "src/components/cliente/pdv/SaveQuoteDialog.tsx",
-      "bytes": 18004
+      "bytes": 18239
     },
     {
       "path": "src/components/cliente/installments/InstallmentPaymentsTable.tsx",
@@ -5964,6 +5968,10 @@
     {
       "path": "supabase/migrations/20260311123012_14ac9da7-d69c-4284-ad8c-7343433672dc.sql",
       "bytes": 333
+    },
+    {
+      "path": "supabase/migrations/20261230000000_quote_items_service_catalog.sql",
+      "bytes": 497
     },
     {
       "path": "supabase/migrations/20260328150927_31d7dbd9-b034-438a-b12a-2ab7844903d1.sql",
@@ -8814,6 +8822,22 @@
     {
       "source": "src/hooks/useReceivingTask.ts",
       "target": "zustand"
+    },
+    {
+      "source": "src/hooks/usePdvServices.ts",
+      "target": "react"
+    },
+    {
+      "source": "src/hooks/usePdvServices.ts",
+      "target": "@tanstack/react-query"
+    },
+    {
+      "source": "src/hooks/usePdvServices.ts",
+      "target": "@/integrations/supabase/client"
+    },
+    {
+      "source": "src/hooks/usePdvServices.ts",
+      "target": "@/lib/pdv-service-catalog"
     },
     {
       "source": "src/hooks/useSefazApi.ts",
@@ -39818,6 +39842,14 @@
     {
       "source": "src/components/cliente/pedidos/PedidosKanbanPage.tsx",
       "target": "@/components/ui/input"
+    },
+    {
+      "source": "src/components/cliente/pedidos/PedidosKanbanPage.tsx",
+      "target": "@/components/ui/popover"
+    },
+    {
+      "source": "src/components/cliente/pedidos/PedidosKanbanPage.tsx",
+      "target": "@/components/ui/command"
     },
     {
       "source": "src/components/cliente/pedidos/PedidosKanbanPage.tsx",

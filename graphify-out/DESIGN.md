@@ -1,6 +1,6 @@
 # Design system
 
-Generated: 2026-12-22T12:53:59.899082+00:00
+Generated: 2026-12-22T14:11:32.641670+00:00
 
 ## Tokens
 - --background: 214 32% 93% (src/index.css)
@@ -589,6 +589,7 @@ Generated: 2026-12-22T12:53:59.899082+00:00
 - src/components/cliente/financeiro/CentrosCustoAnaliseCliente.tsx
 - src/components/cliente/financeiro/CentrosCustoClienteTab.tsx
 - src/components/cliente/financeiro/ClienteExtratoTab.tsx
+- src/components/cliente/financeiro/ClienteFinanceiroShell.tsx
 - src/components/cliente/financeiro/ConfiguracoesFinanceiroTabs.tsx
 - src/components/cliente/financeiro/ConfiguracoesLancamentosTab.tsx
 - src/components/cliente/installments/InstallmentAttachments.tsx

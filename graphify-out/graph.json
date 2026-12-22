@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-22T12:53:59.899082+00:00",
+  "generated_at": "2026-12-22T14:11:32.641670+00:00",
   "files": [
     {
       "path": "last_part.sql",
@@ -111,7 +111,7 @@
     },
     {
       "path": "src/App.tsx",
-      "bytes": 21346
+      "bytes": 22636
     },
     {
       "path": "src/main.tsx",
@@ -2126,6 +2126,34 @@
       "bytes": 4168
     },
     {
+      "path": "src/pages/cliente/financeiro/ClienteFinanceiroExtrato.tsx",
+      "bytes": 622
+    },
+    {
+      "path": "src/pages/cliente/financeiro/ClienteFinanceiroCentrosCusto.tsx",
+      "bytes": 1633
+    },
+    {
+      "path": "src/pages/cliente/financeiro/ClienteFinanceiroVisaoGeral.tsx",
+      "bytes": 2279
+    },
+    {
+      "path": "src/pages/cliente/financeiro/ClienteFinanceiroProducao.tsx",
+      "bytes": 676
+    },
+    {
+      "path": "src/pages/cliente/financeiro/ClienteFinanceiroContasReceber.tsx",
+      "bytes": 548
+    },
+    {
+      "path": "src/pages/cliente/financeiro/ClienteFinanceiroContasPagar.tsx",
+      "bytes": 574
+    },
+    {
+      "path": "src/pages/cliente/financeiro/ClienteFinanceiroConfiguracoes.tsx",
+      "bytes": 619
+    },
+    {
       "path": "src/pages/cliente/pdv/PDVPedidosSite.tsx",
       "bytes": 113942
     },
@@ -2627,7 +2655,7 @@
     },
     {
       "path": "src/components/cliente/ClientLayout.tsx",
-      "bytes": 60027
+      "bytes": 68609
     },
     {
       "path": "src/components/cliente/ClientTaxPendenciesTab.tsx",
@@ -2771,7 +2799,7 @@
     },
     {
       "path": "src/components/app/AppLayout.tsx",
-      "bytes": 33458
+      "bytes": 35123
     },
     {
       "path": "src/components/app/SendDocumentsButton.tsx",
@@ -4354,12 +4382,20 @@
       "bytes": 13883
     },
     {
+      "path": "src/components/cliente/financeiro/ClienteFinanceiroShell.tsx",
+      "bytes": 3275
+    },
+    {
       "path": "src/components/cliente/financeiro/ConfiguracoesLancamentosTab.tsx",
       "bytes": 2884
     },
     {
       "path": "src/components/cliente/financeiro/CentrosCustoAnaliseCliente.tsx",
       "bytes": 1041
+    },
+    {
+      "path": "src/components/cliente/financeiro/ClienteFinanceiroSubnav.ts",
+      "bytes": 1655
     },
     {
       "path": "src/components/cliente/financeiro/ConfiguracoesFinanceiroTabs.tsx",
@@ -8141,7 +8177,31 @@
     },
     {
       "source": "src/App.tsx",
-      "target": "./pages/cliente/ClienteFinanceiro"
+      "target": "./pages/cliente/financeiro/ClienteFinanceiroVisaoGeral"
+    },
+    {
+      "source": "src/App.tsx",
+      "target": "./pages/cliente/financeiro/ClienteFinanceiroProducao"
+    },
+    {
+      "source": "src/App.tsx",
+      "target": "./pages/cliente/financeiro/ClienteFinanceiroExtrato"
+    },
+    {
+      "source": "src/App.tsx",
+      "target": "./pages/cliente/financeiro/ClienteFinanceiroContasReceber"
+    },
+    {
+      "source": "src/App.tsx",
+      "target": "./pages/cliente/financeiro/ClienteFinanceiroContasPagar"
+    },
+    {
+      "source": "src/App.tsx",
+      "target": "./pages/cliente/financeiro/ClienteFinanceiroCentrosCusto"
+    },
+    {
+      "source": "src/App.tsx",
+      "target": "./pages/cliente/financeiro/ClienteFinanceiroConfiguracoes"
     },
     {
       "source": "src/App.tsx",
@@ -15920,6 +15980,94 @@
       "target": "@/components/ui/reorderable-tabs-list"
     },
     {
+      "source": "src/pages/cliente/financeiro/ClienteFinanceiroExtrato.tsx",
+      "target": "@/components/cliente/financeiro/ClienteFinanceiroShell"
+    },
+    {
+      "source": "src/pages/cliente/financeiro/ClienteFinanceiroExtrato.tsx",
+      "target": "@/components/cliente/financeiro/ClienteExtratoTab"
+    },
+    {
+      "source": "src/pages/cliente/financeiro/ClienteFinanceiroCentrosCusto.tsx",
+      "target": "react"
+    },
+    {
+      "source": "src/pages/cliente/financeiro/ClienteFinanceiroCentrosCusto.tsx",
+      "target": "lucide-react"
+    },
+    {
+      "source": "src/pages/cliente/financeiro/ClienteFinanceiroCentrosCusto.tsx",
+      "target": "@/components/ui/tabs"
+    },
+    {
+      "source": "src/pages/cliente/financeiro/ClienteFinanceiroCentrosCusto.tsx",
+      "target": "@/components/cliente/financeiro/ClienteFinanceiroShell"
+    },
+    {
+      "source": "src/pages/cliente/financeiro/ClienteFinanceiroCentrosCusto.tsx",
+      "target": "@/components/cliente/financeiro/CentrosCustoClienteTab"
+    },
+    {
+      "source": "src/pages/cliente/financeiro/ClienteFinanceiroCentrosCusto.tsx",
+      "target": "@/components/cliente/financeiro/CentrosCustoAnaliseCliente"
+    },
+    {
+      "source": "src/pages/cliente/financeiro/ClienteFinanceiroVisaoGeral.tsx",
+      "target": "react-router-dom"
+    },
+    {
+      "source": "src/pages/cliente/financeiro/ClienteFinanceiroVisaoGeral.tsx",
+      "target": "@/components/cliente/financeiro/ClienteFinanceiroShell"
+    },
+    {
+      "source": "src/pages/cliente/financeiro/ClienteFinanceiroVisaoGeral.tsx",
+      "target": "@/components/app/financeiro/FinanceiroResumoEnxuto"
+    },
+    {
+      "source": "src/pages/cliente/financeiro/ClienteFinanceiroVisaoGeral.tsx",
+      "target": "@/components/app/financeiro/NotasFiscaisTab"
+    },
+    {
+      "source": "src/pages/cliente/financeiro/ClienteFinanceiroVisaoGeral.tsx",
+      "target": "@/components/cliente/ClientNotasEmitidasView"
+    },
+    {
+      "source": "src/pages/cliente/financeiro/ClienteFinanceiroVisaoGeral.tsx",
+      "target": "@/components/cliente/InvestmentControlTab"
+    },
+    {
+      "source": "src/pages/cliente/financeiro/ClienteFinanceiroProducao.tsx",
+      "target": "@/components/cliente/financeiro/ClienteFinanceiroShell"
+    },
+    {
+      "source": "src/pages/cliente/financeiro/ClienteFinanceiroProducao.tsx",
+      "target": "@/components/app/financeiro/TransacoesTab"
+    },
+    {
+      "source": "src/pages/cliente/financeiro/ClienteFinanceiroContasReceber.tsx",
+      "target": "@/components/cliente/financeiro/ClienteFinanceiroShell"
+    },
+    {
+      "source": "src/pages/cliente/financeiro/ClienteFinanceiroContasReceber.tsx",
+      "target": "@/components/app/financeiro/ContasAReceberTab"
+    },
+    {
+      "source": "src/pages/cliente/financeiro/ClienteFinanceiroContasPagar.tsx",
+      "target": "@/components/cliente/financeiro/ClienteFinanceiroShell"
+    },
+    {
+      "source": "src/pages/cliente/financeiro/ClienteFinanceiroContasPagar.tsx",
+      "target": "@/components/app/financeiro/ContasAPagarTab"
+    },
+    {
+      "source": "src/pages/cliente/financeiro/ClienteFinanceiroConfiguracoes.tsx",
+      "target": "@/components/cliente/financeiro/ClienteFinanceiroShell"
+    },
+    {
+      "source": "src/pages/cliente/financeiro/ClienteFinanceiroConfiguracoes.tsx",
+      "target": "@/components/cliente/financeiro/ConfiguracoesFinanceiroTabs"
+    },
+    {
       "source": "src/pages/cliente/pdv/PDVPedidosSite.tsx",
       "target": "@/hooks/usePersistentFilter"
     },
@@ -20750,6 +20898,10 @@
     {
       "source": "src/components/cliente/ClientLayout.tsx",
       "target": "@/hooks/useModulePendingCounts"
+    },
+    {
+      "source": "src/components/cliente/ClientLayout.tsx",
+      "target": "@/components/cliente/financeiro/ClienteFinanceiroSubnav"
     },
     {
       "source": "src/components/cliente/ClientLayout.tsx",
@@ -39208,6 +39360,30 @@
       "target": "@/lib/purchase-classification"
     },
     {
+      "source": "src/components/cliente/financeiro/ClienteFinanceiroShell.tsx",
+      "target": "react"
+    },
+    {
+      "source": "src/components/cliente/financeiro/ClienteFinanceiroShell.tsx",
+      "target": "lucide-react"
+    },
+    {
+      "source": "src/components/cliente/financeiro/ClienteFinanceiroShell.tsx",
+      "target": "@/components/ui/card"
+    },
+    {
+      "source": "src/components/cliente/financeiro/ClienteFinanceiroShell.tsx",
+      "target": "@/components/app/CompetenceNavigator"
+    },
+    {
+      "source": "src/components/cliente/financeiro/ClienteFinanceiroShell.tsx",
+      "target": "@/contexts/ClientContext"
+    },
+    {
+      "source": "src/components/cliente/financeiro/ClienteFinanceiroShell.tsx",
+      "target": "@/hooks/useCompetenceSelector"
+    },
+    {
       "source": "src/components/cliente/financeiro/ConfiguracoesLancamentosTab.tsx",
       "target": "@tanstack/react-query"
     },
@@ -39238,6 +39414,10 @@
     {
       "source": "src/components/cliente/financeiro/CentrosCustoAnaliseCliente.tsx",
       "target": "@/components/app/financeiro/CentroCustoAnalisePanel"
+    },
+    {
+      "source": "src/components/cliente/financeiro/ClienteFinanceiroSubnav.ts",
+      "target": "lucide-react"
     },
     {
       "source": "src/components/cliente/financeiro/ConfiguracoesFinanceiroTabs.tsx",

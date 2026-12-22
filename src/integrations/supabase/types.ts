@@ -746,6 +746,311 @@ export type Database = {
           },
         ]
       }
+      certificate_history: {
+        Row: {
+          action: string
+          certificate_id: string | null
+          certificate_type: string | null
+          certificate_valid_until: string | null
+          certificate_value: number | null
+          changed_by: string | null
+          changed_by_name: string | null
+          company_id: string
+          created_at: string
+          environment: string | null
+          holder_name: string | null
+          id: string
+          notes: string | null
+          tenant_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          certificate_id?: string | null
+          certificate_type?: string | null
+          certificate_valid_until?: string | null
+          certificate_value?: number | null
+          changed_by?: string | null
+          changed_by_name?: string | null
+          company_id: string
+          created_at?: string
+          environment?: string | null
+          holder_name?: string | null
+          id?: string
+          notes?: string | null
+          tenant_id?: string | null
+        }
+        Update: {
+          action?: string
+          certificate_id?: string | null
+          certificate_type?: string | null
+          certificate_valid_until?: string | null
+          certificate_value?: number | null
+          changed_by?: string | null
+          changed_by_name?: string | null
+          company_id?: string
+          created_at?: string
+          environment?: string | null
+          holder_name?: string | null
+          id?: string
+          notes?: string | null
+          tenant_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "certificate_history_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      certificate_notification_company_settings: {
+        Row: {
+          alerts_enabled: boolean
+          company_id: string
+          email_enabled: boolean
+          notes: string | null
+          tenant_id: string
+          updated_at: string
+          whatsapp_enabled: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          alerts_enabled?: boolean
+          company_id: string
+          email_enabled?: boolean
+          notes?: string | null
+          tenant_id: string
+          updated_at?: string
+          whatsapp_enabled?: boolean
+        }
+        Update: {
+          alerts_enabled?: boolean
+          company_id?: string
+          email_enabled?: boolean
+          notes?: string | null
+          tenant_id?: string
+          updated_at?: string
+          whatsapp_enabled?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "certificate_notification_company_settings_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: true
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "certificate_notification_company_settings_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      certificate_notification_log: {
+        Row: {
+          certificate_type: string | null
+          certificate_valid_until: string | null
+          channel: string
+          company_id: string | null
+          created_at: string
+          error: string | null
+          id: string
+          idempotency_key: string
+          provider_message_id: string | null
+          recipient_email: string | null
+          recipient_kind: string | null
+          recipient_name: string | null
+          recipient_phone: string | null
+          stage_days: number
+          status: string
+          tenant_id: string | null
+          trigger_source: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          certificate_type?: string | null
+          certificate_valid_until?: string | null
+          channel: string
+          company_id?: string | null
+          created_at?: string
+          error?: string | null
+          id?: string
+          idempotency_key: string
+          provider_message_id?: string | null
+          recipient_email?: string | null
+          recipient_kind?: string | null
+          recipient_name?: string | null
+          recipient_phone?: string | null
+          stage_days: number
+          status?: string
+          tenant_id?: string | null
+          trigger_source?: string
+          updated_at?: string
+        }
+        Update: {
+          certificate_type?: string | null
+          certificate_valid_until?: string | null
+          channel?: string
+          company_id?: string | null
+          created_at?: string
+          error?: string | null
+          id?: string
+          idempotency_key?: string
+          provider_message_id?: string | null
+          recipient_email?: string | null
+          recipient_kind?: string | null
+          recipient_name?: string | null
+          recipient_phone?: string | null
+          stage_days?: number
+          status?: string
+          tenant_id?: string | null
+          trigger_source?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "certificate_notification_log_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      certificate_notification_recipients: {
+        Row: {
+          active: boolean
+          channels: string[]
+          company_id: string | null
+          created_at: string
+          email: string | null
+          id: string
+          kind: string
+          name: string
+          phone: string | null
+          tenant_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          channels?: string[]
+          company_id?: string | null
+          created_at?: string
+          email?: string | null
+          id?: string
+          kind?: string
+          name: string
+          phone?: string | null
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          channels?: string[]
+          company_id?: string | null
+          created_at?: string
+          email?: string | null
+          id?: string
+          kind?: string
+          name?: string
+          phone?: string | null
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "certificate_notification_recipients_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "certificate_notification_recipients_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      certificate_notification_settings: {
+        Row: {
+          created_at: string
+          email_enabled: boolean
+          enabled: boolean
+          id: string
+          last_run_at: string | null
+          notify_admin: boolean
+          notify_colaborador: boolean
+          notify_outros: boolean
+          notify_rt_principal: boolean
+          notify_rt_secundarios: boolean
+          send_hour: number
+          stages: number[]
+          templates: NonNullable<Json>
+          tenant_id: string
+          timezone: string
+          updated_at: string
+          whatsapp_enabled: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          email_enabled?: boolean
+          enabled?: boolean
+          id?: string
+          last_run_at?: string | null
+          notify_admin?: boolean
+          notify_colaborador?: boolean
+          notify_outros?: boolean
+          notify_rt_principal?: boolean
+          notify_rt_secundarios?: boolean
+          send_hour?: number
+          stages?: number[]
+          templates?: NonNullable<Json>
+          tenant_id: string
+          timezone?: string
+          updated_at?: string
+          whatsapp_enabled?: boolean
+        }
+        Update: {
+          created_at?: string
+          email_enabled?: boolean
+          enabled?: boolean
+          id?: string
+          last_run_at?: string | null
+          notify_admin?: boolean
+          notify_colaborador?: boolean
+          notify_outros?: boolean
+          notify_rt_principal?: boolean
+          notify_rt_secundarios?: boolean
+          send_hour?: number
+          stages?: number[]
+          templates?: NonNullable<Json>
+          tenant_id?: string
+          timezone?: string
+          updated_at?: string
+          whatsapp_enabled?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "certificate_notification_settings_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: true
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       certificate_sales: {
         Row: {
           cliente_documento: string | null
@@ -4028,6 +4333,52 @@ export type Database = {
           },
         ]
       }
+      company_responsaveis_tecnicos: {
+        Row: {
+          company_id: string
+          created_at: string
+          funcao: string | null
+          id: string
+          principal: boolean
+          responsavel_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          company_id: string
+          created_at?: string
+          funcao?: string | null
+          id?: string
+          principal?: boolean
+          responsavel_id: string
+          updated_at?: string
+        }
+        Update: {
+          company_id?: string
+          created_at?: string
+          funcao?: string | null
+          id?: string
+          principal?: boolean
+          responsavel_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "company_responsaveis_tecnicos_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "company_responsaveis_tecnicos_responsavel_id_fkey"
+            columns: ["responsavel_id"]
+            isOneToOne: false
+            referencedRelation: "responsaveis_tecnicos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       company_responsibles: {
         Row: {
           company_id: string
@@ -5396,6 +5747,107 @@ export type Database = {
             columns: ["service_catalog_id"]
             isOneToOne: false
             referencedRelation: "service_catalog"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      decimo_terceiro_colaboradores: {
+        Row: {
+          ano: number
+          company_id: string
+          created_at: string
+          employee_id: string
+          id: string
+          observacao: string | null
+          situacao_pagamento: string
+          updated_at: string
+          valor_integral: number | null
+          valor_primeira_parcela: number | null
+          valor_segunda_parcela: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          ano: number
+          company_id: string
+          created_at?: string
+          employee_id: string
+          id?: string
+          observacao?: string | null
+          situacao_pagamento?: string
+          updated_at?: string
+          valor_integral?: number | null
+          valor_primeira_parcela?: number | null
+          valor_segunda_parcela?: number | null
+        }
+        Update: {
+          ano?: number
+          company_id?: string
+          created_at?: string
+          employee_id?: string
+          id?: string
+          observacao?: string | null
+          situacao_pagamento?: string
+          updated_at?: string
+          valor_integral?: number | null
+          valor_primeira_parcela?: number | null
+          valor_segunda_parcela?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "decimo_terceiro_colaboradores_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "decimo_terceiro_colaboradores_employee_id_fkey"
+            columns: ["employee_id"]
+            isOneToOne: false
+            referencedRelation: "employees"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "decimo_terceiro_colaboradores_employee_id_fkey"
+            columns: ["employee_id"]
+            isOneToOne: false
+            referencedRelation: "employees_safe"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      decimo_terceiro_config: {
+        Row: {
+          ativo: boolean
+          company_id: string
+          created_at: string
+          mes_pagamento_integral: number
+          modalidade: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          ativo?: boolean
+          company_id: string
+          created_at?: string
+          mes_pagamento_integral?: number
+          modalidade?: string
+          updated_at?: string
+        }
+        Update: {
+          ativo?: boolean
+          company_id?: string
+          created_at?: string
+          mes_pagamento_integral?: number
+          modalidade?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "decimo_terceiro_config_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: true
+            referencedRelation: "companies"
             referencedColumns: ["id"]
           },
         ]
@@ -10070,6 +10522,10 @@ export type Database = {
           fotos_depois: string[] | null
           id: string
           inicio_at: string | null
+          nota_fiscal_chave: string | null
+          nota_fiscal_emitida_em: string | null
+          nota_fiscal_numero: string | null
+          nota_fiscal_url: string | null
           numero: number | null
           observacoes: string | null
           pagamento_status: string | null
@@ -10125,6 +10581,10 @@ export type Database = {
           fotos_depois?: string[] | null
           id?: string
           inicio_at?: string | null
+          nota_fiscal_chave?: string | null
+          nota_fiscal_emitida_em?: string | null
+          nota_fiscal_numero?: string | null
+          nota_fiscal_url?: string | null
           numero?: number | null
           observacoes?: string | null
           pagamento_status?: string | null
@@ -10179,6 +10639,10 @@ export type Database = {
           fotos_depois?: string[] | null
           id?: string
           inicio_at?: string | null
+          nota_fiscal_chave?: string | null
+          nota_fiscal_emitida_em?: string | null
+          nota_fiscal_numero?: string | null
+          nota_fiscal_url?: string | null
           numero?: number | null
           observacoes?: string | null
           pagamento_status?: string | null
@@ -13706,6 +14170,7 @@ export type Database = {
           reducao_bc_icms: number | null
           reducao_bc_icms_st: number | null
           reserved_quantity: number
+          service_catalog_id: string | null
           sku: string | null
           stock_quantity: number | null
           tipo_base_icms: string
@@ -13783,6 +14248,7 @@ export type Database = {
           reducao_bc_icms?: number | null
           reducao_bc_icms_st?: number | null
           reserved_quantity?: number
+          service_catalog_id?: string | null
           sku?: string | null
           stock_quantity?: number | null
           tipo_base_icms?: string
@@ -13859,6 +14325,7 @@ export type Database = {
           reducao_bc_icms?: number | null
           reducao_bc_icms_st?: number | null
           reserved_quantity?: number
+          service_catalog_id?: string | null
           sku?: string | null
           stock_quantity?: number | null
           tipo_base_icms?: string
@@ -14642,6 +15109,7 @@ export type Database = {
           quantity: number
           quote_id: string
           serial_numbers: string[] | null
+          service_catalog_id: string | null
           sku: string | null
           source_available_qty: number | null
           source_branch_name: string | null
@@ -14671,6 +15139,7 @@ export type Database = {
           quantity?: number
           quote_id: string
           serial_numbers?: string[] | null
+          service_catalog_id?: string | null
           sku?: string | null
           source_available_qty?: number | null
           source_branch_name?: string | null
@@ -14699,6 +15168,7 @@ export type Database = {
           quantity?: number
           quote_id?: string
           serial_numbers?: string[] | null
+          service_catalog_id?: string | null
           sku?: string | null
           source_available_qty?: number | null
           source_branch_name?: string | null
@@ -14717,6 +15187,13 @@ export type Database = {
             columns: ["quote_id"]
             isOneToOne: false
             referencedRelation: "quotes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "quote_items_service_catalog_id_fkey"
+            columns: ["service_catalog_id"]
+            isOneToOne: false
+            referencedRelation: "service_catalog"
             referencedColumns: ["id"]
           },
         ]
@@ -15244,6 +15721,96 @@ export type Database = {
             columns: ["recipient_id"]
             isOneToOne: false
             referencedRelation: "payment_recipients"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      responsaveis_tecnicos: {
+        Row: {
+          ativo: boolean
+          bairro: string | null
+          cargo: string | null
+          celular: string | null
+          cep: string | null
+          complemento: string | null
+          cpf: string
+          crc_categoria: string | null
+          crc_numero: string
+          crc_situacao: string
+          crc_uf: string
+          created_at: string
+          data_nascimento: string | null
+          email: string | null
+          id: string
+          logradouro: string | null
+          municipio: string | null
+          nome: string
+          numero: string | null
+          observacoes: string | null
+          telefone: string | null
+          tenant_id: string
+          uf: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          ativo?: boolean
+          bairro?: string | null
+          cargo?: string | null
+          celular?: string | null
+          cep?: string | null
+          complemento?: string | null
+          cpf: string
+          crc_categoria?: string | null
+          crc_numero: string
+          crc_situacao?: string
+          crc_uf: string
+          created_at?: string
+          data_nascimento?: string | null
+          email?: string | null
+          id?: string
+          logradouro?: string | null
+          municipio?: string | null
+          nome: string
+          numero?: string | null
+          observacoes?: string | null
+          telefone?: string | null
+          tenant_id: string
+          uf?: string | null
+          updated_at?: string
+        }
+        Update: {
+          ativo?: boolean
+          bairro?: string | null
+          cargo?: string | null
+          celular?: string | null
+          cep?: string | null
+          complemento?: string | null
+          cpf?: string
+          crc_categoria?: string | null
+          crc_numero?: string
+          crc_situacao?: string
+          crc_uf?: string
+          created_at?: string
+          data_nascimento?: string | null
+          email?: string | null
+          id?: string
+          logradouro?: string | null
+          municipio?: string | null
+          nome?: string
+          numero?: string | null
+          observacoes?: string | null
+          telefone?: string | null
+          tenant_id?: string
+          uf?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "responsaveis_tecnicos_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
             referencedColumns: ["id"]
           },
         ]
@@ -16003,6 +16570,195 @@ export type Database = {
             foreignKeyName: "sefaz_central_runs_company_id_fkey"
             columns: ["company_id"]
             isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      sefaz_sync_job_items: {
+        Row: {
+          access_key: string | null
+          company_id: string
+          competencia: string | null
+          created_at: string
+          document_key: string | null
+          documento: string | null
+          filename: string | null
+          id: string
+          job_id: string
+          mensagem: string | null
+          operacao: string | null
+          resultado: string
+          run_id: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          access_key?: string | null
+          company_id: string
+          competencia?: string | null
+          created_at?: string
+          document_key?: string | null
+          documento?: string | null
+          filename?: string | null
+          id?: string
+          job_id: string
+          mensagem?: string | null
+          operacao?: string | null
+          resultado?: string
+          run_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          access_key?: string | null
+          company_id?: string
+          competencia?: string | null
+          created_at?: string
+          document_key?: string | null
+          documento?: string | null
+          filename?: string | null
+          id?: string
+          job_id?: string
+          mensagem?: string | null
+          operacao?: string | null
+          resultado?: string
+          run_id?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sefaz_sync_job_items_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "sefaz_sync_jobs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      sefaz_sync_jobs: {
+        Row: {
+          cnpj: string
+          company_id: string
+          competencia_final: string
+          competencia_inicial: string
+          created_at: string
+          documento: string
+          duracao_ms: number | null
+          erro: string | null
+          finished_at: string | null
+          formato: string
+          id: string
+          mensagem: string | null
+          mode: string
+          operacao: string
+          requested_by: string | null
+          requested_by_name: string | null
+          runs: NonNullable<Json>
+          started_at: string | null
+          status: string
+          tenant_id: string | null
+          total_arquivos: number
+          total_duplicados: number
+          total_encontrados: number
+          total_erros: number
+          total_existentes: number
+          total_importados: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          cnpj: string
+          company_id: string
+          competencia_final: string
+          competencia_inicial: string
+          created_at?: string
+          documento: string
+          duracao_ms?: number | null
+          erro?: string | null
+          finished_at?: string | null
+          formato?: string
+          id?: string
+          mensagem?: string | null
+          mode: string
+          operacao: string
+          requested_by?: string | null
+          requested_by_name?: string | null
+          runs?: NonNullable<Json>
+          started_at?: string | null
+          status?: string
+          tenant_id?: string | null
+          total_arquivos?: number
+          total_duplicados?: number
+          total_encontrados?: number
+          total_erros?: number
+          total_existentes?: number
+          total_importados?: number
+          updated_at?: string
+        }
+        Update: {
+          cnpj?: string
+          company_id?: string
+          competencia_final?: string
+          competencia_inicial?: string
+          created_at?: string
+          documento?: string
+          duracao_ms?: number | null
+          erro?: string | null
+          finished_at?: string | null
+          formato?: string
+          id?: string
+          mensagem?: string | null
+          mode?: string
+          operacao?: string
+          requested_by?: string | null
+          requested_by_name?: string | null
+          runs?: NonNullable<Json>
+          started_at?: string | null
+          status?: string
+          tenant_id?: string | null
+          total_arquivos?: number
+          total_duplicados?: number
+          total_encontrados?: number
+          total_erros?: number
+          total_existentes?: number
+          total_importados?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sefaz_sync_jobs_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      sefaz_sync_state: {
+        Row: {
+          company_id: string
+          last_incremental_at: string | null
+          last_nsu: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          company_id: string
+          last_incremental_at?: string | null
+          last_nsu?: string | null
+          updated_at?: string
+        }
+        Update: {
+          company_id?: string
+          last_incremental_at?: string | null
+          last_nsu?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sefaz_sync_state_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: true
             referencedRelation: "companies"
             referencedColumns: ["id"]
           },
@@ -16937,6 +17693,152 @@ export type Database = {
           vencimento_padrao?: number | null
         }
         Relationships: []
+      }
+      tax_reform_params: {
+        Row: {
+          ano: number
+          cbs: number
+          created_at: string
+          fase: string
+          fonte: string
+          ibs: number
+          is_estimado: number
+          observacao: string
+          updated_at: string
+          vigencia_inicio: string
+        }
+        ComputedFields: never
+        Insert: {
+          ano: number
+          cbs?: number
+          created_at?: string
+          fase?: string
+          fonte?: string
+          ibs?: number
+          is_estimado?: number
+          observacao?: string
+          updated_at?: string
+          vigencia_inicio: string
+        }
+        Update: {
+          ano?: number
+          cbs?: number
+          created_at?: string
+          fase?: string
+          fonte?: string
+          ibs?: number
+          is_estimado?: number
+          observacao?: string
+          updated_at?: string
+          vigencia_inicio?: string
+        }
+        Relationships: []
+      }
+      tax_simulator_params: {
+        Row: {
+          aliquota_nominal: number
+          anexo: string
+          ano: number
+          created_at: string
+          faixa: number
+          fonte: string
+          id: string
+          parcela_deduzir: number
+          rbt12_max: number | null
+          rbt12_min: number
+          reparticao: NonNullable<Json>
+          updated_at: string
+          vigencia_fim: string | null
+          vigencia_inicio: string
+        }
+        ComputedFields: never
+        Insert: {
+          aliquota_nominal: number
+          anexo: string
+          ano: number
+          created_at?: string
+          faixa: number
+          fonte?: string
+          id?: string
+          parcela_deduzir?: number
+          rbt12_max?: number | null
+          rbt12_min?: number
+          reparticao?: NonNullable<Json>
+          updated_at?: string
+          vigencia_fim?: string | null
+          vigencia_inicio: string
+        }
+        Update: {
+          aliquota_nominal?: number
+          anexo?: string
+          ano?: number
+          created_at?: string
+          faixa?: number
+          fonte?: string
+          id?: string
+          parcela_deduzir?: number
+          rbt12_max?: number | null
+          rbt12_min?: number
+          reparticao?: NonNullable<Json>
+          updated_at?: string
+          vigencia_fim?: string | null
+          vigencia_inicio?: string
+        }
+        Relationships: []
+      }
+      tax_simulator_runs: {
+        Row: {
+          aliquota_efetiva: number
+          company_id: string
+          competencia: string
+          created_at: string
+          created_by: string | null
+          id: string
+          imposto_estimado: number
+          origem: string
+          rbt12: number
+          receita_mes: number
+          regime: string
+          resultado: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          aliquota_efetiva?: number
+          company_id: string
+          competencia: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          imposto_estimado?: number
+          origem?: string
+          rbt12?: number
+          receita_mes?: number
+          regime?: string
+          resultado?: NonNullable<Json>
+        }
+        Update: {
+          aliquota_efetiva?: number
+          company_id?: string
+          competencia?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          imposto_estimado?: number
+          origem?: string
+          rbt12?: number
+          receita_mes?: number
+          regime?: string
+          resultado?: NonNullable<Json>
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tax_simulator_runs_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       tenants: {
         Row: {
@@ -19112,6 +20014,18 @@ export type Database = {
         }
         Returns: Json
       }
+      calcular_simples_nacional: {
+        Args: {
+          _anexo_servicos?: string
+          _company_id: string
+          _competencia: string
+          _folha12?: number
+          _rbt12?: number
+          _receita_comercio?: number
+          _receita_servicos?: number
+        }
+        Returns: Json
+      }
       can_access_company: {
         Args: { _company_id: string; _user_id: string }
         Returns: boolean
@@ -19691,6 +20605,10 @@ export type Database = {
         }
         Returns: Json
       }
+      revert_purchase_receiving: {
+        Args: { p_purchase_id: string }
+        Returns: Json
+      }
       save_company_purchase_logistics: {
         Args: { p_company_id: string; p_types: Json }
         Returns: Json
@@ -19734,6 +20652,13 @@ export type Database = {
           _period: Json
         }
         Returns: string
+      }
+      search_quote_ids: {
+        Args: { p_company_id: string; p_term: string }
+        Returns: {
+          matched_products: string[]
+          quote_id: string
+        }[]
       }
       seed_default_lavajato_catalog: {
         Args: { p_company_id: string }

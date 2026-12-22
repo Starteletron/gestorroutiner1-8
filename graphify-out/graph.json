@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-22T23:21:34.085181+00:00",
+  "generated_at": "2026-12-22T23:27:50.220428+00:00",
   "files": [
     {
       "path": "last_part.sql",
@@ -4474,12 +4474,16 @@
       "bytes": 24020
     },
     {
+      "path": "src/components/cliente/pedidos/KanbanInvoiceActions.tsx",
+      "bytes": 16400
+    },
+    {
       "path": "src/components/cliente/pedidos/PedidosKanbanBoard.tsx",
       "bytes": 8452
     },
     {
       "path": "src/components/cliente/pedidos/PedidosKanbanCard.tsx",
-      "bytes": 10046
+      "bytes": 9378
     },
     {
       "path": "src/components/cliente/pedidos/KanbanInvoiceDialog.tsx",
@@ -39964,6 +39968,58 @@
       "target": "lucide-react"
     },
     {
+      "source": "src/components/cliente/pedidos/KanbanInvoiceActions.tsx",
+      "target": "react"
+    },
+    {
+      "source": "src/components/cliente/pedidos/KanbanInvoiceActions.tsx",
+      "target": "@tanstack/react-query"
+    },
+    {
+      "source": "src/components/cliente/pedidos/KanbanInvoiceActions.tsx",
+      "target": "@/integrations/supabase/client"
+    },
+    {
+      "source": "src/components/cliente/pedidos/KanbanInvoiceActions.tsx",
+      "target": "sonner"
+    },
+    {
+      "source": "src/components/cliente/pedidos/KanbanInvoiceActions.tsx",
+      "target": "lucide-react"
+    },
+    {
+      "source": "src/components/cliente/pedidos/KanbanInvoiceActions.tsx",
+      "target": "@/lib/utils"
+    },
+    {
+      "source": "src/components/cliente/pedidos/KanbanInvoiceActions.tsx",
+      "target": "@/components/ui/dropdown-menu"
+    },
+    {
+      "source": "src/components/cliente/pedidos/KanbanInvoiceActions.tsx",
+      "target": "@/components/ui/dialog"
+    },
+    {
+      "source": "src/components/cliente/pedidos/KanbanInvoiceActions.tsx",
+      "target": "@/components/ui/button"
+    },
+    {
+      "source": "src/components/cliente/pedidos/KanbanInvoiceActions.tsx",
+      "target": "@/components/ui/label"
+    },
+    {
+      "source": "src/components/cliente/pedidos/KanbanInvoiceActions.tsx",
+      "target": "@/components/ui/textarea"
+    },
+    {
+      "source": "src/components/cliente/pedidos/KanbanInvoiceActions.tsx",
+      "target": "@/components/fiscal/DanfeViewerDialog"
+    },
+    {
+      "source": "src/components/cliente/pedidos/KanbanInvoiceActions.tsx",
+      "target": "./pedidos-kanban-utils"
+    },
+    {
       "source": "src/components/cliente/pedidos/PedidosKanbanBoard.tsx",
       "target": "react"
     },
@@ -40010,6 +40066,10 @@
     {
       "source": "src/components/cliente/pedidos/PedidosKanbanCard.tsx",
       "target": "@/lib/utils"
+    },
+    {
+      "source": "src/components/cliente/pedidos/PedidosKanbanCard.tsx",
+      "target": "./KanbanInvoiceActions"
     },
     {
       "source": "src/components/cliente/pedidos/PedidosKanbanCard.tsx",

@@ -1,6 +1,6 @@
 # Design system
 
-Generated: 2026-12-23T14:37:11.365212+00:00
+Generated: 2026-12-23T14:43:09.448509+00:00
 
 ## Tokens
 - --background: 214 32% 93% (src/index.css)
@@ -612,6 +612,7 @@ Generated: 2026-12-23T14:37:11.365212+00:00
 - src/components/cliente/pdv/QuotesTab.tsx
 - src/components/cliente/pdv/SalesQuotesTimeline.tsx
 - src/components/cliente/pdv/SaveQuoteDialog.tsx
+- src/components/cliente/pedidos/InvoiceSendDialog.tsx
 - src/components/cliente/pedidos/KanbanInvoiceActions.tsx
 - src/components/cliente/pedidos/KanbanInvoiceDialog.tsx
 - src/components/cliente/pedidos/PedidosKanbanBoard.tsx

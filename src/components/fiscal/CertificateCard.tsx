@@ -9,9 +9,10 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { AlertCircle, CheckCircle2, FileKey, Loader2 } from "lucide-react";
+import { useOfficeSpedyCredentialsStatus, syncOfficeSpedyKeyToFiscalSettings } from "@/hooks/useOfficeSpedyCredentials";
 
 const CERT_FIELDS =
-  "id, spedy_company_id, spedy_environment, spedy_api_key_encrypted, spedy_company_api_key_encrypted, spedy_company_api_key_sandbox_encrypted, spedy_company_api_key_production_encrypted, certificate_status, certificate_environment, certificate_valid_until, certificate_holder_name, certificate_document, certificate_uploaded_at, certificate_last_validation_at, certificate_message";
+  "id, tenant_id, spedy_company_id, spedy_environment, spedy_api_key_encrypted, spedy_api_key_production_encrypted, spedy_api_key_sandbox_encrypted, spedy_company_api_key_encrypted, spedy_company_api_key_sandbox_encrypted, spedy_company_api_key_production_encrypted, certificate_status, certificate_environment, certificate_valid_until, certificate_holder_name, certificate_document, certificate_uploaded_at, certificate_last_validation_at, certificate_message";
 
 /** Estado do certificado A1 da empresa, considerando o ambiente ativo da Spedy. */
 export function useCompanyCertificate(companyId?: string) {
@@ -91,7 +92,12 @@ export default function CertificateCard({
   const fileRef = useRef<HTMLInputElement>(null);
 
   const company = cert.company;
-  const hasKey = !!company?.spedy_api_key_encrypted;
+  const officeKeys = useOfficeSpedyCredentialsStatus(company?.tenant_id ?? null);
+  const officeKeyActive = !!officeKeys.data?.find((k) => k.environment === cert.activeEnv)?.configured;
+  const companyKeyActive = cert.activeEnv === "production"
+    ? !!company?.spedy_api_key_production_encrypted
+    : !!company?.spedy_api_key_sandbox_encrypted;
+  const hasKey = !!company?.spedy_api_key_encrypted || companyKeyActive || officeKeyActive;
   const hasSpedy = !!company?.spedy_company_id;
 
   const invalidate = () => {
@@ -111,6 +117,10 @@ export default function CertificateCard({
       }
       const token = sessionData?.session?.access_token;
       if (!token) throw new Error("Sessão expirada. Faça login novamente.");
+      // Garante que a chave da conta do escritório esteja disponível para a Spedy.
+      try {
+        await syncOfficeSpedyKeyToFiscalSettings(company?.tenant_id ?? null);
+      } catch { /* segue com a chave da empresa */ }
       const { data, error } = await supabase.functions.invoke("spedy-company-config", {
         body: { action, company_id: companyId, ...extra },
         headers: { Authorization: `Bearer ${token}` },

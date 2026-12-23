@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-23T13:07:43.937195+00:00",
+  "generated_at": "2026-12-23T13:29:00.187121+00:00",
   "files": [
     {
       "path": "last_part.sql",
@@ -3031,7 +3031,7 @@
     },
     {
       "path": "src/components/fiscal/CertificateCard.tsx",
-      "bytes": 14239
+      "bytes": 15055
     },
     {
       "path": "src/components/fiscal/ServiceImportDialog.tsx",
@@ -5320,6 +5320,10 @@
     {
       "path": "supabase/migrations/20260904122524_7525829c-42d6-4435-89ca-3e1b7f882b00.sql",
       "bytes": 320
+    },
+    {
+      "path": "supabase/migrations/20270110000000_spedy_account_key_fallback_v2.sql",
+      "bytes": 3900
     },
     {
       "path": "supabase/migrations/20260726132907_06ea5add-4c1f-4995-b564-f88859db72ed.sql",
@@ -24366,6 +24370,10 @@
     {
       "source": "src/components/fiscal/CertificateCard.tsx",
       "target": "lucide-react"
+    },
+    {
+      "source": "src/components/fiscal/CertificateCard.tsx",
+      "target": "@/hooks/useOfficeSpedyCredentials"
     },
     {
       "source": "src/components/fiscal/ServiceImportDialog.tsx",

@@ -5,7 +5,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { FileSignature, HandCoins, Paperclip, Search, Undo2, X } from "lucide-react";
+import { FileSignature, HandCoins, History, Paperclip, Search, Undo2, X } from "lucide-react";
+import ReceivableTitlePaymentsSheet from "./ReceivableTitlePaymentsSheet";
 import { cn } from "@/lib/utils";
 import type { SaleReceivable } from "@/hooks/useSaleReceivables";
 import type { ManualReceivable, ReceivedReceipt } from "@/hooks/useManualReceivables";
@@ -194,10 +195,13 @@ const ReceivableClientSheet = ({ titulo, contractNumber = null, notas: shownNote
   const isContract = !!contractNumber;
   // Pesquisa interna: independente por cliente/contrato (o componente é remontado por chave a cada grupo aberto).
   const [query, setQuery] = useState("");
+  // Título aberto no histórico de pagamentos (clique na linha ou no botão "Ver pagamentos").
+  const [payingNote, setPayingNote] = useState<Note | null>(null);
   const filteredNotes = useMemo(() => filterReceivableRows(shownNotes, query), [shownNotes, query]);
   const searching = query.trim().length > 0;
 
   return (
+    <>
     <Sheet open onOpenChange={(o) => !o && onClose()}>
       <SheetContent className="w-full sm:w-[94vw] sm:max-w-6xl overflow-y-auto pb-24 sm:pb-8">
         <SheetHeader className="pr-6 text-left">
@@ -286,7 +290,11 @@ const ReceivableClientSheet = ({ titulo, contractNumber = null, notas: shownNote
                       const doc = docNumber(n);
                       return (
                         <Fragment key={`${n.kind}-${n.id}`}>
-                          <TableRow className={cn("align-top", overdue && "bg-destructive/[0.04]")}>
+                          <TableRow
+                            className={cn("align-top cursor-pointer transition-colors hover:bg-muted/40", overdue && "bg-destructive/[0.04]")}
+                            onClick={() => setPayingNote(n)}
+                            title="Clique para ver como este título foi pago"
+                          >
                             <TableCell className="min-w-[190px] align-top">
                               <p className="font-semibold">{n.label}</p>
                               {doc && doc !== n.label && <p className="mt-0.5 text-[11px] text-muted-foreground">{doc}</p>}
@@ -315,7 +323,28 @@ const ReceivableClientSheet = ({ titulo, contractNumber = null, notas: shownNote
                             <TableCell className="text-right whitespace-nowrap align-top tabular-nums text-emerald-600 dark:text-emerald-400">{brl(n.pago)}</TableCell>
                             <TableCell className={cn("text-right whitespace-nowrap align-top font-semibold tabular-nums", overdue ? "text-destructive" : "text-amber-600 dark:text-amber-400")}>{brl(n.saldo)}</TableCell>
                             <TableCell className="text-right align-top">
-                              {n.kind !== "nf" && <Button size="sm" variant="outline" className="h-7 text-[11px]" aria-label={`Baixar ${n.label}`} onClick={() => onBaixar(n)}><HandCoins className="h-3 w-3 mr-1" /> Baixar</Button>}
+                              <div className="flex flex-col items-end gap-1">
+                                <Button
+                                  size="sm"
+                                  variant="ghost"
+                                  className="h-7 text-[11px]"
+                                  aria-label={`Ver pagamentos de ${n.label}`}
+                                  onClick={(e) => { e.stopPropagation(); setPayingNote(n); }}
+                                >
+                                  <History className="h-3 w-3 mr-1" /> Ver pagamentos
+                                </Button>
+                                {n.kind !== "nf" && (
+                                  <Button
+                                    size="sm"
+                                    variant="outline"
+                                    className="h-7 text-[11px]"
+                                    aria-label={`Baixar ${n.label}`}
+                                    onClick={(e) => { e.stopPropagation(); onBaixar(n); }}
+                                  >
+                                    <HandCoins className="h-3 w-3 mr-1" /> Baixar
+                                  </Button>
+                                )}
+                              </div>
                             </TableCell>
                           </TableRow>
                           {(n.sale || n.title) && <TableRow className="bg-muted/20"><TableCell colSpan={8}><NoteDetails n={n} advances={advances} /></TableCell></TableRow>}
@@ -342,6 +371,7 @@ const ReceivableClientSheet = ({ titulo, contractNumber = null, notas: shownNote
                         "rounded-xl border border-border bg-card p-3 shadow-sm",
                         overdue && "border-destructive/40 bg-destructive/[0.03]",
                       )}
+                      onClick={() => setPayingNote(n)}
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
@@ -374,11 +404,28 @@ const ReceivableClientSheet = ({ titulo, contractNumber = null, notas: shownNote
                         </div>
                       </div>
 
-                      {n.kind !== "nf" && (
-                        <Button size="sm" variant="outline" className="mt-2 h-8 w-full text-xs" aria-label={`Baixar ${n.label}`} onClick={() => onBaixar(n)}>
-                          <HandCoins className="mr-1 h-3.5 w-3.5" /> Baixar
+                      <div className="mt-2 grid grid-cols-2 gap-2">
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          className="h-8 text-xs"
+                          aria-label={`Ver pagamentos de ${n.label}`}
+                          onClick={(e) => { e.stopPropagation(); setPayingNote(n); }}
+                        >
+                          <History className="mr-1 h-3.5 w-3.5" /> Pagamentos
                         </Button>
-                      )}
+                        {n.kind !== "nf" && (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="h-8 text-xs"
+                            aria-label={`Baixar ${n.label}`}
+                            onClick={(e) => { e.stopPropagation(); onBaixar(n); }}
+                          >
+                            <HandCoins className="mr-1 h-3.5 w-3.5" /> Baixar
+                          </Button>
+                        )}
+                      </div>
 
                       {(() => {
                         const linked = advances.filter((a) => advanceReceiptMatchesNote(a, n));
@@ -438,6 +485,15 @@ const ReceivableClientSheet = ({ titulo, contractNumber = null, notas: shownNote
         </div>
       </SheetContent>
     </Sheet>
+    {payingNote && (
+      <ReceivableTitlePaymentsSheet
+        note={payingNote}
+        advances={advances}
+        today={today}
+        onClose={() => setPayingNote(null)}
+      />
+    )}
+    </>
   );
 };
 

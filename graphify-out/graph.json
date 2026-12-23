@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-23T04:11:45.686947+00:00",
+  "generated_at": "2026-12-23T04:25:16.940695+00:00",
   "files": [
     {
       "path": "last_part.sql",
@@ -3975,7 +3975,7 @@
     },
     {
       "path": "src/components/app/financeiro/BatchEmitServiceInvoiceDialog.tsx",
-      "bytes": 16729
+      "bytes": 17687
     },
     {
       "path": "src/components/app/financeiro/RegrasCategorizacaoDialog.tsx",
@@ -4595,7 +4595,7 @@
     },
     {
       "path": "src/components/cliente/pedidos/pedidos-kanban-utils.ts",
-      "bytes": 38760
+      "bytes": 41396
     },
     {
       "path": "src/components/cliente/pedidos/KanbanInvoiceActions.tsx",
@@ -4615,7 +4615,7 @@
     },
     {
       "path": "src/components/cliente/pedidos/PedidosKanbanPage.tsx",
-      "bytes": 80504
+      "bytes": 81586
     },
     {
       "path": "src/components/cliente/compras/InboundInvoiceDetailSheet.tsx",
@@ -33354,6 +33354,10 @@
     {
       "source": "src/components/app/financeiro/BatchEmitServiceInvoiceDialog.tsx",
       "target": "lucide-react"
+    },
+    {
+      "source": "src/components/app/financeiro/BatchEmitServiceInvoiceDialog.tsx",
+      "target": "@/components/cliente/pedidos/pedidos-kanban-utils"
     },
     {
       "source": "src/components/app/financeiro/RegrasCategorizacaoDialog.tsx",

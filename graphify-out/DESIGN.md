@@ -1,6 +1,6 @@
 # Design system
 
-Generated: 2026-12-23T14:43:09.448509+00:00
+Generated: 2026-12-23T17:03:30.648466+00:00
 
 ## Tokens
 - --background: 214 32% 93% (src/index.css)
@@ -618,6 +618,7 @@ Generated: 2026-12-23T14:43:09.448509+00:00
 - src/components/cliente/pedidos/PedidosKanbanBoard.tsx
 - src/components/cliente/pedidos/PedidosKanbanCard.tsx
 - src/components/cliente/pedidos/PedidosKanbanPage.tsx
+- src/components/cliente/pedidos/PedidosReportDialog.tsx
 - src/components/cliente/purchases/PurchaseClassificationPanel.tsx
 - src/components/cliente/site/blocks/ContactBlock.tsx
 - src/components/cliente/site/blocks/DomainBlock.tsx

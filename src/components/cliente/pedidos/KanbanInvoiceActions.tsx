@@ -248,17 +248,18 @@ const KanbanInvoiceActions = ({ group, isDark, theme, onOpen }: KanbanInvoiceAct
       }
       toast.success(
         "Nota fiscal cancelada com sucesso" +
-          ((data as any)?.protocol ? ` (protocolo ${(data as any).protocol})` : ""),
+          ((data as any)?.protocol ? ` (protocolo ${(data as any).protocol})` : "") +
+          ". Pedidos retornaram para Pendentes.",
       );
-      // Move o pedido/venda para a coluna "Cancelados" do Kanban.
+      // A nota cancelada fica em "Cancelados" (fiscal_invoices); o pedido volta para "Pendentes".
       try {
         const now = new Date().toISOString();
         if (saleId) {
           await supabase
             .from("sales")
             .update({
-              status: "cancelada",
-              pipeline_stage: "cancelado",
+              status: "concluida",
+              pipeline_stage: "pendente",
               spedy_invoice_status: "canceled",
             } as any)
             .eq("id", saleId);
@@ -266,7 +267,7 @@ const KanbanInvoiceActions = ({ group, isDark, theme, onOpen }: KanbanInvoiceAct
         if (lavajatoOrderId) {
           await supabase
             .from("lavajato_orders")
-            .update({ status: "cancelada", updated_at: now } as any)
+            .update({ status: "aguardando", updated_at: now } as any)
             .eq("id", lavajatoOrderId);
         }
         if (group.origem === "store_order") {
@@ -274,7 +275,7 @@ const KanbanInvoiceActions = ({ group, isDark, theme, onOpen }: KanbanInvoiceAct
           if (ids.length > 0) {
             await supabase
               .from("store_orders")
-              .update({ status: "cancelado", updated_at: now } as any)
+              .update({ status: "pendente", updated_at: now } as any)
               .in("id", ids);
           }
         }

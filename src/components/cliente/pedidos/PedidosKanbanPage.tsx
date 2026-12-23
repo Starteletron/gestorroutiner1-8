@@ -664,26 +664,27 @@ const PedidosKanbanPage = () => {
         };
       };
 
+      // Nota cancelada devolve o pedido para "Pendentes" (pode ser faturado de novo).
+      // A nota cancelada em si vira um cartão próprio na coluna "Cancelados".
       const salesWithCancel = sales.map((s: any) =>
         withContract(canceledInvoiceOrigins.has(s.id) ? { ...s, invoice_canceled: true } : s),
       );
       const storeOrdersWithCancel = storeOrders.map((o: any) =>
-        canceledInvoiceOrigins.has(o.id) ? { ...o, status: "cancelado" } : o,
+        canceledInvoiceOrigins.has(o.id)
+          ? { ...o, status: "pendente", nota_fiscal_numero: null, nota_fiscal_url: null }
+          : o,
       );
       const lavajatoWithCancel = lavajatoActive.map((o: any) =>
-        withContract(canceledInvoiceOrigins.has(o.id) ? { ...o, status: "cancelada" } : o),
+        withContract(
+          canceledInvoiceOrigins.has(o.id)
+            ? { ...o, status: "aguardando", nota_fiscal_numero: null, nota_fiscal_url: null }
+            : o,
+        ),
       );
 
-      // Notas canceladas sem pedido comercial carregado (avulsas ou de origem
-      // inexistente) viram cartões próprios na coluna "Cancelados".
-      const loadedOriginIds = new Set<string>([
-        ...sales.map((s: any) => String(s.id)),
-        ...storeOrders.map((o: any) => String(o.id)),
-        ...lavajatoActive.map((o: any) => String(o.id)),
-      ]);
-      const standaloneCanceledInvoices = canceledInvoices.filter(
-        (inv: any) => !inv.origin_id || !loadedOriginIds.has(String(inv.origin_id)),
-      );
+      // Toda nota oficialmente cancelada aparece como cartão próprio em "Cancelados",
+      // mesmo quando o pedido de origem voltou para "Pendentes".
+      const standaloneCanceledInvoices = canceledInvoices;
 
       return {
         storeOrders: storeOrdersWithCancel,
@@ -992,9 +993,65 @@ const PedidosKanbanPage = () => {
     }
   };
 
+  /**
+   * Nota rejeitada ou cancelada: devolve os pedidos para "Pendentes" para que
+   * possam ser faturados de novo. Nada é apagado — a nota cancelada continua
+   * aparecendo na coluna "Cancelados" (via fiscal_invoices).
+   */
+  const returnOrdersToPending = async (targets: KanbanOrderGroup[]) => {
+    const now = new Date().toISOString();
+    for (const group of targets) {
+      if (group.origem === "store_order") {
+        const ids = group.items.map((item: any) => item.id).filter(Boolean);
+        if (ids.length === 0) continue;
+        await supabase
+          .from("store_orders")
+          .update({ status: "pendente", nota_fiscal_numero: null, nota_fiscal_url: null, updated_at: now } as any)
+          .in("id", ids);
+        continue;
+      }
+      if (group.origem === "sale" && group.sale_id) {
+        await supabase
+          .from("sales")
+          .update({ pipeline_stage: "pendente" } as any)
+          .eq("id", group.sale_id);
+        if (group.lavajato_order_id) {
+          await supabase
+            .from("lavajato_orders")
+            .update({ status: "aguardando", updated_at: now } as any)
+            .eq("id", group.lavajato_order_id);
+        }
+        continue;
+      }
+      if (group.origem === "lavajato" && group.lavajato_order_id) {
+        await supabase
+          .from("lavajato_orders")
+          .update({ status: "aguardando", updated_at: now } as any)
+          .eq("id", group.lavajato_order_id);
+      }
+    }
+  };
+
   const handleInvoiceEmitted = async (info: EmittedInvoiceInfo) => {
     const targets = invoiceTargetGroups || [];
     if (targets.length === 0) return;
+    const rejected = String(info.status || "").toLowerCase() === "rejected";
+    if (rejected) {
+      try {
+        await returnOrdersToPending(targets);
+      } catch {
+        /* o pedido já permanece em Pendentes */
+      }
+      invalidateAll();
+      setInvoiceTargetGroups(null);
+      toast.warning(
+        targets.length > 1
+          ? `Nota fiscal rejeitada. Os ${targets.length} pedidos retornaram para Pendentes.`
+          : "Nota fiscal rejeitada. O pedido retornou para Pendentes.",
+        { duration: 10000 },
+      );
+      return;
+    }
     try {
       await persistEmittedInvoice(targets, info);
     } catch (err: any) {
@@ -1886,6 +1943,23 @@ const PedidosKanbanPage = () => {
         onEmitted={async (result: any) => {
           const info = extractInvoiceInfo(result);
           const targets = serviceTargetGroups;
+          const rejected = String(info.status || "").toLowerCase() === "rejected";
+          if (rejected) {
+            // Nota rejeitada: os pedidos continuam/voltam para "Pendentes".
+            try {
+              await returnOrdersToPending(targets);
+            } catch {
+              /* o pedido já permanece em Pendentes */
+            }
+            invalidateAll();
+            toast.warning(
+              targets.length > 1
+                ? `NFS-e rejeitada. Os ${targets.length} pedidos retornaram para Pendentes.`
+                : "NFS-e rejeitada. O pedido retornou para Pendentes.",
+              { duration: 10000 },
+            );
+            return;
+          }
           setServiceInvoiceOpen(false);
           if (targets.length === 0) return;
           try {

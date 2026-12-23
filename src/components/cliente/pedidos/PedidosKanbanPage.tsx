@@ -57,6 +57,8 @@ import {
   groupMonthKey,
   groupOrders,
   groupPrimaryProduct,
+  groupTomador,
+  groupTomadorCustomerId,
   groupsIssuerCompanyId,
   hasIssuedInvoice,
   isEligibleForBatch,
@@ -253,6 +255,12 @@ const LavajatoOrderDetail = ({
             </span>
             {group.issuer_company_name && (
               <span className="opacity-90">— NF emitida por {group.issuer_company_name}</span>
+            )}
+            {group.contract_counterparty_name && (
+              <span className="w-full opacity-90">
+                Tomador da nota: {group.contract_counterparty_name}
+                {group.contract_counterparty_document ? ` · ${group.contract_counterparty_document}` : ""}
+              </span>
             )}
           </div>
         )}
@@ -478,11 +486,20 @@ const PedidosKanbanPage = () => {
           ].filter(Boolean) as string[],
         ),
       );
-      const contractInfoById: Record<string, { company_id: string | null; company_name: string | null; contract_number: string | null; title: string | null }> = {};
+      const contractInfoById: Record<string, {
+        company_id: string | null;
+        company_name: string | null;
+        contract_number: string | null;
+        title: string | null;
+        counterparty_name: string | null;
+        counterparty_document: string | null;
+        customer_id: string | null;
+        tomador: any;
+      }> = {};
       if (contractIds.length > 0) {
         const { data: contracts } = await supabase
           .from("company_commercial_contracts")
-          .select("id, company_id, contract_number, title")
+          .select("id, company_id, contract_number, title, counterparty_name, counterparty_document, customer_id")
           .in("id", contractIds);
         const contractCompanyIds = Array.from(
           new Set(((contracts || []) as any[]).map((c) => c.company_id).filter(Boolean)),
@@ -497,12 +514,58 @@ const PedidosKanbanPage = () => {
             companyNameById[co.id] = co.nome_fantasia || co.razao_social || "";
           });
         }
+        // Tomador do contrato: cadastro de tomadores da empresa emitente (dados
+        // completos para a NFS-e) e, como reserva, o cadastro do cliente (pdv_customers).
+        const contractCustomerIds = Array.from(
+          new Set(((contracts || []) as any[]).map((c) => c.customer_id).filter(Boolean)),
+        ) as string[];
+        const contractDocs = Array.from(
+          new Set(
+            ((contracts || []) as any[])
+              .map((c) => String(c.counterparty_document || "").replace(/\D/g, ""))
+              .filter((d) => d.length === 11 || d.length === 14),
+          ),
+        ) as string[];
+        const tomadorByDoc: Record<string, any> = {};
+        const tomadorByCustomerId: Record<string, any> = {};
+        if (contractDocs.length > 0 || contractCustomerIds.length > 0) {
+          const { data: tomadoresRows } = await supabase
+            .from("tomadores")
+            .select("*")
+            .in("company_id", contractCompanyIds.length > 0 ? contractCompanyIds : scopedCompanyIds)
+            .eq("ativo", true);
+          ((tomadoresRows || []) as any[]).forEach((t) => {
+            const doc = String(t.cpf_cnpj || "").replace(/\D/g, "");
+            if (doc && !tomadorByDoc[doc]) tomadorByDoc[doc] = t;
+          });
+        }
+        if (contractCustomerIds.length > 0) {
+          const { data: customersRows } = await supabase
+            .from("pdv_customers")
+            .select("id, nome, cpf_cnpj, email, telefone, endereco_rua, endereco_numero, endereco_bairro, endereco_cidade, endereco_uf, endereco_cep, inscricao_estadual, inscricao_municipal")
+            .in("id", contractCustomerIds);
+          ((customersRows || []) as any[]).forEach((c) => {
+            tomadorByCustomerId[c.id] = c;
+          });
+        }
         ((contracts || []) as any[]).forEach((c) => {
+          const doc = String(c.counterparty_document || "").replace(/\D/g, "");
+          const fromTomadores = doc ? tomadorByDoc[doc] : null;
+          const fromCustomer = c.customer_id ? tomadorByCustomerId[c.customer_id] : null;
+          const tomador = fromTomadores
+            ? { ...fromTomadores, _source: "tomador" }
+            : fromCustomer
+              ? { ...fromCustomer, _source: "customer" }
+              : null;
           contractInfoById[c.id] = {
             company_id: c.company_id || null,
             company_name: companyNameById[c.company_id] || null,
             contract_number: c.contract_number || null,
             title: c.title || null,
+            counterparty_name: c.counterparty_name || null,
+            counterparty_document: c.counterparty_document || null,
+            customer_id: c.customer_id || null,
+            tomador,
           };
         });
       }
@@ -515,6 +578,10 @@ const PedidosKanbanPage = () => {
           contract_title: info.title,
           contract_company_id: info.company_id,
           contract_company_name: info.company_name,
+          contract_counterparty_name: info.counterparty_name,
+          contract_counterparty_document: info.counterparty_document,
+          contract_customer_id: info.customer_id,
+          contract_tomador: info.tomador,
         };
       };
 
@@ -847,7 +914,8 @@ const PedidosKanbanPage = () => {
 
   const buildServicePrefill = (targets: KanbanOrderGroup[]): ServiceInvoicePrefill => {
     const primary = targets.find((g) => g.customer && (g.customer.nome || g.customer.cpf_cnpj)) || targets[0];
-    const c: any = primary?.customer || {};
+    // Tomador: quando o serviço tem contrato, o tomador é a contraparte do contrato.
+    const c: any = primary ? groupTomador(primary) : {};
     const items = targets.length > 1 ? mergeItemsForUnified(targets) : targets.flatMap((g) => g.items || []);
     const descricao = items.map((it: any) => it.produto_nome).filter(Boolean).join(", ");
     const valor = targets.reduce((sum, g) => sum + g.totalPrice, 0);
@@ -856,7 +924,7 @@ const PedidosKanbanPage = () => {
       amount: valor,
       origin_type: primary?.origem === "lavajato" ? "lavajato" : "venda",
       origin_id: primary?.sale_id || primary?.key,
-      customer_id: primary?.customer_id || null,
+      customer_id: primary ? groupTomadorCustomerId(primary) : null,
       additional_information:
         targets.length > 1
           ? `Pedidos ${targets.map((g) => `#${g.order_number || g.key}`).join(", ")}`

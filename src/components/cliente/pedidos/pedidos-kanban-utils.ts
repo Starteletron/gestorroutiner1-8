@@ -54,6 +54,12 @@ export interface KanbanOrderGroup {
   /** Empresa do contrato — é ela quem emite a nota fiscal do serviço. */
   issuer_company_id?: string | null;
   issuer_company_name?: string | null;
+  /** Contraparte do contrato — é ela quem figura como tomadora da nota fiscal. */
+  contract_counterparty_name?: string | null;
+  contract_counterparty_document?: string | null;
+  contract_customer_id?: string | null;
+  /** Cadastro completo do tomador do contrato (endereço, e-mail, IE etc.). */
+  contract_tomador?: any;
 }
 
 export interface KanbanColumnConfig {
@@ -384,6 +390,10 @@ export const buildSaleGroups = (sales: any[], lavajatoBySaleId: Record<string, a
       contract_title: sale.contract_title || lav?.contract_title || null,
       issuer_company_id: sale.contract_company_id || lav?.contract_company_id || null,
       issuer_company_name: sale.contract_company_name || lav?.contract_company_name || null,
+      contract_counterparty_name: sale.contract_counterparty_name || lav?.contract_counterparty_name || null,
+      contract_counterparty_document: sale.contract_counterparty_document || lav?.contract_counterparty_document || null,
+      contract_customer_id: sale.contract_customer_id || lav?.contract_customer_id || null,
+      contract_tomador: sale.contract_tomador || lav?.contract_tomador || null,
     } as KanbanOrderGroup;
   });
 
@@ -451,6 +461,10 @@ export const buildLavajatoGroups = (orders: any[]): KanbanOrderGroup[] =>
       contract_title: order.contract_title || null,
       issuer_company_id: order.contract_company_id || null,
       issuer_company_name: order.contract_company_name || null,
+      contract_counterparty_name: order.contract_counterparty_name || null,
+      contract_counterparty_document: order.contract_counterparty_document || null,
+      contract_customer_id: order.contract_customer_id || null,
+      contract_tomador: order.contract_tomador || null,
     } as KanbanOrderGroup;
   });
 
@@ -698,20 +712,22 @@ export const isEligibleForBatch = (group: KanbanOrderGroup): boolean =>
 
 /** Identidade do cliente para permitir unificação em uma única nota. */
 export const groupCustomerKey = (group: KanbanOrderGroup): string => {
-  const doc = String(group.customer?.cpf_cnpj || "").replace(/\D/g, "");
+  const tomador: any = groupTomador(group) || {};
+  const doc = String(tomador?.cpf_cnpj || "").replace(/\D/g, "");
   if (doc) return `doc:${doc}`;
-  if (group.customer_id) return `id:${group.customer_id}`;
-  const nome = normalizeText(group.customer?.nome);
+  if (!group.contract_id && group.customer_id) return `id:${group.customer_id}`;
+  const nome = normalizeText(tomador?.nome);
   return nome ? `nome:${nome}` : "";
 };
 
 /** Identidade tolerante do cliente (documento, id do cadastro e nome) para a unificação. */
 export const groupCustomerIdentity = (group: KanbanOrderGroup) => {
-  const c: any = group.customer || {};
+  // Pedido com contrato: quem figura na nota é a contraparte do contrato (tomador).
+  const c: any = groupTomador(group) || {};
   const rawName = c.nome || c.razao || c.razao_social || c.nome_fantasia || c.apelido || "";
   return {
     doc: String(c.cpf_cnpj || "").replace(/\D/g, ""),
-    id: group.customer_id ? String(group.customer_id) : "",
+    id: group.contract_id ? "" : group.customer_id ? String(group.customer_id) : "",
     nome: normalizeText(rawName),
   };
 };
@@ -788,6 +804,38 @@ export const groupsIssuerCompanyId = (
   return fallback || null;
 };
 
+/**
+ * Tomador da nota fiscal do pedido. Quando o pedido tem contrato comercial
+ * vinculado, o tomador é a contraparte do contrato (empresa/cliente contratante),
+ * e não o cliente avulso lançado na venda.
+ */
+export const groupTomador = (group: KanbanOrderGroup): any => {
+  const base: any = group.customer || {};
+  if (!group.contract_id) return base;
+  const tomador = group.contract_tomador || {};
+  const nome = group.contract_counterparty_name || tomador.nome || base.nome || "";
+  const doc = group.contract_counterparty_document || tomador.cpf_cnpj || base.cpf_cnpj || "";
+  if (!nome && !doc) return base;
+  return {
+    ...base,
+    ...tomador,
+    nome,
+    cpf_cnpj: doc,
+  };
+};
+
+/** Id do cadastro do tomador (contraparte do contrato quando houver contrato). */
+export const groupTomadorCustomerId = (group: KanbanOrderGroup): string | null => {
+  if (group.contract_id) {
+    // Só usa o id quando o cadastro é de tomadores (o diálogo de NFS-e busca por esse id).
+    if (group.contract_tomador?._source === "tomador" && group.contract_tomador?.id) {
+      return group.contract_tomador.id;
+    }
+    return null;
+  }
+  return group.customer_id || null;
+};
+
 /** Converte o grupo do Kanban no formato esperado pelos diálogos fiscais. */
 export const buildInvoiceOrder = (group: KanbanOrderGroup) => ({
   // Pedidos do site usam o id do pedido; vendas usam o id da venda.
@@ -798,8 +846,8 @@ export const buildInvoiceOrder = (group: KanbanOrderGroup) => ({
         ? group.key
         : group.sale_id || group.key,
   order_number: group.order_number,
-  customer: group.customer || {},
-  customer_id: group.customer_id,
+  customer: groupTomador(group),
+  customer_id: groupTomadorCustomerId(group),
   items: group.items,
   totalPrice: group.totalPrice,
   fiscal_scenario_id: group.fiscal_scenario_id || null,

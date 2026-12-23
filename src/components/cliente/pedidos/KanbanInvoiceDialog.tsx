@@ -38,7 +38,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { formatBRL, mergeItemsForUnified, type KanbanOrderGroup } from "./pedidos-kanban-utils";
+import { formatBRL, groupTomador, groupTomadorCustomerId, mergeItemsForUnified, type KanbanOrderGroup } from "./pedidos-kanban-utils";
 
 type DocType = "NFE" | "NFCE";
 
@@ -125,6 +125,8 @@ const KanbanInvoiceDialog = ({
   const unified = groups.length > 1;
   const primary =
     groups.find((g) => g.customer && (g.customer.nome || g.customer.cpf_cnpj)) || groups[0];
+  // Tomador: quando o pedido tem contrato, o tomador é a contraparte do contrato.
+  const primaryTomador = primary ? groupTomador(primary) : {};
 
   const [docType, setDocType] = useState<DocType>("NFE");
   const [scenarioId, setScenarioId] = useState("");
@@ -132,9 +134,9 @@ const KanbanInvoiceDialog = ({
   const [error, setError] = useState<string | null>(null);
 
   // Cliente editável localmente (endereço/IE) — persiste em pdv_customers ao salvar.
-  const [customer, setCustomer] = useState<any>(primary?.customer || {});
+  const [customer, setCustomer] = useState<any>(primaryTomador || {});
   const [addressOpen, setAddressOpen] = useState(false);
-  const [addressDraft, setAddressDraft] = useState<AddressDraft>(() => addressFromCustomer(primary?.customer));
+  const [addressDraft, setAddressDraft] = useState<AddressDraft>(() => addressFromCustomer(primaryTomador));
   const [cepLoading, setCepLoading] = useState(false);
   const [savingAddress, setSavingAddress] = useState(false);
 
@@ -161,8 +163,8 @@ const KanbanInvoiceDialog = ({
     if (!open) return;
     setError(null);
     setEmitting(false);
-    setCustomer(primary?.customer || {});
-    setAddressDraft(addressFromCustomer(primary?.customer));
+    setCustomer(primaryTomador || {});
+    setAddressDraft(addressFromCustomer(primaryTomador));
     setAddressOpen(false);
     setNcmEdits({});
     setNcmSaveToProduct({});
@@ -351,7 +353,7 @@ const KanbanInvoiceDialog = ({
     setCustomer((prev: any) => ({ ...prev, ...patch }));
     setAddressOpen(false);
 
-    const customerId = primary?.customer_id || customer?.id;
+    const customerId = (primary ? groupTomadorCustomerId(primary) : null) || customer?.id;
     if (!customerId) {
       toast.success("Endereço atualizado para esta emissão.");
       return;
@@ -442,6 +444,22 @@ const KanbanInvoiceDialog = ({
               observacoes: observacoes || undefined,
               additionalInformation: observacoes || undefined,
               reuse_canceled_number: false,
+              // Tomador/destinatário da nota: contraparte do contrato quando o pedido tem contrato.
+              receiver: {
+                name: customer?.nome || "",
+                document: onlyDigits(customer?.cpf_cnpj),
+                email: customer?.email || "",
+                phone: customer?.telefone || "",
+                state_tax_number: customer?.inscricao_estadual || "",
+                address: {
+                  street: customer?.endereco_rua || "",
+                  number: customer?.endereco_numero || "",
+                  district: customer?.endereco_bairro || "",
+                  postal_code: onlyDigits(customer?.endereco_cep),
+                  city_name: customer?.endereco_cidade || "",
+                  state: customer?.endereco_uf || "",
+                },
+              },
               items: prepared.built.items,
             },
           },

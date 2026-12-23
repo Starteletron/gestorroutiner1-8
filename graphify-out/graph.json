@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-23T01:14:41.759108+00:00",
+  "generated_at": "2026-12-23T01:28:06.323746+00:00",
   "files": [
     {
       "path": "last_part.sql",
@@ -4555,7 +4555,7 @@
     },
     {
       "path": "src/components/cliente/pedidos/pedidos-kanban-utils.ts",
-      "bytes": 27350
+      "bytes": 28757
     },
     {
       "path": "src/components/cliente/pedidos/KanbanInvoiceActions.tsx",
@@ -4563,19 +4563,19 @@
     },
     {
       "path": "src/components/cliente/pedidos/PedidosKanbanBoard.tsx",
-      "bytes": 8453
+      "bytes": 11168
     },
     {
       "path": "src/components/cliente/pedidos/PedidosKanbanCard.tsx",
-      "bytes": 9506
+      "bytes": 9791
     },
     {
       "path": "src/components/cliente/pedidos/KanbanInvoiceDialog.tsx",
-      "bytes": 13851
+      "bytes": 36646
     },
     {
       "path": "src/components/cliente/pedidos/PedidosKanbanPage.tsx",
-      "bytes": 54660
+      "bytes": 56806
     },
     {
       "path": "src/components/cliente/compras/InboundInvoiceDetailSheet.tsx",
@@ -40689,6 +40689,10 @@
     },
     {
       "source": "src/components/cliente/pedidos/KanbanInvoiceDialog.tsx",
+      "target": "@/components/ui/input"
+    },
+    {
+      "source": "src/components/cliente/pedidos/KanbanInvoiceDialog.tsx",
       "target": "@/components/ui/dialog"
     },
     {
@@ -40754,6 +40758,10 @@
     {
       "source": "src/components/cliente/pedidos/PedidosKanbanPage.tsx",
       "target": "@/hooks/useBranchModules"
+    },
+    {
+      "source": "src/components/cliente/pedidos/PedidosKanbanPage.tsx",
+      "target": "@/hooks/useLavaJatoPayroll"
     },
     {
       "source": "src/components/cliente/pedidos/PedidosKanbanPage.tsx",

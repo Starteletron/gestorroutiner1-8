@@ -20,6 +20,7 @@ import {
 } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { DanfeViewerDialog } from "@/components/fiscal/DanfeViewerDialog";
+import InvoiceSendDialog from "@/components/cliente/pedidos/InvoiceSendDialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useMediaViewer } from "@/components/ui/MediaViewer";
 import { resolveSpedyInvokeError, resolveSpedyDataError, translateSpedyErrorText } from "@/lib/spedy-error";
@@ -215,6 +216,7 @@ export default function NotasFiscaisTab({ companyId, competencia, mobileMode = f
   const [selectedInvoice, setSelectedInvoice] = useState<any | null>(null);
   const [resending, setResending] = useState(false);
   const [danfePreview, setDanfePreview] = useState<{ url: string; title: string } | null>(null);
+  const [sendTarget, setSendTarget] = useState<any | null>(null);
   const [cancelTarget, setCancelTarget] = useState<any | null>(null);
   const [payingId, setPayingId] = useState<string | null>(null);
 
@@ -906,6 +908,7 @@ export default function NotasFiscaisTab({ companyId, competencia, mobileMode = f
                           <span className="ml-auto flex items-center">
                             {inv.pdf_url && <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => openDanfe(inv)} aria-label="Visualizar DANFE"><Printer className="h-4 w-4" /></Button>}
                             {inv.xml_url && <Button size="icon" variant="ghost" className="h-8 w-8" asChild aria-label="Baixar XML"><a href={inv.xml_url} download target="_blank" rel="noreferrer"><Download className="h-4 w-4" /></a></Button>}
+                            {(inv.pdf_url || inv.xml_url) && <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => setSendTarget(inv)} aria-label="Enviar nota por e-mail ou WhatsApp"><Send className="h-4 w-4" /></Button>}
                             {group === "authorized" && <Button size="icon" variant="ghost" className={cn("h-8 w-8", inv.payment_status === "paid" ? "text-success" : "text-destructive")} disabled={payingId === inv.id} onClick={() => handleTogglePaid(inv)} aria-label={inv.payment_status === "paid" ? "Desfazer pagamento" : "Marcar como paga"}><CircleDollarSign className="h-4 w-4" /></Button>}
                             {group === "authorized" && paymentRef?.isFiscalInvoice && <Button size="icon" variant="ghost" className="h-8 w-8 text-destructive" onClick={() => setCancelTarget(inv)} aria-label="Cancelar nota"><Ban className="h-4 w-4" /></Button>}
                             {group === "pending" && <Button size="icon" variant="ghost" className="h-8 w-8 text-primary" disabled={resending} onClick={() => handleResend(inv)} aria-label="Reenviar nota"><Send className="h-4 w-4" /></Button>}
@@ -1134,6 +1137,11 @@ export default function NotasFiscaisTab({ companyId, competencia, mobileMode = f
                             </a>
                           </Button>
                         )}
+                        {(inv.pdf_url || inv.xml_url) && (
+                          <Button size="sm" variant="ghost" onClick={() => setSendTarget(inv)} title="Enviar nota por e-mail ou WhatsApp">
+                            <Send className="h-4 w-4" />
+                          </Button>
+                        )}
                         {canCancel && (
                           <>
                             <Button
@@ -1239,6 +1247,11 @@ export default function NotasFiscaisTab({ companyId, competencia, mobileMode = f
                                   </a>
                                 </Button>
                               )}
+                              {(inv.pdf_url || inv.xml_url) && (
+                                <Button size="sm" variant="ghost" onClick={() => setSendTarget(inv)} title="Enviar nota por e-mail ou WhatsApp">
+                                  <Send className="h-4 w-4" />
+                                </Button>
+                              )}
                               {["authorized", "approved"].includes(String(inv.status).toLowerCase()) && (
                                 <>
                                   <Button
@@ -1302,11 +1315,31 @@ export default function NotasFiscaisTab({ companyId, competencia, mobileMode = f
         resending={resending}
         openMedia={openMedia}
         openDanfe={openDanfe}
+        onSend={(inv) => setSendTarget(inv)}
       />
 
       <DanfeViewerDialog
         preview={danfePreview}
         onClose={() => setDanfePreview(null)}
+      />
+
+      <InvoiceSendDialog
+        open={!!sendTarget}
+        onOpenChange={(v) => !v && setSendTarget(null)}
+        invoice={
+          sendTarget
+            ? {
+                numero: sendTarget.invoice_number ?? null,
+                pdfUrl: sendTarget.pdf_url ?? null,
+                xmlUrl: sendTarget.xml_url ?? null,
+                accessKey: sendTarget.access_key ?? null,
+                customerName: sendTarget.receiver_name ?? null,
+                email: sendTarget.receiver_email ?? null,
+                phone: sendTarget.receiver_phone ?? sendTarget.receiver_whatsapp ?? null,
+                companyId: sendTarget.company_id ?? companyId ?? null,
+              }
+            : null
+        }
       />
 
       <CancelInvoiceDialog
@@ -1325,10 +1358,11 @@ export default function NotasFiscaisTab({ companyId, competencia, mobileMode = f
 /* -------------------- Details Dialog + Timeline -------------------- */
 
 function InvoiceDetailDialog({
-  invoice, companyId, onClose, onResend, resending, openMedia, openDanfe,
+  invoice, companyId, onClose, onResend, resending, openMedia, openDanfe, onSend,
 }: {
   invoice: any | null; companyId: string; onClose: () => void;
   onResend: (inv: any) => void; resending: boolean; openMedia: (url: string) => void; openDanfe: (inv: any) => void;
+  onSend?: (inv: any) => void;
 }) {
   const open = !!invoice;
   const status = String(invoice?.status || "").toLowerCase();
@@ -1454,6 +1488,11 @@ function InvoiceDetailDialog({
                   <a href={invoice.xml_url} download target="_blank" rel="noreferrer">
                     <Download className="h-4 w-4 mr-2" />XML
                   </a>
+                </Button>
+              )}
+              {(invoice.pdf_url || invoice.xml_url) && onSend && (
+                <Button size="sm" variant="outline" onClick={() => onSend(invoice)}>
+                  <Send className="h-4 w-4 mr-2" />Enviar por e-mail / WhatsApp
                 </Button>
               )}
             </div>

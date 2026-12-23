@@ -12,6 +12,7 @@ import {
   Loader2,
   Printer,
   RefreshCw,
+  Send,
   TriangleAlert,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -35,6 +36,7 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { DanfeViewerDialog, type DanfePreview } from "@/components/fiscal/DanfeViewerDialog";
+import InvoiceSendDialog from "./InvoiceSendDialog";
 import { invoiceBadgeState, type KanbanOrderGroup } from "./pedidos-kanban-utils";
 
 const AUTHORIZED_STATUSES = ["authorized", "approved", "issued", "emitida", "autorizada"];
@@ -61,6 +63,7 @@ const KanbanInvoiceActions = ({ group, isDark, theme, onOpen }: KanbanInvoiceAct
   const [menuOpen, setMenuOpen] = useState(false);
   const [preview, setPreview] = useState<DanfePreview | null>(null);
   const [cancelOpen, setCancelOpen] = useState(false);
+  const [sendOpen, setSendOpen] = useState(false);
   const [justification, setJustification] = useState("");
   const [canceling, setCanceling] = useState(false);
   const [syncing, setSyncing] = useState(false);
@@ -402,6 +405,18 @@ const KanbanInvoiceActions = ({ group, isDark, theme, onOpen }: KanbanInvoiceAct
           <DropdownMenuSeparator />
 
           <DropdownMenuItem
+            disabled={!pdfUrl && !xmlUrl}
+            onSelect={(e) => {
+              e.preventDefault();
+              setSendOpen(true);
+            }}
+            className="gap-2 text-xs"
+          >
+            <Send className="h-3.5 w-3.5" />
+            Enviar nota por e-mail / WhatsApp
+          </DropdownMenuItem>
+
+          <DropdownMenuItem
             disabled={syncing || !companyId}
             onSelect={(e) => {
               e.preventDefault();
@@ -447,6 +462,21 @@ const KanbanInvoiceActions = ({ group, isDark, theme, onOpen }: KanbanInvoiceAct
       </DropdownMenu>
 
       <DanfeViewerDialog preview={preview} onClose={() => setPreview(null)} />
+
+      <InvoiceSendDialog
+        open={sendOpen}
+        onOpenChange={setSendOpen}
+        invoice={{
+          numero,
+          pdfUrl,
+          xmlUrl,
+          accessKey,
+          customerName: group.customer?.nome || fiscal?.receiver_name || null,
+          email: group.customer?.email || fiscal?.receiver_email || null,
+          phone: group.customer?.telefone || group.customer?.whatsapp || group.customer?.celular || null,
+          companyId,
+        }}
+      />
 
       <Dialog
         open={cancelOpen}

@@ -664,7 +664,12 @@ export const isServiceGroup = (group: KanbanOrderGroup): boolean => {
   if (group.origem === "fiscal_invoice") return group.is_service_sale === true;
   if (group.is_service_sale) return true;
   const items = group.items || [];
-  return items.length > 0 && items.every((it: any) => it.service_catalog_id || !it.product_id);
+  if (items.length === 0) return false;
+  const serviceItems = items.filter((it: any) => it.service_catalog_id);
+  const productItems = items.filter((it: any) => it.product_id);
+  // Só é serviço quando existe item de catálogo de serviço e nenhum produto.
+  // Itens sem product_id (ex.: pedido da loja sem cadastro) não viram serviço.
+  return serviceItems.length > 0 && productItems.length === 0;
 };
 
 /** Elegível para emissão em lote: qualquer pedido em aberto (não cancelado) sem nota fiscal autorizada. */
@@ -681,6 +686,62 @@ export const groupCustomerKey = (group: KanbanOrderGroup): string => {
   if (group.customer_id) return `id:${group.customer_id}`;
   const nome = normalizeText(group.customer?.nome);
   return nome ? `nome:${nome}` : "";
+};
+
+/** Identidade tolerante do cliente (documento, id do cadastro e nome) para a unificação. */
+export const groupCustomerIdentity = (group: KanbanOrderGroup) => {
+  const c: any = group.customer || {};
+  const rawName = c.nome || c.razao || c.razao_social || c.nome_fantasia || c.apelido || "";
+  return {
+    doc: String(c.cpf_cnpj || "").replace(/\D/g, ""),
+    id: group.customer_id ? String(group.customer_id) : "",
+    nome: normalizeText(rawName),
+  };
+};
+
+const namesLikelySame = (a: string, b: string): boolean => {
+  if (!a || !b) return false;
+  if (a === b) return true;
+  // "Edivan" x "Edivan Cutrim Ferreira": um nome é o começo do outro.
+  const [short, long] = a.length <= b.length ? [a, b] : [b, a];
+  return short.length >= 4 && long.startsWith(`${short} `);
+};
+
+const sameCustomerIdentity = (
+  a: ReturnType<typeof groupCustomerIdentity>,
+  b: ReturnType<typeof groupCustomerIdentity>,
+): boolean => {
+  if (a.doc && b.doc) return a.doc === b.doc;
+  if (a.id && b.id) return a.id === b.id;
+  if (a.nome && b.nome) return namesLikelySame(a.nome, b.nome);
+  return false;
+};
+
+/**
+ * Todos os pedidos selecionados são do mesmo cliente?
+ * Compara documento, id do cadastro e nome — assim um cartão antigo sem
+ * customer_id (só com o nome) ainda casa com o cartão do mesmo cliente que tem id.
+ */
+export const groupsSameCustomer = (groups: KanbanOrderGroup[]): boolean => {
+  if (groups.length === 0) return false;
+  const identities = groups.map(groupCustomerIdentity);
+  if (identities.some((i) => !i.doc && !i.id && !i.nome)) return false;
+  const first = identities[0];
+  return identities.every((i) => sameCustomerIdentity(first, i));
+};
+
+/** Motivo pelo qual a unificação em 1 nota está bloqueada (ou null quando pode unificar). */
+export const unifyBlockReason = (groups: KanbanOrderGroup[]): string | null => {
+  if (groups.length < 2) return "Selecione pelo menos 2 pedidos para unificar em uma única nota.";
+  const hasService = groups.some(isServiceGroup);
+  const hasProduct = groups.some((g) => !isServiceGroup(g));
+  if (hasService && hasProduct) {
+    return "Não é possível unificar NFS-e (serviço) com NF-e (mercadoria).";
+  }
+  if (!groupsSameCustomer(groups)) {
+    return "Todos os pedidos selecionados precisam ser do mesmo cliente.";
+  }
+  return null;
 };
 
 /** Converte o grupo do Kanban no formato esperado pelos diálogos fiscais. */

@@ -123,7 +123,8 @@ const KanbanInvoiceDialog = ({
 }: Props) => {
   const queryClient = useQueryClient();
   const unified = groups.length > 1;
-  const primary = groups[0];
+  const primary =
+    groups.find((g) => g.customer && (g.customer.nome || g.customer.cpf_cnpj)) || groups[0];
 
   const [docType, setDocType] = useState<DocType>("NFE");
   const [scenarioId, setScenarioId] = useState("");

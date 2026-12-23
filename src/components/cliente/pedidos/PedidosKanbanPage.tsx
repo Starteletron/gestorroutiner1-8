@@ -52,7 +52,6 @@ import {
   formatBRL,
   getColumnConfig,
   groupCustomerFilterKey,
-  groupCustomerKey,
   groupItemCount,
   groupMatchesSearch,
   groupMonthKey,
@@ -66,6 +65,7 @@ import {
   monthRangeBounds,
   paymentLabel,
   recentMonthKeys,
+  unifyBlockReason,
   type KanbanOrderGroup,
   type KanbanStatus,
 } from "./pedidos-kanban-utils";
@@ -633,11 +633,8 @@ const PedidosKanbanPage = () => {
   );
   const selectedServiceGroups = useMemo(() => selectedGroups.filter(isServiceGroup), [selectedGroups]);
   const selectedProductGroups = useMemo(() => selectedGroups.filter((g) => !isServiceGroup(g)), [selectedGroups]);
-  const canUnify =
-    selectedGroups.length > 1 &&
-    (selectedServiceGroups.length === 0 || selectedProductGroups.length === 0) &&
-    new Set(selectedGroups.map(groupCustomerKey)).size === 1 &&
-    !!groupCustomerKey(selectedGroups[0]);
+  const unifyReason = useMemo(() => unifyBlockReason(selectedGroups), [selectedGroups]);
+  const canUnify = unifyReason === null;
 
   const invalidateAll = () => {
     void queryClient.invalidateQueries({ queryKey: ["store-orders"] });
@@ -778,7 +775,7 @@ const PedidosKanbanPage = () => {
   };
 
   const buildServicePrefill = (targets: KanbanOrderGroup[]): ServiceInvoicePrefill => {
-    const primary = targets[0];
+    const primary = targets.find((g) => g.customer && (g.customer.nome || g.customer.cpf_cnpj)) || targets[0];
     const c: any = primary?.customer || {};
     const items = targets.length > 1 ? mergeItemsForUnified(targets) : targets.flatMap((g) => g.items || []);
     const descricao = items.map((it: any) => it.produto_nome).filter(Boolean).join(", ");
@@ -925,13 +922,10 @@ const PedidosKanbanPage = () => {
   };
 
   const handleUnify = () => {
-    if (selectedGroups.length < 2) return;
-    if (selectedServiceGroups.length > 0 && selectedProductGroups.length > 0) {
-      toast.error("Não é possível unificar notas de serviço (NFS-e) com notas de mercadoria (NF-e).");
-      return;
-    }
-    if (new Set(selectedGroups.map(groupCustomerKey)).size > 1 || !groupCustomerKey(selectedGroups[0])) {
-      toast.error("Para emitir uma única nota, todos os pedidos selecionados devem ser do mesmo cliente.");
+    if (selectedGroups.length === 0) return;
+    const reason = unifyBlockReason(selectedGroups);
+    if (reason) {
+      toast.error(reason);
       return;
     }
     if (selectedServiceGroups.length > 0) {
@@ -1421,14 +1415,20 @@ const PedidosKanbanPage = () => {
             <Button
               type="button"
               size="sm"
-              disabled={!canUnify}
+              disabled={selectedGroups.length === 0}
               onClick={handleUnify}
               title={
                 canUnify
                   ? "Emitir uma única nota para todos os pedidos selecionados"
-                  : "Disponível quando todos os pedidos selecionados são do mesmo cliente e do mesmo tipo (produto ou serviço)"
+                  : unifyReason ||
+                    "Disponível quando todos os pedidos selecionados são do mesmo cliente e do mesmo tipo (produto ou serviço)"
               }
-              className="h-8 text-xs gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white"
+              className={cn(
+                "h-8 text-xs gap-1.5 text-white",
+                canUnify
+                  ? "bg-emerald-600 hover:bg-emerald-700"
+                  : "bg-emerald-600/50 hover:bg-emerald-600/60",
+              )}
             >
               <Layers className="h-3.5 w-3.5" />
               Unificar em 1 NF única

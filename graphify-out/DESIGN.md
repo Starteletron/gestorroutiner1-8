@@ -1,6 +1,6 @@
 # Design system
 
-Generated: 2026-12-23T03:31:59.023738+00:00
+Generated: 2026-12-23T03:38:09.412735+00:00
 
 ## Tokens
 - --background: 214 32% 93% (src/index.css)
@@ -470,6 +470,7 @@ Generated: 2026-12-23T03:31:59.023738+00:00
 - src/components/cliente/ClienteWhatsAppTemplates.tsx
 - src/components/cliente/CompanyBenefitsManager.tsx
 - src/components/cliente/ContractCustomersPicker.tsx
+- src/components/cliente/ContractItemCombobox.tsx
 - src/components/cliente/CustomerBenefitsTab.tsx
 - src/components/cliente/CustomerImportDialog.tsx
 - src/components/cliente/CustomerIrregularitiesPanel.tsx

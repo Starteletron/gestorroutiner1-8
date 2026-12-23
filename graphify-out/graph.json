@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-23T03:31:59.023738+00:00",
+  "generated_at": "2026-12-23T03:38:09.412735+00:00",
   "files": [
     {
       "path": "last_part.sql",
@@ -2634,6 +2634,10 @@
       "bytes": 9336
     },
     {
+      "path": "src/components/cliente/ContractItemCombobox.tsx",
+      "bytes": 6316
+    },
+    {
       "path": "src/components/cliente/StockReportDialog.tsx",
       "bytes": 36033
     },
@@ -2795,7 +2799,7 @@
     },
     {
       "path": "src/components/cliente/ContractCustomersPicker.tsx",
-      "bytes": 4310
+      "bytes": 6248
     },
     {
       "path": "src/components/cliente/ProductImportDialog.tsx",
@@ -19682,6 +19686,30 @@
     {
       "source": "src/components/cliente/CustomerVehiclesTab.tsx",
       "target": "@/hooks/useLavaJato"
+    },
+    {
+      "source": "src/components/cliente/ContractItemCombobox.tsx",
+      "target": "react"
+    },
+    {
+      "source": "src/components/cliente/ContractItemCombobox.tsx",
+      "target": "lucide-react"
+    },
+    {
+      "source": "src/components/cliente/ContractItemCombobox.tsx",
+      "target": "@/components/ui/button"
+    },
+    {
+      "source": "src/components/cliente/ContractItemCombobox.tsx",
+      "target": "@/components/ui/popover"
+    },
+    {
+      "source": "src/components/cliente/ContractItemCombobox.tsx",
+      "target": "@/components/ui/command"
+    },
+    {
+      "source": "src/components/cliente/ContractItemCombobox.tsx",
+      "target": "@/lib/utils"
     },
     {
       "source": "src/components/cliente/StockReportDialog.tsx",

@@ -26,6 +26,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { AlertCircle, Check, ChevronsUpDown, Loader2, Receipt, UserPlus } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { toast } from "sonner";
 import { TomadorFormDialog } from "@/components/cliente/TomadorFormDialog";
 import { useServiceFiscalScenarios } from "@/hooks/useServiceFiscalScenarios";
 import { BASE_MODES, computeScenarioTaxes } from "@/lib/fiscal/serviceScenario";
@@ -121,6 +122,8 @@ export default function EmitServiceInvoiceDialog({ companyId, open, onOpenChange
   const { emit, saveDraft, discardDraft } = useServiceInvoiceEmission(companyId);
 
   const [draftId, setDraftId] = useState<string | null>(null);
+  // Ambiente da nota: produção (vai ao órgão) ou homologação (fica como rascunho)
+  const [environment, setEnvironment] = useState<"production" | "homologation">("production");
   const [serviceId, setServiceId] = useState<string>("");
   const [description, setDescription] = useState("");
   const [amount, setAmount] = useState("");
@@ -238,6 +241,7 @@ export default function EmitServiceInvoiceDialog({ companyId, open, onOpenChange
     });
     setSendEmail(settings?.send_email_to_customer ?? true);
     setDraftId(prefill?.draft_id ?? null);
+    setEnvironment(prefill?.draft_payload?.environment === "homologation" ? "homologation" : "production");
 
     // Reabre um rascunho salvo com todos os campos preenchidos
     const dp = prefill?.draft_payload;
@@ -375,6 +379,7 @@ export default function EmitServiceInvoiceDialog({ companyId, open, onOpenChange
     && receiver.name.trim().length > 0 && receiver.document.replace(/\D/g, "").length >= 11;
 
   const buildPayload = (): EmitServiceInvoiceInput => ({
+      environment,
       description: description.trim(),
       amount: totals.gross,
       additional_information: additional || undefined,
@@ -451,6 +456,14 @@ export default function EmitServiceInvoiceDialog({ companyId, open, onOpenChange
 
   const handleEmit = async () => {
     const payload = buildPayload();
+    // Em homologação a nota NÃO é enviada ao órgão: fica registrada como rascunho
+    if (environment === "homologation") {
+      const id = await saveDraft.mutateAsync({ id: draftId, payload: { ...payload, environment: "homologation" } });
+      setDraftId(id);
+      toast.success("Nota de homologação salva como rascunho. Nada foi enviado à prefeitura/SEFAZ.");
+      onOpenChange(false);
+      return;
+    }
     const result = await emit.mutateAsync(payload);
     // Se a nota veio de um rascunho, o rascunho deixa de existir
     if (draftId) {
@@ -494,6 +507,40 @@ export default function EmitServiceInvoiceDialog({ companyId, open, onOpenChange
             Nota fiscal de serviço eletrônica emitida direto pelo sistema via Spedy.
           </DialogDescription>
         </DialogHeader>
+
+        <div className="flex flex-col gap-2 rounded-lg border bg-muted/40 p-3 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <p className="text-sm font-medium">Ambiente de emissão</p>
+            <p className="text-xs text-muted-foreground">
+              {environment === "homologation"
+                ? "Homologação: a nota é salva como rascunho e nada é enviado à prefeitura/SEFAZ."
+                : "Produção: a nota é enviada ao órgão emissor e passa a valer."}
+            </p>
+          </div>
+          <Select
+            value={environment}
+            onValueChange={(v) => setEnvironment(v as "production" | "homologation")}
+          >
+            <SelectTrigger className="w-full sm:w-56">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="production">Produção</SelectItem>
+              <SelectItem value="homologation">Homologação (rascunho)</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+
+        {environment === "homologation" && (
+          <Alert className="border-amber-500/50 bg-amber-500/10">
+            <AlertCircle className="h-4 w-4" />
+            <AlertTitle>Nota de homologação</AlertTitle>
+            <AlertDescription>
+              Ao clicar em “Emitir em homologação”, a nota fica registrada como rascunho no histórico,
+              com o selo Homologação, e não é transmitida ao órgão emissor.
+            </AlertDescription>
+          </Alert>
+        )}
 
         <Tabs defaultValue="servico">
           <TabsList className="w-full">
@@ -1065,8 +1112,8 @@ export default function EmitServiceInvoiceDialog({ companyId, open, onOpenChange
             {draftId ? "Atualizar rascunho" : "Salvar rascunho"}
           </Button>
           <Button onClick={handleEmit} disabled={!canEmit || emit.isPending || saveDraft.isPending}>
-            {emit.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            Emitir NFS-e
+            {(emit.isPending || saveDraft.isPending) && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+            {environment === "homologation" ? "Emitir em homologação" : "Emitir NFS-e"}
           </Button>
         </DialogFooter>
       </DialogContent>

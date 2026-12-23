@@ -148,12 +148,16 @@ const effectiveInvoiceStatus = (inv: any): string => {
   return String(inv?.status || "").toLowerCase();
 };
 
-const StatusBadge = ({ status }: { status: string }) => {
+const StatusBadge = ({ status, environment }: { status: string; environment?: string | null }) => {
   const meta = STATUS_META[status] ?? { color: "", icon: FileText, label: status };
   const Icon = meta.icon;
+  const isHomolog = status === "draft" && environment === "homologation";
   return (
-    <Badge variant="outline" className={`gap-1 ${meta.color}`}>
-      <Icon className="h-3 w-3" />{meta.label}
+    <Badge
+      variant="outline"
+      className={`gap-1 ${isHomolog ? "bg-amber-500/15 text-amber-700 border-amber-500/30" : meta.color}`}
+    >
+      <Icon className="h-3 w-3" />{isHomolog ? "Homologação" : meta.label}
     </Badge>
   );
 };
@@ -1025,7 +1029,7 @@ export default function NotasFiscaisTab({ companyId, competencia, mobileMode = f
                   <SelectItem value="rejected">Rejeitadas</SelectItem>
                   <SelectItem value="canceled">Canceladas</SelectItem>
                   <SelectItem value="created">Criadas</SelectItem>
-                  <SelectItem value="draft">Rascunhos</SelectItem>
+                  <SelectItem value="draft">Rascunhos / Homologação</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -1199,7 +1203,7 @@ export default function NotasFiscaisTab({ companyId, competencia, mobileMode = f
 
                       return (
                         <TableRow key={inv.id} className="cursor-pointer" onClick={() => setSelectedInvoice(inv)}>
-                          <TableCell><StatusBadge status={effectiveInvoiceStatus(inv)} /></TableCell>
+                          <TableCell><StatusBadge status={effectiveInvoiceStatus(inv)} environment={(inv as any).environment} /></TableCell>
                           <TableCell><DirectionBadge direction={getInvoiceDirection(inv)} /></TableCell>
                           <TableCell>
                             {inv.payment_status === "paid" ? (
@@ -1376,7 +1380,7 @@ function InvoiceDetailDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-3">
             NF-e {invoice.invoice_number ?? "s/nº"} / série {invoice.series ?? "-"}
-            <StatusBadge status={status} />
+            <StatusBadge status={status} environment={(invoice as any).environment} />
           </DialogTitle>
           <DialogDescription>{invoice.receiver_name} • {invoice.receiver_document}</DialogDescription>
         </DialogHeader>

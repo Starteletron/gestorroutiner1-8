@@ -63,6 +63,8 @@ export const ISSUE_TYPES = [
 
 export interface EmitServiceInvoiceInput {
   integration_id?: string;
+  /** production = nota válida; homologation = nota de homologação (salva como rascunho) */
+  environment?: "production" | "homologation";
   description: string;
   amount: number;
   additional_information?: string;
@@ -345,6 +347,7 @@ export function useServiceInvoiceEmission(companyId?: string) {
         company_id: companyId!,
         invoice_type: "serviceInvoice",
         status: "draft",
+        environment: payload.environment === "homologation" ? "homologation" : "production",
         amount: payload.amount ?? 0,
         net_amount: payload.net_amount ?? null,
         iss_rate: payload.iss_rate ?? null,

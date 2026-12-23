@@ -92,6 +92,8 @@ export default function EmitirNotaTab({ companyId }: EmitirNotaTabProps) {
   const [model, setModel] = useState<InvoiceModel>("serviceInvoice");
   const [formData, setFormData] = useState(emptyForm());
   const [items, setItems] = useState<ItemRow[]>([emptyItem()]);
+  // Emissão em homologação: salva como rascunho sem enviar ao órgão emissor
+  const [homologation, setHomologation] = useState(false);
 
   // Load fiscal_invoices + realtime
   const { data: invoices = [], isLoading } = useQuery({
@@ -141,6 +143,7 @@ export default function EmitirNotaTab({ companyId }: EmitirNotaTabProps) {
     setFormData(emptyForm());
     setItems([emptyItem()]);
     setModel("serviceInvoice");
+    setHomologation(false);
   };
 
   const calcItemsTotal = () =>
@@ -157,6 +160,30 @@ export default function EmitirNotaTab({ companyId }: EmitirNotaTabProps) {
   const emitMutation = useMutation({
     mutationFn: async () => {
       if (!fiscalSettings) throw new Error("Configurações fiscais não encontradas. Configure em Configurações > Fiscal.");
+
+      // ===== Homologação: salva como rascunho, nada é enviado ao órgão =====
+      if (homologation) {
+        const amount = model === "serviceInvoice" ? (parseFloat(formData.amount) || 0) : calcTotal();
+        const { error } = await (supabase as any).from("fiscal_invoices").insert({
+          company_id: companyId,
+          invoice_type: model,
+          status: "draft",
+          environment: "homologation",
+          amount,
+          description: model === "serviceInvoice" ? formData.description : formData.operationNature,
+          receiver_name: formData.receiver_name || null,
+          receiver_document: formData.receiver_document || null,
+          receiver_email: formData.receiver_email || null,
+          draft_payload: {
+            environment: "homologation",
+            model,
+            formData,
+            items: model === "serviceInvoice" ? undefined : items,
+          },
+        });
+        if (error) throw error;
+        return { homologation: true };
+      }
 
       // ===== NFS-e (manter fluxo já funcional via spedy-api) =====
       if (model === "serviceInvoice") {
@@ -336,9 +363,11 @@ export default function EmitirNotaTab({ companyId }: EmitirNotaTabProps) {
       }
       return result;
     },
-    onSuccess: () => {
+    onSuccess: (result: any) => {
       queryClient.invalidateQueries({ queryKey: ["fiscal-invoices", companyId] });
-      toast.success("Nota fiscal enfileirada para emissão!");
+      toast.success(result?.homologation
+        ? "Nota de homologação salva como rascunho. Nada foi enviado ao órgão emissor."
+        : "Nota fiscal enfileirada para emissão!");
       setIsDialogOpen(false);
       resetForm();
     },
@@ -384,9 +413,11 @@ export default function EmitirNotaTab({ companyId }: EmitirNotaTabProps) {
     setServiceInvoiceOpen(true);
   };
 
-  const getStatusBadge = (status: string) => {
+  const getStatusBadge = (status: string, environment?: string | null) => {
     switch (status) {
-      case "draft": return <Badge className="bg-slate-100 text-slate-700 hover:bg-slate-100">Rascunho</Badge>;
+      case "draft": return environment === "homologation"
+        ? <Badge className="bg-amber-100 text-amber-800 hover:bg-amber-100">Homologação</Badge>
+        : <Badge className="bg-slate-100 text-slate-700 hover:bg-slate-100">Rascunho</Badge>;
       case "authorized": return <Badge className="bg-green-100 text-green-700 hover:bg-green-100">Autorizada</Badge>;
       case "enqueued":
       case "received":
@@ -540,7 +571,7 @@ export default function EmitirNotaTab({ companyId }: EmitirNotaTabProps) {
                       </TableCell>
                       <TableCell>
                         <div className="flex flex-col gap-1">
-                          {getStatusBadge(inv.status)}
+                          {getStatusBadge(inv.status, (inv as any).environment)}
                           {(inv.status === "rejected" || inv.rejection_reason) && (inv.processing_message || inv.rejection_reason) && (
                             <span className="text-[10px] text-red-500 max-w-[200px] truncate"
                               title={inv.processing_message || inv.rejection_reason}>
@@ -919,11 +950,26 @@ export default function EmitirNotaTab({ companyId }: EmitirNotaTabProps) {
               )}
             </div>
           </Tabs>
+          <div className="flex items-start justify-between gap-3 rounded-lg border bg-muted/40 p-3">
+            <div>
+              <p className="text-sm font-medium">Emitir em homologação (rascunho)</p>
+              <p className="text-xs text-muted-foreground">
+                A nota fica salva como rascunho de homologação no histórico e não é enviada ao órgão emissor.
+              </p>
+            </div>
+            <input
+              type="checkbox"
+              className="mt-1 h-4 w-4 accent-primary"
+              checked={homologation}
+              onChange={(e) => setHomologation(e.target.checked)}
+              aria-label="Emitir em homologação"
+            />
+          </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => { setIsDialogOpen(false); resetForm(); }}>Cancelar</Button>
             <Button className="btn-gold" onClick={() => emitMutation.mutate()} disabled={emitMutation.isPending}>
               {emitMutation.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
-              Emitir Nota Fiscal
+              {homologation ? "Emitir em homologação" : "Emitir Nota Fiscal"}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -968,7 +1014,7 @@ export default function EmitirNotaTab({ companyId }: EmitirNotaTabProps) {
               <div className="grid grid-cols-2 gap-4 text-sm">
                 <div>
                   <Label className="text-muted-foreground">Status</Label>
-                  <div className="mt-1">{getStatusBadge(viewingInvoice.status)}</div>
+                  <div className="mt-1">{getStatusBadge(viewingInvoice.status, viewingInvoice.environment)}</div>
                 </div>
                 <div>
                   <Label className="text-muted-foreground">Data de Emissão</Label>

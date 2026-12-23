@@ -4,6 +4,7 @@ import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import {
   ArrowLeft,
+  BarChart3,
   Calendar,
   Car,
   Check,
@@ -41,6 +42,7 @@ import EmitServiceInvoiceDialog, { type ServiceInvoicePrefill } from "@/componen
 import BatchEmitInvoiceDialog from "@/components/app/financeiro/BatchEmitInvoiceDialog";
 import BatchEmitServiceInvoiceDialog from "@/components/app/financeiro/BatchEmitServiceInvoiceDialog";
 import PedidosKanbanBoard from "./PedidosKanbanBoard";
+import PedidosReportDialog from "./PedidosReportDialog";
 import KanbanInvoiceDialog, { extractInvoiceInfo, type EmittedInvoiceInfo } from "./KanbanInvoiceDialog";
 import {
   buildCanceledInvoiceGroups,
@@ -307,6 +309,7 @@ const PedidosKanbanPage = () => {
   const [customerPickerOpen, setCustomerPickerOpen] = useState(false);
   const [contractPickerOpen, setContractPickerOpen] = useState(false);
   const [selectedGroup, setSelectedGroup] = useState<KanbanOrderGroup | null>(null);
+  const [reportOpen, setReportOpen] = useState(false);
 
   // Emissão fiscal
   const [invoiceTargetGroups, setInvoiceTargetGroups] = useState<KanbanOrderGroup[] | null>(null);
@@ -1653,6 +1656,18 @@ const PedidosKanbanPage = () => {
           <Button
             type="button"
             size="sm"
+            variant="outline"
+            onClick={() => setReportOpen(true)}
+            title="Gerar relatório detalhado das movimentações (por contrato, mês, dia e forma de pagamento)"
+            className="h-10 sm:h-8 text-xs gap-1.5 flex-1 sm:flex-none"
+          >
+            <BarChart3 className="h-3.5 w-3.5" />
+            Relatórios
+          </Button>
+
+          <Button
+            type="button"
+            size="sm"
             variant={selectionMode ? "default" : "outline"}
             onClick={handleToggleSelectionMode}
             className={cn(
@@ -1929,6 +1944,14 @@ const PedidosKanbanPage = () => {
           </div>
         </div>
       )}
+
+      {/* Relatório detalhado de pedidos e movimentações */}
+      <PedidosReportDialog
+        open={reportOpen}
+        onOpenChange={setReportOpen}
+        companyIds={scopedCompanyIds}
+        company={selectedCompany as any}
+      />
 
       {/* Emissão individual / unificada de NF-e / NFC-e */}
       <KanbanInvoiceDialog

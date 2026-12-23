@@ -85,7 +85,7 @@ const INTERNAL_MENU_GROUPS: Array<{ label: string; match: (path: string) => bool
   },
   {
     label: "Sistema",
-    match: (p) => p.startsWith("/app/configuracoes") || p.startsWith("/app/manual") || p.startsWith("/admin"),
+    match: (p) => p.startsWith("/app/configuracoes") || p.startsWith("/app/integracao-spedy") || p.startsWith("/app/manual") || p.startsWith("/admin"),
   },
 ];
 
@@ -214,7 +214,7 @@ const AppLayoutContent = () => {
     
     // We map the enabled internal modules to MenuItem format.
     // Submódulos (ex.: ferramentas) não aparecem no menu lateral.
-    return userEnabledModules.filter(mod => !mod.parent).map(mod => ({
+    return userEnabledModules.filter(mod => !mod.parent || mod.id === "integracao-spedy").map(mod => ({
       icon: mod.icon,
       title: mod.label,
       path: mod.path,

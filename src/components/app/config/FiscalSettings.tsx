@@ -9,16 +9,15 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/components/ui/switch";
 import { Loader2, Globe, Shield, AlertTriangle, Eye, EyeOff, Webhook, Package, Store } from "lucide-react";
 import { toast } from "sonner";
+import { OfficeSpedyCredentialsCard } from "./OfficeSpedyCredentialsCard";
 
 export function FiscalSettings({ tenantId }: { tenantId: string }) {
   const queryClient = useQueryClient();
-  const [showApiKey, setShowApiKey] = useState(false);
   const [showCsc, setShowCsc] = useState(false);
   const [registeringWebhook, setRegisteringWebhook] = useState(false);
 
   const [formData, setFormData] = useState({
     environment: "sandbox",
-    spedy_api_key: "",
     default_federal_service_code: "",
     default_city_service_code: "",
     default_taxation_type: "taxationInMunicipality",
@@ -55,7 +54,6 @@ export function FiscalSettings({ tenantId }: { tenantId: string }) {
     if (settings) {
       setFormData({
         environment: settings.environment || "sandbox",
-        spedy_api_key: settings.spedy_api_key || "",
         default_federal_service_code: settings.default_federal_service_code || "",
         default_city_service_code: settings.default_city_service_code || "",
         default_taxation_type: settings.default_taxation_type || "taxationInMunicipality",
@@ -113,10 +111,6 @@ export function FiscalSettings({ tenantId }: { tenantId: string }) {
     onSuccess: async () => {
       queryClient.invalidateQueries({ queryKey: ["fiscal-settings", tenantId] });
       toast.success("Configurações fiscais salvas!");
-      // Auto-register webhook on save when API key is present
-      if (formData.spedy_api_key) {
-        await registerWebhook();
-      }
     },
     onError: (error: any) => toast.error("Erro ao salvar: " + error.message),
   });
@@ -131,20 +125,23 @@ export function FiscalSettings({ tenantId }: { tenantId: string }) {
 
   return (
     <div className="space-y-6">
+      <OfficeSpedyCredentialsCard />
+
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Shield className="h-5 w-5" />
-            Integração Spedy
+            Ambiente e Webhook da Spedy
           </CardTitle>
           <CardDescription>
-            Credenciais e ambiente da API Spedy. O webhook é registrado automaticamente ao salvar.
+            Ambiente padrão do escritório e registro do webhook de retorno da Spedy. A chave da conta é configurada no
+            cartão acima, por ambiente.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="grid gap-4 md:grid-cols-2">
             <div className="space-y-2">
-              <Label>Ambiente</Label>
+              <Label>Ambiente padrão</Label>
               <Select value={formData.environment} onValueChange={(v) => setFormData({ ...formData, environment: v })}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
@@ -152,26 +149,13 @@ export function FiscalSettings({ tenantId }: { tenantId: string }) {
                   <SelectItem value="production">Produção</SelectItem>
                 </SelectContent>
               </Select>
-            </div>
-            <div className="space-y-2">
-              <Label>Chave da API (X-Api-Key)</Label>
-              <div className="relative">
-                <Input
-                  type={showApiKey ? "text" : "password"}
-                  placeholder="Insira sua chave da Spedy"
-                  value={formData.spedy_api_key}
-                  onChange={(e) => setFormData({ ...formData, spedy_api_key: e.target.value })}
-                />
-                <button type="button" className="absolute right-3 top-1/2 -translate-y-1/2"
-                  onClick={() => setShowApiKey(!showApiKey)}>
-                  {showApiKey ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                </button>
-              </div>
+              <p className="text-xs text-muted-foreground">
+                Cada empresa pode ter o seu próprio ambiente em Empresas › Configurações › Emissão Fiscal.
+              </p>
             </div>
           </div>
           <div className="flex items-center gap-2 pt-2">
-            <Button variant="outline" size="sm" onClick={registerWebhook}
-              disabled={!formData.spedy_api_key || registeringWebhook}>
+            <Button variant="outline" size="sm" onClick={registerWebhook} disabled={registeringWebhook}>
               {registeringWebhook ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Webhook className="h-4 w-4 mr-2" />}
               {settings?.webhook_id_spedy ? "Reativar Webhook" : "Registrar Webhook"}
             </Button>

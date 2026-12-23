@@ -65,6 +65,7 @@ import Contabil from "./pages/app/Contabil";
 import Demandas from "./pages/app/Demandas";
 import DP from "./pages/app/DP";
 import Configuracoes from "./pages/app/Configuracoes";
+import IntegracaoSpedy from "./pages/app/IntegracaoSpedy";
 
 import Ferramentas from "./pages/app/Ferramentas";
 import EstudoTributario from "./pages/app/EstudoTributario";
@@ -242,6 +243,7 @@ const App = () => {
                           <Route path="demandas" element={<ModuleRoute moduleId="demandas"><Demandas /></ModuleRoute>} />
                           <Route path="dp" element={<ModuleRoute moduleId="dp"><DP /></ModuleRoute>} />
                           <Route path="configuracoes" element={<ModuleRoute moduleId="configuracoes"><Configuracoes /></ModuleRoute>} />
+                          <Route path="integracao-spedy" element={<ModuleRoute moduleId="configuracoes"><IntegracaoSpedy /></ModuleRoute>} />
                           
                           <Route path="ferramentas" element={<ModuleRoute moduleId="ferramentas"><Ferramentas /></ModuleRoute>} />
                           <Route path="estudo-tributario" element={<EstudoTributario />} />

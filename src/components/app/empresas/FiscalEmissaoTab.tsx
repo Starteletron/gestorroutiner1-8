@@ -1,6 +1,8 @@
 import { useState, useRef } from "react";
+import { useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import CertificateCard from "@/components/fiscal/CertificateCard";
+import { useOfficeSpedyCredentialsStatus } from "@/hooks/useOfficeSpedyCredentials";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -19,10 +21,8 @@ type Company = any;
 
 export function FiscalEmissaoTab({ companyId }: Props) {
   const qc = useQueryClient();
-  const [savingKey, setSavingKey] = useState<"sandbox" | "production" | null>(null);
+  const navigate = useNavigate();
   const [savingCompanyKey, setSavingCompanyKey] = useState<"sandbox" | "production" | null>(null);
-  const [apiKeyProdInput, setApiKeyProdInput] = useState("");
-  const [apiKeySandboxInput, setApiKeySandboxInput] = useState("");
   const [companyApiKeyProdInput, setCompanyApiKeyProdInput] = useState("");
   const [companyApiKeySandboxInput, setCompanyApiKeySandboxInput] = useState("");
 
@@ -63,7 +63,7 @@ export function FiscalEmissaoTab({ companyId }: Props) {
     queryFn: async () => {
       const { data, error } = await (supabase as any)
         .from("companies")
-        .select("id, razao_social, cnpj, regime_tributario, spedy_company_id, spedy_environment, spedy_connected, spedy_api_url, spedy_last_sync_at, spedy_api_key_encrypted, spedy_api_key_sandbox_encrypted, spedy_api_key_production_encrypted, spedy_company_api_key_encrypted, spedy_company_api_key_sandbox_encrypted, spedy_company_api_key_production_encrypted, certificate_status, certificate_type, certificate_environment, certificate_valid_until, certificate_holder_name, certificate_document, certificate_uploaded_at, certificate_last_validation_at, certificate_message, fiscal_ready_to_issue, nfce_token_id, nfce_csc, nfce_serie")
+        .select("id, tenant_id, razao_social, cnpj, regime_tributario, spedy_company_id, spedy_environment, spedy_connected, spedy_api_url, spedy_last_sync_at, spedy_api_key_encrypted, spedy_api_key_sandbox_encrypted, spedy_api_key_production_encrypted, spedy_company_api_key_encrypted, spedy_company_api_key_sandbox_encrypted, spedy_company_api_key_production_encrypted, certificate_status, certificate_type, certificate_environment, certificate_valid_until, certificate_holder_name, certificate_document, certificate_uploaded_at, certificate_last_validation_at, certificate_message, fiscal_ready_to_issue, nfce_token_id, nfce_csc, nfce_serie")
         .eq("id", companyId)
         .maybeSingle();
       if (error) throw error;
@@ -71,6 +71,10 @@ export function FiscalEmissaoTab({ companyId }: Props) {
       return data as Company;
     },
   });
+
+  const { data: officeKeyStatus = [] } = useOfficeSpedyCredentialsStatus(company?.tenant_id ?? null);
+  const officeKeyProd = !!officeKeyStatus.find((s) => s.environment === "production")?.configured;
+  const officeKeySandbox = !!officeKeyStatus.find((s) => s.environment === "sandbox")?.configured;
 
   const { data: logs } = useQuery({
     queryKey: ["fiscal-logs", companyId],
@@ -89,20 +93,6 @@ export function FiscalEmissaoTab({ companyId }: Props) {
     qc.invalidateQueries({ queryKey: ["fiscal-company", companyId] });
     qc.invalidateQueries({ queryKey: ["fiscal-logs", companyId] });
   };
-
-  async function saveApiKey(env: "sandbox" | "production") {
-    const value = env === "production" ? apiKeyProdInput.trim() : apiKeySandboxInput.trim();
-    if (!value) return toast.error("Informe a chave da conta");
-    setSavingKey(env);
-    try {
-      const { error } = await (supabase as any).rpc("set_company_spedy_api_key_env", { p_company_id: companyId, p_api_key: value, p_environment: env });
-      if (error) throw error;
-      await (supabase as any).from("companies").update({ spedy_environment: environment }).eq("id", companyId);
-      if (env === "production") setApiKeyProdInput(""); else setApiKeySandboxInput("");
-      toast.success(`Chave da conta (${env === "production" ? "Produção" : "Homologação"}) salva`);
-      invalidate();
-    } catch (e: any) { toast.error(e.message); } finally { setSavingKey(null); }
-  }
 
   const [fetchingKey, setFetchingKey] = useState(false);
   async function fetchCompanyKeyFromSpedy() {
@@ -197,8 +187,8 @@ export function FiscalEmissaoTab({ companyId }: Props) {
   if (!company) return <div className="p-8 text-center text-muted-foreground">Empresa não encontrada.</div>;
 
   const hasKeyLegacy = !!company.spedy_api_key_encrypted;
-  const hasKeyProd = !!company.spedy_api_key_production_encrypted || hasKeyLegacy;
-  const hasKeySandbox = !!company.spedy_api_key_sandbox_encrypted || hasKeyLegacy;
+  const hasKeyProd = !!company.spedy_api_key_production_encrypted || hasKeyLegacy || officeKeyProd;
+  const hasKeySandbox = !!company.spedy_api_key_sandbox_encrypted || hasKeyLegacy || officeKeySandbox;
   const hasSpedy = !!company.spedy_company_id;
   const hasCompanyKeyProd = !!company.spedy_company_api_key_production_encrypted || (company.spedy_environment === "production" && !!company.spedy_company_api_key_encrypted);
   const hasCompanyKeySandbox = !!company.spedy_company_api_key_sandbox_encrypted || (company.spedy_environment !== "production" && !!company.spedy_company_api_key_encrypted);
@@ -293,30 +283,35 @@ export function FiscalEmissaoTab({ companyId }: Props) {
 
           <Separator />
 
+          <div className="rounded-lg border border-border bg-muted/30 p-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <p className="text-sm font-semibold">Chave da conta (escritório)</p>
+                <p className="text-xs text-muted-foreground">
+                  A chave da conta Spedy é do escritório e vale para todas as empresas. Configure-a uma única vez em
+                  Configurações › Integração Spedy.
+                </p>
+              </div>
+              <Button variant="outline" size="sm" onClick={() => navigate("/app/integracao-spedy")}>
+                Configurar chave do escritório
+              </Button>
+            </div>
+            <div className="mt-2 flex flex-wrap gap-2">
+              <Badge variant={officeKeyProd ? "default" : "outline"} className={officeKeyProd ? "bg-emerald-600 hover:bg-emerald-600" : ""}>
+                Produção: {officeKeyProd ? "configurada" : "pendente"}
+              </Badge>
+              <Badge variant={officeKeySandbox ? "default" : "outline"} className={officeKeySandbox ? "bg-emerald-600 hover:bg-emerald-600" : ""}>
+                Homologação: {officeKeySandbox ? "configurada" : "pendente"}
+              </Badge>
+              {!hasKey && (
+                <span className="text-xs text-amber-600 dark:text-amber-400">
+                  Nenhuma chave da conta disponível para {envLabel}. Configure no escritório para liberar a integração.
+                </span>
+              )}
+            </div>
+          </div>
+
           <div className="grid gap-4 md:grid-cols-2">
-            <div>
-              <Label>
-                Chave da conta (escritório) — Produção
-                {environment === "production" && <Badge variant="secondary" className="ml-2">Ativo</Badge>}
-                {(company.spedy_api_key_production_encrypted || company.spedy_api_key_encrypted) && <Badge variant="outline" className="ml-2">••••••• configurada</Badge>}
-              </Label>
-              <div className="flex gap-2">
-                <Input type="password" value={apiKeyProdInput} placeholder="Chave da conta gerada em Produção" onChange={(e) => setApiKeyProdInput(e.target.value)} />
-                <Button onClick={() => saveApiKey("production")} disabled={savingKey !== null}>{savingKey === "production" ? <Loader2 className="h-4 w-4 animate-spin" /> : "Salvar"}</Button>
-              </div>
-            </div>
-            <div>
-              <Label>
-                Chave da conta (escritório) — Homologação
-                {environment !== "production" && <Badge variant="secondary" className="ml-2">Ativo</Badge>}
-                {(company.spedy_api_key_sandbox_encrypted || company.spedy_api_key_encrypted) && <Badge variant="outline" className="ml-2">••••••• configurada</Badge>}
-              </Label>
-              <div className="flex gap-2">
-                <Input type="password" value={apiKeySandboxInput} placeholder="Chave da conta gerada em Homologação (sandbox)" onChange={(e) => setApiKeySandboxInput(e.target.value)} />
-                <Button onClick={() => saveApiKey("sandbox")} disabled={savingKey !== null}>{savingKey === "sandbox" ? <Loader2 className="h-4 w-4 animate-spin" /> : "Salvar"}</Button>
-              </div>
-            </div>
-            <p className="md:col-span-2 -mt-2 text-xs text-muted-foreground">A Spedy emite uma chave de conta para cada ambiente (Perfil → Credenciais da API). O sistema usa automaticamente a chave do ambiente selecionado.</p>
             <div>
               <Label>
                 Chave desta empresa (emissão) — Produção

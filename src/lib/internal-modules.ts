@@ -1,31 +1,4 @@
-import { 
-  LayoutDashboard, 
-  Calendar, 
-  MessageCircle, 
-  ClipboardList, 
-  Building2, 
-  BookOpen, 
-  FileText, 
-  Users, 
-  Calculator, 
-  TrendingUp, 
-  Wallet, 
-  Shield, 
-  Wrench, 
-  Globe, 
-  Settings, 
-  Briefcase,
-  LucideIcon,
-  Search,
-  Database,
-  ArrowLeftRight,
-  Percent,
-  FilePlus,
-  Rocket,
-  Scale,
-  Landmark,
-  MessagesSquare
-} from "lucide-react";
+import { LayoutDashboard, Calendar, MessageCircle, ClipboardList, Building2, BookOpen, FileText, Users, Calculator, TrendingUp, Wallet, Shield, Wrench, Globe, Settings, Briefcase, type LucideIcon, Search, Database, ArrowLeftRight, Percent, FilePlus, Rocket, Scale, Landmark, MessagesSquare, Plug } from "lucide-react";
 import { TenantModule } from "@/contexts/TenantContext";
 
 export type InternalModuleGroup = "Geral" | "Departamentos" | "Gestão" | "Ferramentas" | "Administração";
@@ -79,6 +52,7 @@ export const INTERNAL_MODULES: InternalModule[] = [
   // Administração
   { id: "usuarios", label: "Usuários", icon: Users, path: "/app/usuarios", group: "Administração", isSensitive: true },
   { id: "configuracoes", label: "Configurações", icon: Settings, path: "/app/configuracoes", group: "Administração", isSensitive: true },
+  { id: "integracao-spedy", label: "Integração Spedy", icon: Plug, path: "/app/integracao-spedy", group: "Administração", parent: "configuracoes" },
   { id: "escritorios", label: "Escritórios", icon: Building2, path: "/admin/escritorios", group: "Administração", isSensitive: true },
 ];
 

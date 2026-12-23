@@ -11,6 +11,11 @@ import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import { Zap, Loader2, CheckCircle2, XCircle, Eye, EyeOff, Link2 } from "lucide-react";
+import {
+  saveOfficeSpedyKey,
+  useOfficeSpedyCredentialsStatus,
+  type SpedyEnv,
+} from "@/hooks/useOfficeSpedyCredentials";
 
 const SANDBOX_URL = "https://sandbox-api.spedy.com.br/v1";
 const PROD_URL = "https://api.spedy.com.br/v1";
@@ -21,14 +26,15 @@ const IntegrationSpedy = () => {
   const { toast } = useToast();
 
   const [tenantId, setTenantId] = useState<string | null>(null);
-  const [environment, setEnvironment] = useState<"sandbox" | "production">("sandbox");
+  const [environment, setEnvironment] = useState<SpedyEnv>("sandbox");
   const [apiKeySandbox, setApiKeySandbox] = useState("");
   const [apiKeyProduction, setApiKeyProduction] = useState("");
   const [showSandbox, setShowSandbox] = useState(false);
   const [showProd, setShowProd] = useState(false);
   const [status, setStatus] = useState<"connected" | "disconnected" | "connecting">("disconnected");
   const [isLoading, setIsLoading] = useState(true);
-  const [settingsId, setSettingsId] = useState<string | null>(null);
+
+  const { data: officeStatus = [], refetch: refetchStatus } = useOfficeSpedyCredentialsStatus(tenantId);
 
   useEffect(() => {
     const load = async () => {
@@ -36,27 +42,10 @@ const IntegrationSpedy = () => {
       setIsLoading(true);
       try {
         const { data: comp } = await supabase
-          .from("companies").select("tenant_id").eq("id", selectedCompany.id).maybeSingle();
+          .from("companies").select("tenant_id, spedy_environment").eq("id", selectedCompany.id).maybeSingle();
         const tid = comp?.tenant_id || null;
         setTenantId(tid);
-        if (tid) {
-          const { data } = await supabase
-            .from("fiscal_settings")
-            .select("id, spedy_api_key, spedy_api_key_sandbox, spedy_api_key_production, environment")
-            .eq("tenant_id", tid).maybeSingle();
-          if (data) {
-            setSettingsId(data.id);
-            const env = (data.environment as any) === "production" ? "production" : "sandbox";
-            setEnvironment(env);
-            // Backfill legacy single key into matching env slot
-            const sandboxKey = (data as any).spedy_api_key_sandbox || (env === "sandbox" ? data.spedy_api_key : "") || "";
-            const prodKey = (data as any).spedy_api_key_production || (env === "production" ? data.spedy_api_key : "") || "";
-            setApiKeySandbox(sandboxKey);
-            setApiKeyProduction(prodKey);
-            const activeKey = env === "production" ? prodKey : sandboxKey;
-            setStatus(activeKey ? "connected" : "disconnected");
-          }
-        }
+        setEnvironment(comp?.spedy_environment === "production" ? "production" : "sandbox");
       } finally {
         setIsLoading(false);
       }
@@ -64,52 +53,52 @@ const IntegrationSpedy = () => {
     load();
   }, [selectedCompany?.id]);
 
+  useEffect(() => {
+    if (!tenantId || officeStatus.length === 0) return;
+    const active = officeStatus.find((s) => s.environment === environment);
+    setStatus(active?.configured ? "connected" : "disconnected");
+  }, [tenantId, officeStatus, environment]);
+
   const apiUrl = environment === "production" ? PROD_URL : SANDBOX_URL;
   const activeKey = environment === "production" ? apiKeyProduction : apiKeySandbox;
+  const configured = (env: SpedyEnv) => !!officeStatus.find((s) => s.environment === env)?.configured;
 
   const handleConnect = async () => {
-    if (!activeKey.trim()) {
-      toast({ title: `Informe a API Key da Spedy (${environment === "production" ? "Produção" : "Sandbox"})`, variant: "destructive" });
+    if (!tenantId) {
+      toast({ title: "Empresa sem escritório vinculado", variant: "destructive" });
       return;
     }
-    if (!tenantId) {
-      toast({ title: "Empresa sem tenant configurado", variant: "destructive" });
+    if (!activeKey.trim()) {
+      toast({
+        title: `Informe a chave da conta Spedy (${environment === "production" ? "Produção" : "Homologação"})`,
+        variant: "destructive",
+      });
       return;
     }
     setStatus("connecting");
     try {
-      const payload: any = {
-        tenant_id: tenantId,
-        spedy_api_key_sandbox: apiKeySandbox.trim() || null,
-        spedy_api_key_production: apiKeyProduction.trim() || null,
-        // Keep legacy field in sync with the active env for older callers
-        spedy_api_key: activeKey.trim(),
-        environment,
-      };
-      if (settingsId) {
-        const { error } = await supabase.from("fiscal_settings").update(payload).eq("id", settingsId);
-        if (error) throw error;
-      } else {
-        const { data, error } = await supabase.from("fiscal_settings").insert(payload).select("id").single();
-        if (error) throw error;
-        setSettingsId(data.id);
-      }
+      await saveOfficeSpedyKey(tenantId, environment, activeKey);
+      if (environment === "production") setApiKeyProduction("");
+      else setApiKeySandbox("");
 
-      // Test via existing spedy-api proxy (uses selected environment)
+      // Testa a conexão pelo proxy da Spedy (usa o ambiente da empresa)
       const { data: res, error: invokeErr } = await supabase.functions.invoke("spedy-api", {
         body: { action: "/companies", method: "GET", companyId: selectedCompany!.id },
       });
       if (invokeErr) throw invokeErr;
       if (res?.error) throw new Error(res.error);
 
+      await refetchStatus();
       setStatus("connected");
-      toast({ title: "Spedy conectada", description: `Ambiente ${environment === "production" ? "Produção" : "Sandbox"} ativo.` });
+      toast({
+        title: "Spedy conectada",
+        description: `Chave da conta salva e ambiente ${environment === "production" ? "Produção" : "Homologação"} ativo.`,
+      });
     } catch (e: any) {
       setStatus("disconnected");
       toast({ title: "Falha ao conectar à Spedy", description: e.message, variant: "destructive" });
     }
   };
-
 
   if (isLoading) {
     return (
@@ -152,12 +141,12 @@ const IntegrationSpedy = () => {
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div className="space-y-2">
             <Label className={cn("text-sm font-medium", theme.textPrimary)}>Ambiente</Label>
-            <Select value={environment} onValueChange={(v) => setEnvironment(v as any)}>
+            <Select value={environment} onValueChange={(v) => setEnvironment(v as SpedyEnv)}>
               <SelectTrigger className={cn(theme.inputBg, theme.border, theme.textPrimary)}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="sandbox">Sandbox (Teste)</SelectItem>
+                <SelectItem value="sandbox">Homologação (Teste)</SelectItem>
                 <SelectItem value="production">Produção</SelectItem>
               </SelectContent>
             </Select>
@@ -171,15 +160,16 @@ const IntegrationSpedy = () => {
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div className="space-y-2">
             <Label className={cn("text-sm font-medium flex items-center gap-2", theme.textPrimary)}>
-              API Key Sandbox
+              Chave da conta — Homologação
               {environment === "sandbox" && <Badge className="bg-amber-500/15 text-amber-600 border-amber-500/30 text-[10px]">Ativo</Badge>}
+              {configured("sandbox") && <Badge variant="outline" className="text-[10px]">Configurada</Badge>}
             </Label>
             <div className="relative">
               <Input
                 type={showSandbox ? "text" : "password"}
                 value={apiKeySandbox}
                 onChange={(e) => setApiKeySandbox(e.target.value)}
-                placeholder="Chave X-Api-Key de teste"
+                placeholder={configured("sandbox") ? "Digite uma nova chave para substituir" : "Chave da conta de homologação"}
                 className={cn("pr-10", theme.inputBg, theme.border, theme.textPrimary)}
               />
               <Button
@@ -193,15 +183,16 @@ const IntegrationSpedy = () => {
           </div>
           <div className="space-y-2">
             <Label className={cn("text-sm font-medium flex items-center gap-2", theme.textPrimary)}>
-              API Key Produção
+              Chave da conta — Produção
               {environment === "production" && <Badge className="bg-emerald-500/15 text-emerald-600 border-emerald-500/30 text-[10px]">Ativo</Badge>}
+              {configured("production") && <Badge variant="outline" className="text-[10px]">Configurada</Badge>}
             </Label>
             <div className="relative">
               <Input
                 type={showProd ? "text" : "password"}
                 value={apiKeyProduction}
                 onChange={(e) => setApiKeyProduction(e.target.value)}
-                placeholder="Chave X-Api-Key de produção"
+                placeholder={configured("production") ? "Digite uma nova chave para substituir" : "Chave da conta de produção"}
                 className={cn("pr-10", theme.inputBg, theme.border, theme.textPrimary)}
               />
               <Button
@@ -215,7 +206,9 @@ const IntegrationSpedy = () => {
           </div>
         </div>
         <p className={cn("text-xs", theme.textSecondary)}>
-          Cada ambiente possui sua própria chave. Requisições usam a chave do ambiente selecionado como header <code>X-Api-Key</code>.
+          A chave da conta é do escritório (vale para todas as empresas) e fica criptografada. Cada ambiente tem a sua:
+          gere em Perfil › Credenciais da API no painel da Spedy. Requisições usam a chave do ambiente selecionado como
+          header <code>X-Api-Key</code>.
         </p>
 
         <div className="flex flex-wrap gap-2 pt-2">

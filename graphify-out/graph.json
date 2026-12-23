@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-23T12:40:15.818286+00:00",
+  "generated_at": "2026-12-23T13:07:43.937195+00:00",
   "files": [
     {
       "path": "last_part.sql",
@@ -2347,7 +2347,7 @@
     },
     {
       "path": "src/integrations/supabase/types.ts",
-      "bytes": 666340
+      "bytes": 666669
     },
     {
       "path": "src/integrations/lovable/index.ts",
@@ -7843,7 +7843,7 @@
     },
     {
       "path": "supabase/functions/spedy-company-config/index.ts",
-      "bytes": 62657
+      "bytes": 63970
     },
     {
       "path": "supabase/functions/lavajato-notify/index.ts",
@@ -7915,7 +7915,7 @@
     },
     {
       "path": "supabase/functions/_shared/spedy-key.ts",
-      "bytes": 19417
+      "bytes": 20539
     },
     {
       "path": "supabase/functions/_shared/spedy-settings-auth_test.ts",

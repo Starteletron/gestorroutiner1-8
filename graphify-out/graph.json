@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-23T00:50:23.092570+00:00",
+  "generated_at": "2026-12-23T00:59:16.749690+00:00",
   "files": [
     {
       "path": "last_part.sql",
@@ -1067,7 +1067,7 @@
     },
     {
       "path": "src/hooks/useReceivableUnits.ts",
-      "bytes": 3351
+      "bytes": 4268
     },
     {
       "path": "src/hooks/useDebouncedValue.ts",
@@ -1155,7 +1155,7 @@
     },
     {
       "path": "src/hooks/useSaleReceivables.ts",
-      "bytes": 12550
+      "bytes": 12711
     },
     {
       "path": "src/hooks/useReceivableAdvanceUsages.ts",
@@ -1171,7 +1171,7 @@
     },
     {
       "path": "src/hooks/useManualReceivables.ts",
-      "bytes": 14232
+      "bytes": 14262
     },
     {
       "path": "src/hooks/useLavaJatoOperations.ts",
@@ -3875,7 +3875,7 @@
     },
     {
       "path": "src/components/app/financeiro/ContasAReceberTab.tsx",
-      "bytes": 40366
+      "bytes": 41250
     },
     {
       "path": "src/components/app/financeiro/ClientesTab.tsx",

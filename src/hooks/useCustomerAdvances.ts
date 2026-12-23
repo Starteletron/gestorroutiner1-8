@@ -40,7 +40,7 @@ export function useCustomerAdvances(companyId: string) {
     queryFn: async () => {
       const { data, error } = await (supabase as any)
         .from("customer_advance_usages")
-        .select("id, company_id, advance_id, operation_id, valor, data, referencia, descricao, status, estornado_em, created_at")
+        .select("id, company_id, advance_id, operation_id, valor, data, referencia, descricao, status, estornado_em, created_by, created_at")
         .eq("company_id", companyId)
         .order("data", { ascending: false })
         .order("created_at", { ascending: false });
@@ -90,7 +90,7 @@ export function useCustomerAdvancesMulti(companyIds: string[]) {
     queryFn: async () => {
       const { data, error } = await (supabase as any)
         .from("customer_advance_usages")
-        .select("id, company_id, advance_id, operation_id, valor, data, referencia, descricao, status, estornado_em, created_at")
+        .select("id, company_id, advance_id, operation_id, valor, data, referencia, descricao, status, estornado_em, created_by, created_at")
         .in("company_id", ids)
         .order("data", { ascending: false })
         .order("created_at", { ascending: false });

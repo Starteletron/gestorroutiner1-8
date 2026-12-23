@@ -53,6 +53,7 @@ import { cn } from "@/lib/utils";
 import NewCustomerAdvanceDialog from "./NewCustomerAdvanceDialog";
 import CustomerAdvanceUsagesSheet from "./CustomerAdvanceUsagesSheet";
 import CustomerAdvancesByCompany from "./CustomerAdvancesByCompany";
+import { useAdvanceUsageContext } from "@/hooks/useAdvanceUsageContext";
 
 interface Props {
   companyId: string;
@@ -98,6 +99,12 @@ function CustomerAdvancesCompanyView({ companyId, companyName }: Props) {
   }, [accounts]);
 
   const summary = useMemo(() => summarizeAdvances(advances, usages), [advances, usages]);
+
+  const detailUsages = useMemo(
+    () => (detail ? usages.filter((u) => u.advance_id === detail.id) : []),
+    [detail, usages],
+  );
+  const usageContext = useAdvanceUsageContext(detailUsages);
 
   const filtered = useMemo(() => {
     return advances.filter((a) => {
@@ -326,7 +333,7 @@ function CustomerAdvancesCompanyView({ companyId, companyName }: Props) {
                               variant="ghost"
                               size="icon"
                               className="h-8 w-8"
-                              title="Extrato de utilizações"
+                              title="Ver utilização / Histórico de compensações"
                               onClick={() => setDetail(a)}
                             >
                               <History className="h-4 w-4" />
@@ -364,6 +371,11 @@ function CustomerAdvancesCompanyView({ companyId, companyName }: Props) {
       <CustomerAdvanceUsagesSheet
         advance={detail}
         usages={usages}
+        context={usageContext.data}
+        companyName={companyName}
+        accountLabel={
+          detail?.bank_account_id ? accountName.get(detail.bank_account_id) || "Conta bancária" : "Sem conta"
+        }
         onOpenChange={(open) => !open && setDetail(null)}
       />
 

@@ -173,9 +173,9 @@ const PedidosKanbanCard = ({
         </div>
       )}
 
-      {/* Contrato comercial: a nota fiscal do serviço é emitida pela empresa do contrato */}
+      {/* Contrato comercial: o nome do contrato é a informação principal do cartão */}
       {group.contract_id && (
-        <div className="mb-1.5">
+        <div className="mb-1.5 flex flex-col gap-1">
           <span
             className={cn(
               "inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[10px] font-semibold max-w-full",
@@ -187,11 +187,17 @@ const PedidosKanbanCard = ({
           >
             <FileText className="h-2.5 w-2.5 shrink-0" />
             <span className="truncate">
-              {group.issuer_company_name
-                ? `NF por ${group.issuer_company_name}`
-                : group.contract_title || group.contract_number || "Contrato"}
+              {group.contract_number ? `Contrato ${group.contract_number}` : group.contract_title || "Contrato"}
             </span>
           </span>
+          {group.issuer_company_name && (
+            <span
+              className={cn("text-[10px] truncate", theme.textSecondary)}
+              title={`NF emitida por ${group.issuer_company_name}`}
+            >
+              NF por {group.issuer_company_name}
+            </span>
+          )}
         </div>
       )}
 
@@ -215,9 +221,26 @@ const PedidosKanbanCard = ({
           <p className={cn("text-xs font-medium truncate", theme.textPrimary)} title={groupPrimaryProduct(group)}>
             {groupPrimaryProduct(group)}
           </p>
-          <p className={cn("text-xs font-bold truncate mt-0.5", theme.textPrimary)} title={group.customer?.nome || ""}>
-            {group.customer?.nome || "Cliente não informado"}
-          </p>
+          {group.contract_id ? (
+            <>
+              <p
+                className={cn("text-xs font-bold truncate mt-0.5", theme.textPrimary)}
+                title={group.contract_title || group.contract_number || "Contrato"}
+              >
+                {group.contract_title || (group.contract_number ? `Contrato ${group.contract_number}` : "Contrato")}
+              </p>
+              <p
+                className={cn("text-[10px] truncate", theme.textSecondary)}
+                title={group.customer?.nome || ""}
+              >
+                Cliente: {group.customer?.nome || "não informado"}
+              </p>
+            </>
+          ) : (
+            <p className={cn("text-xs font-bold truncate mt-0.5", theme.textPrimary)} title={group.customer?.nome || ""}>
+              {group.customer?.nome || "Cliente não informado"}
+            </p>
+          )}
           {group.customer?.telefone && (
             <p className={cn("text-[10px] flex items-center gap-1 truncate", theme.textSecondary)}>
               <Phone className="h-2.5 w-2.5 shrink-0" />

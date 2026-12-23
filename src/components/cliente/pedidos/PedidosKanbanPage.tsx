@@ -1455,7 +1455,9 @@ const PedidosKanbanPage = () => {
                         </span>
                       </div>
                       <p className={cn("text-xs font-medium truncate mt-0.5", theme.textPrimary)}>
-                        {group.customer?.nome || "Cliente não informado"} · {groupPrimaryProduct(group)}
+                        {group.contract_id
+                          ? `${group.contract_title || (group.contract_number ? `Contrato ${group.contract_number}` : "Contrato")} · Cliente: ${group.customer?.nome || "não informado"} · ${groupPrimaryProduct(group)}`
+                          : `${group.customer?.nome || "Cliente não informado"} · ${groupPrimaryProduct(group)}`}
                       </p>
                       <p className={cn("text-[10px]", theme.textSecondary)}>
                         {groupItemCount(group)} {groupItemCount(group) === 1 ? "item" : "itens"} · {paymentLabel(group.forma_pagamento)} · {deliveryLabel(group.forma_entrega)}

@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-23T02:07:17.871347+00:00",
+  "generated_at": "2026-12-23T02:19:31.510473+00:00",
   "files": [
     {
       "path": "last_part.sql",
@@ -1670,6 +1670,10 @@
       "bytes": 538
     },
     {
+      "path": "src/lib/unified-customers.ts",
+      "bytes": 9659
+    },
+    {
       "path": "src/lib/employee-import-template.ts",
       "bytes": 9476
     },
@@ -2587,7 +2591,7 @@
     },
     {
       "path": "src/components/cliente/TomadorImportDialog.tsx",
-      "bytes": 14597
+      "bytes": 14741
     },
     {
       "path": "src/components/cliente/ProductModelsManager.tsx",
@@ -2607,7 +2611,7 @@
     },
     {
       "path": "src/components/cliente/TomadoresList.tsx",
-      "bytes": 38732
+      "bytes": 40905
     },
     {
       "path": "src/components/cliente/InvestmentControlTab.tsx",
@@ -2771,7 +2775,7 @@
     },
     {
       "path": "src/components/cliente/TomadorBulkEditDialog.tsx",
-      "bytes": 43509
+      "bytes": 43657
     },
     {
       "path": "src/components/cliente/MultiMonthYearPicker.tsx",
@@ -2859,7 +2863,7 @@
     },
     {
       "path": "src/components/cliente/TomadorFormDialog.tsx",
-      "bytes": 106926
+      "bytes": 108638
     },
     {
       "path": "src/components/cliente/SerialEditDialog.tsx",
@@ -19305,7 +19309,7 @@
     },
     {
       "source": "src/components/cliente/TomadoresList.tsx",
-      "target": "@/lib/tomador-import-template"
+      "target": "xlsx"
     },
     {
       "source": "src/components/cliente/TomadoresList.tsx",
@@ -19314,6 +19318,10 @@
     {
       "source": "src/components/cliente/TomadoresList.tsx",
       "target": "@/hooks/useCustomerIrregularities"
+    },
+    {
+      "source": "src/components/cliente/TomadoresList.tsx",
+      "target": "@/lib/unified-customers"
     },
     {
       "source": "src/components/cliente/InvestmentControlTab.tsx",

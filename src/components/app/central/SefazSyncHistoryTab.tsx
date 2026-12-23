@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useSefazSyncJobs } from "@/hooks/useSefazSync";
-import { TONE_CLASS, cnpjBR, competenciaLabel, dateTimeBR } from "@/lib/central-rules";
+import { TONE_CLASS, cnpjBR, competenciaLabel, dateTimeBR, normalizeSyncError } from "@/lib/central-rules";
 import { SYNC_MODE_LABEL, syncDuration, syncStatusInfo, type SyncJob } from "@/lib/sefaz-sync";
 import { SefazSyncDetailsSheet } from "@/components/app/central/SefazSyncDetailsSheet";
 

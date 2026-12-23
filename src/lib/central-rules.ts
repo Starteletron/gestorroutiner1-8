@@ -41,8 +41,44 @@ export const norm = (s?: string | null) => (s ?? "").normalize("NFD").replace(/[
 
 /** A SEFAZ grava a competência como MMAAAA (ex.: 122026). */
 export const competenciaLabel = (c?: string | null) => (c && /^\d{6}$/.test(c) ? `${c.slice(0, 2)}/${c.slice(2)}` : c || "—");
-/** Converte o mês do filtro (AAAA-MM) para o formato gravado (MMAAAA). */
+/**
+ * Converte o mês do filtro (AAAA-MM) para o formato gravado (MMAAAA).
+ * O robô da Central SEFAZ (API FastAPI) espera a competência como MM/AAAA (ex.: "12/2026"):
+ * quando recebia "122026" ele fatiava a string como "12/0261" e recusava o campo.
+ */
 export const monthToCompetencia = (ym?: string | null) => (ym && /^\d{4}-\d{2}$/.test(ym) ? `${ym.slice(5)}${ym.slice(0, 4)}` : null);
+/** Competência no formato aceito pelo robô da API Central SEFAZ: MM/AAAA (ex.: "12/2026"). */
+export const competenciaApi = (c?: string | null) => {
+  if (!c) return null;
+  const d = c.replace(/\D/g, "");
+  if (d.length === 6) return `${d.slice(0, 2)}/${d.slice(2)}`;
+  if (d.length === 8) return `${d.slice(4, 6)}/${d.slice(0, 4)}`;
+  return null;
+};
+/** Competência no formato gravado no banco (MMAAAA) a partir de MM/AAAA, MMAAAA ou AAAA-MM. */
+export const competenciaStorage = (c?: string | null) => {
+  if (!c) return null;
+  const d = c.replace(/\D/g, "");
+  if (d.length === 6) return d;
+  if (d.length === 8) return `${d.slice(4, 6)}${d.slice(0, 4)}`;
+  return null;
+};
+/** Competência no formato aceito pelo robô (MM/AAAA) a partir de MMAAAA, MM/AAAA ou AAAA-MM. */
+export const competenciaRobot = (c?: string | null) => competenciaApi(competenciaStorage(c));
+
+/**
+ * Corrige o erro do robô "O campo não aceitou a competência 112026. Valor recebido: '12/0261'".
+ * O robô recebia MMAAAA e fatiava como MM/AAAA errado; a mensagem é reescrita para o usuário entender.
+ */
+export function normalizeSyncError(msg?: string | null): string | null {
+  if (!msg) return msg ?? null;
+  const m = msg.match(/não aceitou a competência\s+(\d{6})\.\s*Valor recebido:\s*'([^']*)'/i);
+  if (!m) return msg;
+  const comp = m[1];
+  const mm = comp.slice(0, 2);
+  const aaaa = comp.slice(2);
+  return `O robô da SEFAZ recusou a competência ${mm}/${aaaa} porque recebeu o formato errado ('${m[2]}'). Atualize a página e solicite a sincronização novamente.`;
+}
 
 export const docModelLabel = (m?: string | null) => (m === "55" ? "NF-e" : m === "65" ? "NFC-e" : m || "—");
 export const docPurposeLabel = (p?: string | null) =>

@@ -3,7 +3,7 @@ import { Badge } from "@/components/ui/badge";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useSefazSyncItems } from "@/hooks/useSefazSync";
-import { TONE_CLASS, cnpjBR, competenciaLabel, dateTimeBR } from "@/lib/central-rules";
+import { TONE_CLASS, cnpjBR, competenciaLabel, dateTimeBR, normalizeSyncError } from "@/lib/central-rules";
 import { SYNC_MODE_LABEL, SYNC_OPERACAO_LABEL, syncDuration, syncStatusInfo, type SyncJob } from "@/lib/sefaz-sync";
 
 const RESULT_LABEL: Record<string, string> = {
@@ -51,8 +51,8 @@ export function SefazSyncDetailsSheet({ job, onOpenChange }: { job: SyncJob | nu
                 <Field label="Erros" value={String(job.total_erros)} />
               </div>
 
-              {job.mensagem && <p className="rounded-md border bg-muted/40 px-3 py-2 text-xs">{job.mensagem}</p>}
-              {job.erro && <p className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive">{job.erro}</p>}
+              {job.mensagem && <p className="rounded-md border bg-muted/40 px-3 py-2 text-xs">{normalizeSyncError(job.mensagem)}</p>}
+              {job.erro && <p className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive">{normalizeSyncError(job.erro)}</p>}
 
               <div>
                 <p className="mb-2 font-medium">Documentos processados</p>

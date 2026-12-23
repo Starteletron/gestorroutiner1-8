@@ -449,14 +449,14 @@ function certificateEnvironmentMatches(row: any) {
   return (certEnv === "production" ? "production" : "sandbox") === env;
 }
 
-function computeReady(row: any, companyApiKeyUsable?: boolean) {
+function computeReady(row: any, companyApiKeyUsable?: boolean, accountKeyPresent?: boolean) {
   const certOk =
     row?.certificate_status === "valido" &&
     certificateEnvironmentMatches(row) &&
     (!row?.certificate_valid_until || new Date(row.certificate_valid_until) > new Date());
   const hasUsableCompanyKey = companyApiKeyUsable ?? !!row?.spedy_company_api_key_encrypted;
   return Boolean(
-    row?.spedy_api_key_encrypted &&
+    (accountKeyPresent ?? !!row?.spedy_api_key_encrypted) &&
       hasUsableCompanyKey &&
       row?.spedy_company_id &&
       row?.spedy_connected &&
@@ -465,7 +465,7 @@ function computeReady(row: any, companyApiKeyUsable?: boolean) {
   );
 }
 
-function buildStatusChecks(row: any, apiOk: boolean, companyApiKeyUsable?: boolean) {
+function buildStatusChecks(row: any, apiOk: boolean, companyApiKeyUsable?: boolean, accountKeyPresent?: boolean) {
   const envMatches = certificateEnvironmentMatches(row);
   const certUploaded = (!!row?.certificate_uploaded_at || row?.certificate_status === "valido") && envMatches;
   const certValid =
@@ -474,7 +474,8 @@ function buildStatusChecks(row: any, apiOk: boolean, companyApiKeyUsable?: boole
     (!row?.certificate_valid_until || new Date(row.certificate_valid_until) > new Date());
   const hasUsableCompanyKey = companyApiKeyUsable ?? !!row?.spedy_company_api_key_encrypted;
   const checks = {
-    api_key: !!row?.spedy_api_key_encrypted,
+    // A chave da conta pode estar no cadastro do escritório, não só na empresa.
+    api_key: accountKeyPresent ?? !!row?.spedy_api_key_encrypted,
     company_api_key: hasUsableCompanyKey,
     spedy_company: !!row?.spedy_company_id,
     company_id: !!row?.spedy_company_id,
@@ -551,10 +552,32 @@ serve(async (req) => {
       .maybeSingle();
     if (companyErr || !company) throw new Error("Empresa não encontrada");
 
-    const authContext = await resolveSpedyAuth(userClient, company_id);
+    // O acesso do usuário à empresa já foi conferido acima; a chave do escritório é lida pelo servidor.
+    const authContext = await resolveSpedyAuth(userClient, company_id, { privilegedClient: admin });
     const env = authContext.environment;
     const baseUrl = authContext.baseUrl;
-    const apiKey = authContext.masterApiKey;
+    let apiKey = authContext.masterApiKey;
+    // Com mais de uma chave da conta guardada (cadastro antigo na empresa e chave do
+    // escritório), usa a que a Spedy aceita, para uma chave antiga não esconder a atual.
+    if (authContext.accountKeyCandidates.length > 1 && action !== "validate_company_data") {
+      const probes = [
+        company.spedy_company_id ? `/companies/${company.spedy_company_id}` : null,
+        "/companies?page=1&pageSize=1",
+      ].filter(Boolean) as string[];
+      let accepted: string | null = null;
+      for (const probe of probes) {
+        for (const candidate of authContext.accountKeyCandidates) {
+          const r = await spedyFetch(baseUrl, candidate, probe).catch(() => null);
+          if (r?.ok) { accepted = candidate; break; }
+        }
+        if (accepted) break;
+      }
+      if (accepted) {
+        apiKey = accepted;
+        authContext.masterApiKey = accepted;
+        authContext.apiKey = authContext.companyKey || accepted;
+      }
+    }
     let companyApiKey = authContext.companyKey;
     if (isMaskedApiKey(companyApiKey as string | null)) {
       await admin.from("companies").update({ spedy_company_api_key_encrypted: null }).eq("id", company_id);
@@ -945,7 +968,7 @@ serve(async (req) => {
       await logAction(admin, company_id, action, "success", user.id, { filename: body.certificate_filename, path }, certJson);
 
       const { data: refreshed } = await admin.from("companies").select("*").eq("id", company_id).maybeSingle();
-      await admin.from("companies").update({ fiscal_ready_to_issue: computeReady(refreshed, !!companyApiKey) }).eq("id", company_id);
+      await admin.from("companies").update({ fiscal_ready_to_issue: computeReady(refreshed, !!companyApiKey, !!apiKey) }).eq("id", company_id);
 
       return new Response(JSON.stringify({ ok: true, status: certRes.status, body: certJson }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
@@ -997,7 +1020,7 @@ serve(async (req) => {
       await logAction(admin, company_id, action, r.ok && hasCert ? "success" : "warning", user.id, { environment: env }, raw, r.ok ? undefined : message);
 
       const { data: refreshed } = await admin.from("companies").select("*").eq("id", company_id).maybeSingle();
-      await admin.from("companies").update({ fiscal_ready_to_issue: computeReady(refreshed, !!companyApiKey) }).eq("id", company_id);
+      await admin.from("companies").update({ fiscal_ready_to_issue: computeReady(refreshed, !!companyApiKey, !!apiKey) }).eq("id", company_id);
 
       return new Response(JSON.stringify({ ok: true, cert_status: status, environment: env, found: hasCert, message, body: raw }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
@@ -1145,7 +1168,7 @@ serve(async (req) => {
       // A identidade da chave é apenas diagnóstica (inferida do histórico fiscal).
       // Ela não trava mais a prontidão: quem recusa a emissão é a Spedy/município.
       const companyKeyPresent = !!companyApiKey;
-      const base = buildStatusChecks(refreshed, apiOk, companyKeyPresent);
+      const base = buildStatusChecks(refreshed, apiOk, companyKeyPresent, !!apiKey);
       const envLabel = (refreshed?.spedy_environment === "production" ? "Produção" : "Homologação");
       const certEnvLabel = refreshed?.certificate_environment === "production" ? "Produção" : "Homologação";
       const envMismatch = !certificateEnvironmentMatches(refreshed);

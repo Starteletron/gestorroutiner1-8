@@ -11,6 +11,8 @@ export type SpedyKeyContext = {
   masterApiKey: string | null;
   tenantKey: string | null;
   apiKey: string | null;
+  /** Chaves da conta disponíveis, em ordem de preferência: da empresa, do escritório e legadas. */
+  accountKeyCandidates: string[];
 };
 
 export type SpedyCompanyIdentityCheck = {
@@ -37,7 +39,13 @@ const normalizeKey = (value: unknown) => {
   return trimmed === "" ? null : trimmed;
 };
 
-export const resolveSpedyAuth = async (supabase: any, companyId: string): Promise<SpedyKeyContext> => {
+export const resolveSpedyAuth = async (
+  supabase: any,
+  companyId: string,
+  // Cliente com permissão de serviço para ler a chave do escritório quando o
+  // chamador já conferiu o acesso do usuário à empresa.
+  options?: { privilegedClient?: any },
+): Promise<SpedyKeyContext> => {
   const { data: company, error: companyError } = await supabase
     .from("companies")
     .select("tenant_id, cnpj, spedy_environment, spedy_company_id")
@@ -75,15 +83,32 @@ export const resolveSpedyAuth = async (supabase: any, companyId: string): Promis
   const companyKey = normalizeKey(companyKeyRaw) && !isMaskedApiKey(String(companyKeyRaw))
     ? String(companyKeyRaw)
     : null;
-  const masterApiKey = normalizeKey(masterKeyRaw) && !isMaskedApiKey(String(masterKeyRaw))
-    ? String(masterKeyRaw)
-    : null;
+  const usableKey = (value: unknown) => {
+    const key = normalizeKey(value);
+    return key && !isMaskedApiKey(key) ? key : null;
+  };
+  const companyAccountKey = usableKey(masterKeyRaw);
+
+  // Chave da conta guardada no cadastro do escritório (Integração Spedy), por ambiente.
+  // É onde a chave é mantida hoje; as colunas da empresa são cadastros antigos.
+  let officeKey: string | null = null;
+  if (company.tenant_id) {
+    const { data: officeKeyRaw } = await (options?.privilegedClient ?? supabase).rpc("get_office_spedy_api_key", {
+      p_tenant_id: company.tenant_id,
+      p_environment: effectiveEnv,
+    });
+    officeKey = usableKey(officeKeyRaw);
+  }
 
   const tenantKey = normalizeKey(
     effectiveEnv === "production"
       ? settings?.spedy_api_key_production ?? settings?.spedy_api_key
       : settings?.spedy_api_key_sandbox ?? settings?.spedy_api_key
   );
+
+  const accountKeyCandidates = [companyAccountKey, officeKey, usableKey(tenantKey)]
+    .filter((key, index, all): key is string => !!key && all.indexOf(key) === index);
+  const masterApiKey = accountKeyCandidates[0] ?? null;
 
   const apiKey = companyKey || masterApiKey || tenantKey || null;
 
@@ -98,6 +123,7 @@ export const resolveSpedyAuth = async (supabase: any, companyId: string): Promis
     masterApiKey,
     tenantKey,
     apiKey,
+    accountKeyCandidates,
   };
 };
 

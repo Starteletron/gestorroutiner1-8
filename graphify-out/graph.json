@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-23T00:34:22.435848+00:00",
+  "generated_at": "2026-12-23T00:39:54.835417+00:00",
   "files": [
     {
       "path": "last_part.sql",
@@ -3055,7 +3055,7 @@
     },
     {
       "path": "src/components/financeiro/CustomerAdvancesCompanyPanel.tsx",
-      "bytes": 13305
+      "bytes": 13309
     },
     {
       "path": "src/components/financeiro/CustomerAdvanceUsagesSheet.tsx",
@@ -3063,7 +3063,7 @@
     },
     {
       "path": "src/components/financeiro/CustomerAdvancesByCompany.tsx",
-      "bytes": 27080
+      "bytes": 26224
     },
     {
       "path": "src/components/chat/ChatBubble.tsx",
@@ -24654,6 +24654,10 @@
     {
       "source": "src/components/financeiro/CustomerAdvancesByCompany.tsx",
       "target": "@/components/ui/badge"
+    },
+    {
+      "source": "src/components/financeiro/CustomerAdvancesByCompany.tsx",
+      "target": "@/components/ui/sheet"
     },
     {
       "source": "src/components/financeiro/CustomerAdvancesByCompany.tsx",

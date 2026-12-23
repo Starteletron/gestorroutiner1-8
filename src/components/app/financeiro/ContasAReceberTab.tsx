@@ -34,6 +34,7 @@ import ReceivablePaymentDialog from "./ReceivablePaymentDialog";
 import ReceivableClientSheet, { type Note } from "./ReceivableClientSheet";
 import ReceivableKpiCards, { buildReceivableKpis } from "./ReceivableKpiCards";
 import ReceivableSituationTabs, { type SituationTab } from "./ReceivableSituationTabs";
+import ExportReceivablesReportDialog from "./ExportReceivablesReportDialog";
 
 const formatPrice = (v: number) =>
   (Number(v) || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
@@ -71,6 +72,7 @@ const ContasAReceberTab = ({ companyId }: Props) => {
   const [openClient, setOpenClient] = useState<{ key: string; cliente: string; contractId: string | null; contractNumber: string | null; unitId: string | null } | null>(null);
   const [baixando, setBaixando] = useState<Note | null>(null);
   const [estornando, setEstornando] = useState<ReceivedReceipt | null>(null);
+  const [reportOpen, setReportOpen] = useState(false);
   const reverse = useReverseReceipt();
 
   const rawSituation = params.get("cr_sit") as ReceivableSituation;
@@ -425,9 +427,13 @@ const ContasAReceberTab = ({ companyId }: Props) => {
                 <X className="mr-1 h-4 w-4" /> Limpar
               </Button>
             )}
-            <Button variant="outline" size="sm" className="h-10 flex-1 text-xs sm:flex-none" onClick={exportCsv}
+            <Button variant="outline" size="sm" className="h-10 flex-1 text-xs sm:flex-none" onClick={() => setReportOpen(true)}
               disabled={situacao === "recebidos" ? shownReceipts.length === 0 : grouped.length === 0}>
-              <FileDown className="mr-1.5 h-4 w-4" /> Exportar
+              <FileDown className="mr-1.5 h-4 w-4" /> Relatórios
+            </Button>
+            <Button variant="ghost" size="sm" className="h-10 flex-1 text-xs sm:flex-none" onClick={exportCsv}
+              disabled={situacao === "recebidos" ? shownReceipts.length === 0 : grouped.length === 0}>
+              CSV
             </Button>
           </div>
         </div>
@@ -733,6 +739,18 @@ const ContasAReceberTab = ({ companyId }: Props) => {
       )}
 
       <ReceivablePaymentDialog sale={baixando?.sale || null} title={baixando?.title || null} onClose={() => setBaixando(null)} />
+
+      <ExportReceivablesReportDialog
+        open={reportOpen}
+        onOpenChange={setReportOpen}
+        notes={visible}
+        receipts={shownReceipts}
+        filters={{ situacao, de, ate, contrato, busca }}
+        unitLabel={unitLabel || "Todas as unidades"}
+        groupIds={groupIds}
+        unitNameById={unitNameById}
+        today={today}
+      />
 
       <AlertDialog open={!!estornando} onOpenChange={(open) => !open && setEstornando(null)}>
         <AlertDialogContent>

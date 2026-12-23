@@ -4,6 +4,7 @@ import {
   AlertTriangle,
   ChevronRight,
   Coins,
+  FileDown,
   Loader2,
   Plus,
   Search,
@@ -62,6 +63,7 @@ import {
 } from "@/lib/customer-advances";
 import { cn } from "@/lib/utils";
 import NewCustomerAdvanceDialog from "./NewCustomerAdvanceDialog";
+import ExportAdvancesReportDialog from "./ExportAdvancesReportDialog";
 import CustomerAdvanceClientSheet from "./CustomerAdvanceClientSheet";
 import CustomerAdvanceUsagesSheet from "./CustomerAdvanceUsagesSheet";
 
@@ -182,6 +184,7 @@ function AdvancesByClientView({
   const [pickOpen, setPickOpen] = useState(false);
   const [pickCompanyId, setPickCompanyId] = useState("");
   const [pendingCustomer, setPendingCustomer] = useState<ClientRef | null>(null);
+  const [reportOpen, setReportOpen] = useState(false);
 
   const accountName = useMemo(() => {
     const map = new Map<string, string>();
@@ -359,6 +362,9 @@ function AdvancesByClientView({
                 <SelectItem value="cancelado">Cancelados</SelectItem>
               </SelectContent>
             </Select>
+            <Button variant="outline" onClick={() => setReportOpen(true)} className="shrink-0 gap-1.5">
+              <FileDown className="h-4 w-4" /> Relatórios
+            </Button>
             <Button onClick={() => openNewAdvance(null)} className="shrink-0 gap-1.5">
               <Plus className="h-4 w-4" /> Novo adiantamento
             </Button>
@@ -634,6 +640,15 @@ function AdvancesByClientView({
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <ExportAdvancesReportDialog
+        open={reportOpen}
+        onOpenChange={setReportOpen}
+        advances={advances}
+        usages={usages}
+        companyIds={[...new Set(advances.map((a) => a.company_id).filter(Boolean))]}
+        unitLabel={companies.length === 1 ? companies[0]?.nome ?? null : null}
+      />
 
       <AlertDialog open={!!canceling} onOpenChange={(open) => !open && setCanceling(null)}>
         <AlertDialogContent>

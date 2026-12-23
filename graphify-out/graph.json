@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-23T01:46:09.638231+00:00",
+  "generated_at": "2026-12-23T01:58:42.639717+00:00",
   "files": [
     {
       "path": "last_part.sql",
@@ -111,7 +111,7 @@
     },
     {
       "path": "src/App.tsx",
-      "bytes": 24431
+      "bytes": 24851
     },
     {
       "path": "src/main.tsx",
@@ -1458,6 +1458,10 @@
       "bytes": 1546
     },
     {
+      "path": "src/lib/lavajato-analytics.ts",
+      "bytes": 16947
+    },
+    {
       "path": "src/lib/cnpj-card-parser.ts",
       "bytes": 14031
     },
@@ -1559,7 +1563,7 @@
     },
     {
       "path": "src/lib/lavajato-report.ts",
-      "bytes": 7058
+      "bytes": 8862
     },
     {
       "path": "src/lib/trust-levels.ts",
@@ -2136,6 +2140,14 @@
     {
       "path": "src/pages/lavajato/LavaJatoFila.tsx",
       "bytes": 13769
+    },
+    {
+      "path": "src/pages/lavajato/LavaJatoDashboardAnalytics.tsx",
+      "bytes": 498
+    },
+    {
+      "path": "src/pages/lavajato/LavaJatoGestao.tsx",
+      "bytes": 2263
     },
     {
       "path": "src/pages/lavajato/LavaJatoPDV.tsx",
@@ -2751,7 +2763,7 @@
     },
     {
       "path": "src/components/cliente/ClientLayout.tsx",
-      "bytes": 69794
+      "bytes": 70097
     },
     {
       "path": "src/components/cliente/ClientTaxPendenciesTab.tsx",
@@ -3164,6 +3176,14 @@
     {
       "path": "src/components/lavajato/LavaJatoCustomerEditDialog.tsx",
       "bytes": 16914
+    },
+    {
+      "path": "src/components/lavajato/LavaJatoDashboardAnalytics.tsx",
+      "bytes": 18660
+    },
+    {
+      "path": "src/components/lavajato/LavaJatoHistoricoTable.tsx",
+      "bytes": 12393
     },
     {
       "path": "src/components/lavajato/LavaJatoInspectionDialog.tsx",
@@ -8561,6 +8581,14 @@
     },
     {
       "source": "src/App.tsx",
+      "target": "./pages/lavajato/LavaJatoGestao"
+    },
+    {
+      "source": "src/App.tsx",
+      "target": "./pages/lavajato/LavaJatoDashboardAnalytics"
+    },
+    {
+      "source": "src/App.tsx",
       "target": "./components/lavajato/LavaJatoErrorBoundary"
     },
     {
@@ -10072,6 +10100,18 @@
       "target": "./client-mobile-rules"
     },
     {
+      "source": "src/lib/lavajato-analytics.ts",
+      "target": "@/hooks/useLavaJato"
+    },
+    {
+      "source": "src/lib/lavajato-analytics.ts",
+      "target": "@/lib/lavajato-vehicle-types"
+    },
+    {
+      "source": "src/lib/lavajato-analytics.ts",
+      "target": "@/lib/lavajato-rules"
+    },
+    {
       "source": "src/lib/dominio-text-parser.ts",
       "target": "./dominio-employee-import-template"
     },
@@ -10226,6 +10266,10 @@
     {
       "source": "src/lib/lavajato-report.ts",
       "target": "@/hooks/useLavaJato"
+    },
+    {
+      "source": "src/lib/lavajato-report.ts",
+      "target": "@/lib/lavajato-analytics"
     },
     {
       "source": "src/lib/employee-expense-to-financeiro.ts",
@@ -15822,6 +15866,38 @@
     {
       "source": "src/pages/lavajato/LavaJatoFila.tsx",
       "target": "@/hooks/useLavaJato"
+    },
+    {
+      "source": "src/pages/lavajato/LavaJatoDashboardAnalytics.tsx",
+      "target": "@/contexts/ClientContext"
+    },
+    {
+      "source": "src/pages/lavajato/LavaJatoDashboardAnalytics.tsx",
+      "target": "@/components/lavajato/LavaJatoDashboardAnalytics"
+    },
+    {
+      "source": "src/pages/lavajato/LavaJatoGestao.tsx",
+      "target": "react"
+    },
+    {
+      "source": "src/pages/lavajato/LavaJatoGestao.tsx",
+      "target": "lucide-react"
+    },
+    {
+      "source": "src/pages/lavajato/LavaJatoGestao.tsx",
+      "target": "@/contexts/ClientContext"
+    },
+    {
+      "source": "src/pages/lavajato/LavaJatoGestao.tsx",
+      "target": "@/components/ui/tabs"
+    },
+    {
+      "source": "src/pages/lavajato/LavaJatoGestao.tsx",
+      "target": "@/components/lavajato/LavaJatoDashboardAnalytics"
+    },
+    {
+      "source": "src/pages/lavajato/LavaJatoGestao.tsx",
+      "target": "@/components/lavajato/LavaJatoHistoricoTable"
     },
     {
       "source": "src/pages/lavajato/LavaJatoPDV.tsx",
@@ -25558,6 +25634,106 @@
     {
       "source": "src/components/lavajato/LavaJatoCustomerEditDialog.tsx",
       "target": "@/components/cliente/CustomerVehiclesTab"
+    },
+    {
+      "source": "src/components/lavajato/LavaJatoDashboardAnalytics.tsx",
+      "target": "react"
+    },
+    {
+      "source": "src/components/lavajato/LavaJatoDashboardAnalytics.tsx",
+      "target": "recharts"
+    },
+    {
+      "source": "src/components/lavajato/LavaJatoDashboardAnalytics.tsx",
+      "target": "lucide-react"
+    },
+    {
+      "source": "src/components/lavajato/LavaJatoDashboardAnalytics.tsx",
+      "target": "@/components/ui/card"
+    },
+    {
+      "source": "src/components/lavajato/LavaJatoDashboardAnalytics.tsx",
+      "target": "@/components/ui/badge"
+    },
+    {
+      "source": "src/components/lavajato/LavaJatoDashboardAnalytics.tsx",
+      "target": "@/components/ui/button"
+    },
+    {
+      "source": "src/components/lavajato/LavaJatoDashboardAnalytics.tsx",
+      "target": "@/components/ui/input"
+    },
+    {
+      "source": "src/components/lavajato/LavaJatoDashboardAnalytics.tsx",
+      "target": "@/components/ui/select"
+    },
+    {
+      "source": "src/components/lavajato/LavaJatoDashboardAnalytics.tsx",
+      "target": "@/components/ui/table"
+    },
+    {
+      "source": "src/components/lavajato/LavaJatoDashboardAnalytics.tsx",
+      "target": "@/hooks/useLavaJato"
+    },
+    {
+      "source": "src/components/lavajato/LavaJatoDashboardAnalytics.tsx",
+      "target": "@/lib/lavajato-analytics"
+    },
+    {
+      "source": "src/components/lavajato/LavaJatoDashboardAnalytics.tsx",
+      "target": "@/hooks/useLavaJato"
+    },
+    {
+      "source": "src/components/lavajato/LavaJatoDashboardAnalytics.tsx",
+      "target": "@/lib/utils"
+    },
+    {
+      "source": "src/components/lavajato/LavaJatoHistoricoTable.tsx",
+      "target": "react"
+    },
+    {
+      "source": "src/components/lavajato/LavaJatoHistoricoTable.tsx",
+      "target": "lucide-react"
+    },
+    {
+      "source": "src/components/lavajato/LavaJatoHistoricoTable.tsx",
+      "target": "@/components/ui/badge"
+    },
+    {
+      "source": "src/components/lavajato/LavaJatoHistoricoTable.tsx",
+      "target": "@/components/ui/button"
+    },
+    {
+      "source": "src/components/lavajato/LavaJatoHistoricoTable.tsx",
+      "target": "@/components/ui/card"
+    },
+    {
+      "source": "src/components/lavajato/LavaJatoHistoricoTable.tsx",
+      "target": "@/components/ui/input"
+    },
+    {
+      "source": "src/components/lavajato/LavaJatoHistoricoTable.tsx",
+      "target": "@/components/ui/select"
+    },
+    {
+      "source": "src/components/lavajato/LavaJatoHistoricoTable.tsx",
+      "target": "@/components/ui/table"
+    },
+    {
+      "source": "src/components/lavajato/LavaJatoHistoricoTable.tsx",
+      "target": "@/components/ui/tabs"
+    },
+    {
+      "source": "src/components/lavajato/LavaJatoHistoricoTable.tsx",
+      "target": "@/hooks/useLavaJato"
+    },
+    {
+      "source": "src/components/lavajato/LavaJatoHistoricoTable.tsx",
+      "target": "@/lib/lavajato-analytics"
+    },
+    {
+      "source": "src/components/lavajato/LavaJatoHistoricoTable.tsx",
+      "target": "@/lib/utils"
     },
     {
       "source": "src/components/lavajato/LavaJatoInspectionDialog.tsx",

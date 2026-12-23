@@ -63,7 +63,9 @@ import {
   isServiceGroup,
   mergeGroups,
   mergeItemsForUnified,
+  monthRangeBounds,
   paymentLabel,
+  recentMonthKeys,
   type KanbanOrderGroup,
   type KanbanStatus,
 } from "./pedidos-kanban-utils";
@@ -287,11 +289,15 @@ const PedidosKanbanPage = () => {
   const canEditOrders = canWrite("gestao_pedidos") || canWrite("financeiro") || canWrite("pdv");
 
   const { data: source = { storeOrders: [], sales: [], lavajatoActive: [], lavajatoBySaleId: {}, canceledInvoices: [] }, isLoading } = useQuery({
-    queryKey: ["store-orders", scopedCompanyIds.join(",")],
+    queryKey: ["store-orders", scopedCompanyIds.join(","), monthFilter],
     queryFn: async () => {
       if (scopedCompanyIds.length === 0) {
         return { storeOrders: [], sales: [], lavajatoActive: [], lavajatoBySaleId: {}, canceledInvoices: [] };
       }
+
+      // Intervalo do mês selecionado (fuso local) para filtrar direto no banco.
+      const monthBounds = monthRangeBounds(monthFilter);
+      const monthLimit = monthBounds ? 1000 : 500;
 
       const SALES_SELECT = `id, company_id, sale_number, customer_id, customer_name, customer_document,
              total, payment_method, parcelas, status, payment_status, pipeline_stage, notes, created_at, quote_id,
@@ -305,61 +311,100 @@ const PedidosKanbanPage = () => {
       const LAVAJATO_SELECT =
         "id, company_id, numero, status, total, placa, cliente_nome, customer_id, forma_pagamento, forma_pagamento_prevista, pago, pagamento_status, observacoes, comprovante_url, entrada_at, created_at, sale_id, nota_fiscal_numero, nota_fiscal_url, nota_fiscal_chave, lavajato_order_items(id, tipo, nome, quantidade, preco_unitario, total)";
 
+      // No mês selecionado as lavagens finalizadas também entram (são as que
+      // geram faturamento pendente de nota); em "todos" ficam só as ativas.
+      const lavajatoStatuses = monthBounds
+        ? [...LAVAJATO_ACTIVE_STATUSES, "finalizada"]
+        : LAVAJATO_ACTIVE_STATUSES;
+
+      let storeOrdersQuery = supabase
+        .from("store_orders")
+        .select(
+          "id, order_number, produto_nome, quantidade, preco_unitario, preco_total, product_id, created_at, customer_id, forma_entrega, forma_pagamento, status, company_id, comprovante_url, nota_fiscal_url, nota_fiscal_numero, observacao, pdv_customers(nome, telefone, email, cpf_cnpj)",
+        )
+        .in("company_id", scopedCompanyIds);
+      if (monthBounds) {
+        storeOrdersQuery = storeOrdersQuery
+          .gte("created_at", monthBounds.start)
+          .lte("created_at", monthBounds.end);
+      }
+      storeOrdersQuery = storeOrdersQuery
+        .order("created_at", { ascending: false })
+        .limit(monthLimit);
+
+      let salesQuery = supabase
+        .from("sales")
+        .select(SALES_SELECT)
+        .in("company_id", scopedCompanyIds);
+      if (monthBounds) {
+        salesQuery = salesQuery.gte("created_at", monthBounds.start).lte("created_at", monthBounds.end);
+      }
+      salesQuery = salesQuery.order("created_at", { ascending: false }).limit(monthLimit);
+
+      let lavajatoActiveQuery = supabase
+        .from("lavajato_orders")
+        .select(LAVAJATO_SELECT)
+        .in("company_id", scopedCompanyIds)
+        .in("status", lavajatoStatuses);
+      if (monthBounds) {
+        lavajatoActiveQuery = lavajatoActiveQuery
+          .gte("created_at", monthBounds.start)
+          .lte("created_at", monthBounds.end);
+      }
+      lavajatoActiveQuery = lavajatoActiveQuery.order("created_at", { ascending: false }).limit(monthLimit);
+
+      // Vendas canceladas fora da janela das mais recentes: sem esta consulta o
+      // cartão desaparecia de "NF Emitida" e não aparecia em "Cancelados".
+      let canceledSalesQuery = supabase
+        .from("sales")
+        .select(SALES_SELECT)
+        .in("company_id", scopedCompanyIds)
+        .or(
+          "status.in.(cancelada,cancelado),pipeline_stage.eq.cancelado,spedy_invoice_status.in.(canceled,cancelled,cancelada,cancelado)",
+        );
+      if (monthBounds) {
+        canceledSalesQuery = canceledSalesQuery
+          .gte("created_at", monthBounds.start)
+          .lte("created_at", monthBounds.end);
+      }
+      canceledSalesQuery = canceledSalesQuery.order("created_at", { ascending: false }).limit(monthLimit);
+
+      // Ordens do Lava-Jato canceladas (a consulta principal só traz as ativas).
+      let canceledLavajatoQuery = supabase
+        .from("lavajato_orders")
+        .select(LAVAJATO_SELECT)
+        .in("company_id", scopedCompanyIds)
+        .in("status", ["cancelada", "cancelado"]);
+      if (monthBounds) {
+        canceledLavajatoQuery = canceledLavajatoQuery
+          .gte("created_at", monthBounds.start)
+          .lte("created_at", monthBounds.end);
+      }
+      canceledLavajatoQuery = canceledLavajatoQuery.order("created_at", { ascending: false }).limit(monthLimit);
+
+      // Notas fiscais oficialmente canceladas (NF-e e NFS-e), inclusive avulsas.
+      let canceledInvoicesQuery = supabase
+        .from("fiscal_invoices")
+        .select(
+          "id, company_id, invoice_number, invoice_type, status, amount, description, receiver_name, receiver_document, customer_id, pdf_url, access_key, canceled_at, created_at, origin_id, origin_type",
+        )
+        .in("company_id", scopedCompanyIds)
+        .in("status", ["canceled", "cancelled", "cancelada", "cancelado"]);
+      if (monthBounds) {
+        canceledInvoicesQuery = canceledInvoicesQuery
+          .gte("created_at", monthBounds.start)
+          .lte("created_at", monthBounds.end);
+      }
+      canceledInvoicesQuery = canceledInvoicesQuery.order("canceled_at", { ascending: false }).limit(monthLimit);
+
       const [storeOrdersRes, salesRes, lavajatoActiveRes, canceledSalesRes, canceledLavajatoRes, canceledInvoicesRes] =
         await Promise.all([
-          supabase
-            .from("store_orders")
-            .select(
-              "id, order_number, produto_nome, quantidade, preco_unitario, preco_total, product_id, created_at, customer_id, forma_entrega, forma_pagamento, status, company_id, comprovante_url, nota_fiscal_url, nota_fiscal_numero, observacao, pdv_customers(nome, telefone, email, cpf_cnpj)",
-            )
-            .in("company_id", scopedCompanyIds)
-            .order("created_at", { ascending: false }),
-
-          supabase
-            .from("sales")
-            .select(SALES_SELECT)
-            .in("company_id", scopedCompanyIds)
-            .order("created_at", { ascending: false })
-            .limit(200),
-
-          supabase
-            .from("lavajato_orders")
-            .select(LAVAJATO_SELECT)
-            .in("company_id", scopedCompanyIds)
-            .in("status", LAVAJATO_ACTIVE_STATUSES)
-            .order("created_at", { ascending: false }),
-
-          // Vendas canceladas fora da janela das 200 mais recentes: sem esta
-          // consulta o cartão desaparecia de "NF Emitida" e não aparecia em "Cancelados".
-          supabase
-            .from("sales")
-            .select(SALES_SELECT)
-            .in("company_id", scopedCompanyIds)
-            .or(
-              "status.in.(cancelada,cancelado),pipeline_stage.eq.cancelado,spedy_invoice_status.in.(canceled,cancelled,cancelada,cancelado)",
-            )
-            .order("created_at", { ascending: false })
-            .limit(300),
-
-          // Ordens do Lava-Jato canceladas (a consulta principal só traz as ativas).
-          supabase
-            .from("lavajato_orders")
-            .select(LAVAJATO_SELECT)
-            .in("company_id", scopedCompanyIds)
-            .in("status", ["cancelada", "cancelado"])
-            .order("created_at", { ascending: false })
-            .limit(300),
-
-          // Notas fiscais oficialmente canceladas (NF-e e NFS-e), inclusive avulsas.
-          supabase
-            .from("fiscal_invoices")
-            .select(
-              "id, company_id, invoice_number, invoice_type, status, amount, description, receiver_name, receiver_document, customer_id, pdf_url, access_key, canceled_at, created_at, origin_id, origin_type",
-            )
-            .in("company_id", scopedCompanyIds)
-            .in("status", ["canceled", "cancelled", "cancelada", "cancelado"])
-            .order("canceled_at", { ascending: false })
-            .limit(300),
+          storeOrdersQuery,
+          salesQuery,
+          lavajatoActiveQuery,
+          canceledSalesQuery,
+          canceledLavajatoQuery,
+          canceledInvoicesQuery,
         ]);
 
       if (storeOrdersRes.error) throw storeOrdersRes.error;
@@ -548,9 +593,13 @@ const PedidosKanbanPage = () => {
     setMonthFilter(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`);
   };
 
-  /** Opções de mês: mês atual + meses com pedidos + o mês filtrado (se fora da lista). */
+  /**
+   * Opções de mês: últimos 24 meses corridos (cada mês é consultado no banco
+   * sob demanda) + meses com pedidos em memória + o mês filtrado atual.
+   */
   const monthOptions = useMemo(() => {
-    const keys = new Set<string>([currentMonthKey]);
+    const keys = new Set<string>(recentMonthKeys(24));
+    keys.add(currentMonthKey);
     groups.forEach((g) => {
       const mk = groupMonthKey(g.date);
       if (mk) keys.add(mk);

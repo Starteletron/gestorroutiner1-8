@@ -507,6 +507,31 @@ export const groupMonthKey = (date?: string | null): string => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
 };
 
+/**
+ * Intervalo ISO (UTC) que cobre o mês/competência informado no fuso local,
+ * usado para filtrar as consultas no banco (ex.: "2026-11" →
+ * 2026-11-01T03:00:00.000Z até 2026-12-01T02:59:59.999Z em Brasília).
+ */
+export const monthRangeBounds = (monthKey?: string | null): { start: string; end: string } | null => {
+  const key = String(monthKey || "");
+  if (!/^\d{4}-\d{2}$/.test(key)) return null;
+  const [y, m] = key.split("-").map((n) => Number(n));
+  if (!y || !m || m < 1 || m > 12) return null;
+  const start = new Date(y, m - 1, 1, 0, 0, 0, 0);
+  const end = new Date(y, m, 0, 23, 59, 59, 999);
+  return { start: start.toISOString(), end: end.toISOString() };
+};
+
+/** Últimos N meses corridos (YYYY-MM), do mais recente para o mais antigo. */
+export const recentMonthKeys = (count = 24, reference: Date = new Date()): string[] => {
+  const keys: string[] = [];
+  for (let i = 0; i < count; i += 1) {
+    const d = new Date(reference.getFullYear(), reference.getMonth() - i, 1);
+    keys.push(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`);
+  }
+  return keys;
+};
+
 /** Nome de exibição do cliente do pedido. */
 export const groupCustomerLabel = (group: KanbanOrderGroup): string => {
   const c: any = group.customer || {};

@@ -262,7 +262,10 @@ const PedidosKanbanPage = () => {
 
   const [search, setSearch] = usePersistentFilter<string>("PDVPedidosSite:search", "");
   const [viewMode, setViewMode] = usePersistentFilter<ViewMode>("PDVPedidosSite:viewMode", "kanban");
-  const [monthFilter, setMonthFilter] = usePersistentFilter<string>("PDVPedidosSite:monthFilter", "todos");
+  const [monthFilter, setMonthFilter] = usePersistentFilter<string>(
+    "PDVPedidosSite:monthFilter:v2",
+    groupMonthKey(new Date().toISOString()),
+  );
   const [customerFilter, setCustomerFilter] = usePersistentFilter<string>("PDVPedidosSite:customerFilter", "todos");
   const [customerPickerOpen, setCustomerPickerOpen] = useState(false);
   const [selectedGroup, setSelectedGroup] = useState<KanbanOrderGroup | null>(null);

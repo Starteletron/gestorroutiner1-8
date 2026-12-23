@@ -45,6 +45,8 @@ export async function saveOfficeSpedyKey(tenantId: string, environment: SpedyEnv
     p_api_key: value,
   });
   if (error) throw error;
+  // Mantém fiscal_settings em sincronia (é de onde a validação/sincronização lê a chave da conta).
+  await (supabase as any).rpc("sync_office_spedy_key_to_fiscal_settings", { p_tenant_id: tenantId });
 }
 
 /** Remove a chave da conta Spedy do escritório no ambiente informado. */
@@ -55,6 +57,20 @@ export async function removeOfficeSpedyKey(tenantId: string, environment: SpedyE
     p_api_key: "",
   });
   if (error) throw error;
+  await (supabase as any).rpc("sync_office_spedy_key_to_fiscal_settings", { p_tenant_id: tenantId });
+}
+
+/**
+ * Garante que a chave da conta salva no cofre do escritório esteja também em
+ * fiscal_settings antes de validar/sincronizar a empresa na Spedy.
+ */
+export async function syncOfficeSpedyKeyToFiscalSettings(tenantId?: string | null) {
+  if (!tenantId) return;
+  try {
+    await (supabase as any).rpc("sync_office_spedy_key_to_fiscal_settings", { p_tenant_id: tenantId });
+  } catch {
+    /* não bloqueia a ação principal */
+  }
 }
 
 /** Invalida os caches que dependem da chave do escritório. */

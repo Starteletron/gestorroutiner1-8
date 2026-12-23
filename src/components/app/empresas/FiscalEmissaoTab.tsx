@@ -2,7 +2,7 @@ import { useState, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import CertificateCard from "@/components/fiscal/CertificateCard";
-import { useOfficeSpedyCredentialsStatus } from "@/hooks/useOfficeSpedyCredentials";
+import { useOfficeSpedyCredentialsStatus, syncOfficeSpedyKeyToFiscalSettings } from "@/hooks/useOfficeSpedyCredentials";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -133,6 +133,8 @@ export function FiscalEmissaoTab({ companyId }: Props) {
       }
       const token = sessionData?.session?.access_token;
       if (!token) throw new Error("Sessão expirada. Faça login novamente para salvar/validar a chave da Spedy.");
+      // Garante que a chave da conta do escritório esteja disponível para a validação/sincronização.
+      await syncOfficeSpedyKeyToFiscalSettings(company?.tenant_id ?? null);
       const { data, error } = await supabase.functions.invoke("spedy-company-config", {
         body: { action, company_id: companyId, ...extra },
         headers: { Authorization: `Bearer ${token}` },

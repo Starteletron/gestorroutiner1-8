@@ -1,6 +1,6 @@
 # Design system
 
-Generated: 2026-12-23T00:39:54.835417+00:00
+Generated: 2026-12-23T00:50:23.092570+00:00
 
 ## Tokens
 - --background: 214 32% 93% (src/index.css)
@@ -630,9 +630,9 @@ Generated: 2026-12-23T00:39:54.835417+00:00
 - src/components/cliente/site/panels/LavaJatoPanel.tsx
 - src/components/cliente/site/panels/LinkBioPanel.tsx
 - src/components/cliente/site/panels/PortfolioPanel.tsx
+- src/components/financeiro/CustomerAdvanceClientSheet.tsx
 - src/components/financeiro/CustomerAdvanceUsagesSheet.tsx
-- src/components/financeiro/CustomerAdvancesByCompany.tsx
-- src/components/financeiro/CustomerAdvancesCompanyPanel.tsx
+- src/components/financeiro/CustomerAdvancesByClient.tsx
 - src/components/financeiro/CustomerAdvancesTab.tsx
 - src/components/financeiro/NewCustomerAdvanceDialog.tsx
 - src/components/fiscal/CertificateCard.tsx

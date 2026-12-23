@@ -1,6 +1,6 @@
 # Design system
 
-Generated: 2026-12-23T04:25:16.940695+00:00
+Generated: 2026-12-23T12:21:27.788698+00:00
 
 ## Tokens
 - --background: 214 32% 93% (src/index.css)
@@ -257,6 +257,7 @@ Generated: 2026-12-23T04:25:16.940695+00:00
 - src/components/app/config/ChangePasswordSection.tsx
 - src/components/app/config/CodeBlock.tsx
 - src/components/app/config/FiscalSettings.tsx
+- src/components/app/config/OfficeSpedyCredentialsCard.tsx
 - src/components/app/config/OverviewChartCard.tsx
 - src/components/app/config/OverviewKPICard.tsx
 - src/components/app/config/ResponsaveisTecnicosManager.tsx

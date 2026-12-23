@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-23T04:25:16.940695+00:00",
+  "generated_at": "2026-12-23T12:21:27.788698+00:00",
   "files": [
     {
       "path": "last_part.sql",
@@ -111,7 +111,7 @@
     },
     {
       "path": "src/App.tsx",
-      "bytes": 24851
+      "bytes": 25052
     },
     {
       "path": "src/main.tsx",
@@ -1230,6 +1230,10 @@
       "bytes": 1597
     },
     {
+      "path": "src/hooks/useOfficeSpedyCredentials.ts",
+      "bytes": 2712
+    },
+    {
       "path": "src/hooks/useSiteSubmoduleConfig.ts",
       "bytes": 2051
     },
@@ -1451,7 +1455,7 @@
     },
     {
       "path": "src/lib/internal-modules.ts",
-      "bytes": 4781
+      "bytes": 4877
     },
     {
       "path": "src/lib/client-mobile-rules.vitest.ts",
@@ -2054,6 +2058,10 @@
       "bytes": 25053
     },
     {
+      "path": "src/pages/app/IntegracaoSpedy.tsx",
+      "bytes": 9923
+    },
+    {
       "path": "src/pages/app/GestaoFinanceiraInterna.tsx",
       "bytes": 67247
     },
@@ -2571,7 +2579,7 @@
     },
     {
       "path": "src/components/cliente/IntegrationSpedy.tsx",
-      "bytes": 10855
+      "bytes": 10637
     },
     {
       "path": "src/components/cliente/PurchaseReceivingTab.tsx",
@@ -2927,7 +2935,7 @@
     },
     {
       "path": "src/components/app/AppLayout.tsx",
-      "bytes": 36011
+      "bytes": 36085
     },
     {
       "path": "src/components/app/SendDocumentsButton.tsx",
@@ -3610,8 +3618,12 @@
       "bytes": 14694
     },
     {
+      "path": "src/components/app/config/OfficeSpedyCredentialsCard.tsx",
+      "bytes": 11618
+    },
+    {
       "path": "src/components/app/config/FiscalSettings.tsx",
-      "bytes": 15903
+      "bytes": 15226
     },
     {
       "path": "src/components/app/config/ChangePasswordSection.tsx",
@@ -4103,7 +4115,7 @@
     },
     {
       "path": "src/components/app/empresas/FiscalEmissaoTab.tsx",
-      "bytes": 32547
+      "bytes": 31630
     },
     {
       "path": "src/components/app/empresas/ParcelamentosTab.tsx",
@@ -6610,6 +6622,10 @@
       "bytes": 5113
     },
     {
+      "path": "supabase/migrations/20270106000000_office_spedy_credentials_grants.sql",
+      "bytes": 1925
+    },
+    {
       "path": "supabase/migrations/20260307200141_ee1fb917-e3a9-42c7-a472-84ab6872839f.sql",
       "bytes": 1400
     },
@@ -8357,6 +8373,10 @@
     },
     {
       "source": "src/App.tsx",
+      "target": "./pages/app/IntegracaoSpedy"
+    },
+    {
+      "source": "src/App.tsx",
       "target": "./pages/app/Ferramentas"
     },
     {
@@ -9553,6 +9573,14 @@
     },
     {
       "source": "src/hooks/useOfficeCompanies.ts",
+      "target": "@/integrations/supabase/client"
+    },
+    {
+      "source": "src/hooks/useOfficeSpedyCredentials.ts",
+      "target": "@tanstack/react-query"
+    },
+    {
+      "source": "src/hooks/useOfficeSpedyCredentials.ts",
       "target": "@/integrations/supabase/client"
     },
     {
@@ -14344,6 +14372,50 @@
       "target": "jspdf-autotable"
     },
     {
+      "source": "src/pages/app/IntegracaoSpedy.tsx",
+      "target": "react"
+    },
+    {
+      "source": "src/pages/app/IntegracaoSpedy.tsx",
+      "target": "react-router-dom"
+    },
+    {
+      "source": "src/pages/app/IntegracaoSpedy.tsx",
+      "target": "@tanstack/react-query"
+    },
+    {
+      "source": "src/pages/app/IntegracaoSpedy.tsx",
+      "target": "lucide-react"
+    },
+    {
+      "source": "src/pages/app/IntegracaoSpedy.tsx",
+      "target": "@/integrations/supabase/client"
+    },
+    {
+      "source": "src/pages/app/IntegracaoSpedy.tsx",
+      "target": "@/contexts/TenantContext"
+    },
+    {
+      "source": "src/pages/app/IntegracaoSpedy.tsx",
+      "target": "@/components/ui/card"
+    },
+    {
+      "source": "src/pages/app/IntegracaoSpedy.tsx",
+      "target": "@/components/ui/button"
+    },
+    {
+      "source": "src/pages/app/IntegracaoSpedy.tsx",
+      "target": "@/components/ui/badge"
+    },
+    {
+      "source": "src/pages/app/IntegracaoSpedy.tsx",
+      "target": "@/components/app/config/OfficeSpedyCredentialsCard"
+    },
+    {
+      "source": "src/pages/app/IntegracaoSpedy.tsx",
+      "target": "@/hooks/useOfficeSpedyCredentials"
+    },
+    {
       "source": "src/pages/app/GestaoFinanceiraInterna.tsx",
       "target": "@/hooks/usePersistentFilter"
     },
@@ -18614,6 +18686,10 @@
     {
       "source": "src/components/cliente/IntegrationSpedy.tsx",
       "target": "lucide-react"
+    },
+    {
+      "source": "src/components/cliente/IntegrationSpedy.tsx",
+      "target": "@/hooks/useOfficeSpedyCredentials"
     },
     {
       "source": "src/components/cliente/PurchaseReceivingTab.tsx",
@@ -28524,6 +28600,54 @@
       "target": "./ResponsavelEmpresasPicker"
     },
     {
+      "source": "src/components/app/config/OfficeSpedyCredentialsCard.tsx",
+      "target": "react"
+    },
+    {
+      "source": "src/components/app/config/OfficeSpedyCredentialsCard.tsx",
+      "target": "lucide-react"
+    },
+    {
+      "source": "src/components/app/config/OfficeSpedyCredentialsCard.tsx",
+      "target": "sonner"
+    },
+    {
+      "source": "src/components/app/config/OfficeSpedyCredentialsCard.tsx",
+      "target": "@/components/ui/card"
+    },
+    {
+      "source": "src/components/app/config/OfficeSpedyCredentialsCard.tsx",
+      "target": "@/components/ui/button"
+    },
+    {
+      "source": "src/components/app/config/OfficeSpedyCredentialsCard.tsx",
+      "target": "@/components/ui/input"
+    },
+    {
+      "source": "src/components/app/config/OfficeSpedyCredentialsCard.tsx",
+      "target": "@/components/ui/label"
+    },
+    {
+      "source": "src/components/app/config/OfficeSpedyCredentialsCard.tsx",
+      "target": "@/components/ui/badge"
+    },
+    {
+      "source": "src/components/app/config/OfficeSpedyCredentialsCard.tsx",
+      "target": "@/components/ui/separator"
+    },
+    {
+      "source": "src/components/app/config/OfficeSpedyCredentialsCard.tsx",
+      "target": "@/components/ui/alert-dialog"
+    },
+    {
+      "source": "src/components/app/config/OfficeSpedyCredentialsCard.tsx",
+      "target": "@/contexts/TenantContext"
+    },
+    {
+      "source": "src/components/app/config/OfficeSpedyCredentialsCard.tsx",
+      "target": "@/hooks/useOfficeSpedyCredentials"
+    },
+    {
       "source": "src/components/app/config/FiscalSettings.tsx",
       "target": "react"
     },
@@ -28566,6 +28690,10 @@
     {
       "source": "src/components/app/config/FiscalSettings.tsx",
       "target": "sonner"
+    },
+    {
+      "source": "src/components/app/config/FiscalSettings.tsx",
+      "target": "./OfficeSpedyCredentialsCard"
     },
     {
       "source": "src/components/app/config/ChangePasswordSection.tsx",
@@ -35233,11 +35361,19 @@
     },
     {
       "source": "src/components/app/empresas/FiscalEmissaoTab.tsx",
+      "target": "react-router-dom"
+    },
+    {
+      "source": "src/components/app/empresas/FiscalEmissaoTab.tsx",
       "target": "@tanstack/react-query"
     },
     {
       "source": "src/components/app/empresas/FiscalEmissaoTab.tsx",
       "target": "@/components/fiscal/CertificateCard"
+    },
+    {
+      "source": "src/components/app/empresas/FiscalEmissaoTab.tsx",
+      "target": "@/hooks/useOfficeSpedyCredentials"
     },
     {
       "source": "src/components/app/empresas/FiscalEmissaoTab.tsx",

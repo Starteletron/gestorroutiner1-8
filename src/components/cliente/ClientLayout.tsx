@@ -35,6 +35,7 @@ import { cn } from "@/lib/utils";
 import {
   Home,
   ChevronLeft,
+  ChevronRight,
   DollarSign,
   FileText,
   ShoppingCart,
@@ -638,6 +639,16 @@ const ClientLayout = () => {
           "fixed left-0 top-0 bottom-0 flex flex-col z-40 bg-sidebar text-sidebar-foreground transition-all duration-300 shadow-2xl shadow-slate-900/10 border-r border-sidebar-border",
           sidebarCollapsed ? "w-16" : "w-64"
         )}>
+          {/* Botão seta para abrir/fechar o menu (centro da borda direita) */}
+          <button
+            type="button"
+            onClick={() => setSidebarCollapsed((prev) => !prev)}
+            aria-label={sidebarCollapsed ? t.expandMenu : t.collapseMenu}
+            title={sidebarCollapsed ? t.expandMenu : t.collapseMenu}
+            className="absolute -right-3 top-1/2 -translate-y-1/2 z-50 flex h-6 w-6 items-center justify-center rounded-full border border-sidebar-border bg-sidebar text-sidebar-foreground/70 shadow-md transition-all duration-200 hover:bg-sidebar-accent hover:text-sidebar-primary hover:scale-110 focus:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-primary"
+          >
+            {sidebarCollapsed ? <ChevronRight className="h-3.5 w-3.5" /> : <ChevronLeft className="h-3.5 w-3.5" />}
+          </button>
           {/* Sidebar Header */}
           <div className={cn("p-4 border-b border-sidebar-border flex items-center", sidebarCollapsed ? "justify-center" : "gap-3")}>
             <div className="h-10 w-10 rounded-xl bg-sidebar-primary/10 border border-sidebar-primary/20 flex items-center justify-center shrink-0 overflow-hidden">

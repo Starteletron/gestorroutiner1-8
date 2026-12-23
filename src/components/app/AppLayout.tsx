@@ -39,6 +39,8 @@ import {
   Calendar,
   PanelLeftClose,
   PanelLeft,
+  ChevronLeft,
+  ChevronRight,
   Moon,
   Sun,
   FileSpreadsheet,
@@ -273,9 +275,19 @@ const AppLayoutContent = () => {
       <div className="min-h-screen bg-[linear-gradient(135deg,hsl(var(--background))_0%,hsl(214_35%_90%)_100%)] flex">
         {/* Sidebar - Desktop */}
         <aside className={cn(
-          "hidden lg:flex flex-col bg-sidebar text-sidebar-foreground transition-all duration-300 shadow-2xl shadow-slate-900/10",
+          "hidden lg:flex flex-col relative bg-sidebar text-sidebar-foreground transition-all duration-300 shadow-2xl shadow-slate-900/10",
           sidebarCollapsed ? "w-16" : "w-64"
         )}>
+          {/* Botão seta para abrir/fechar o menu (centro da borda direita) */}
+          <button
+            type="button"
+            onClick={toggleSidebarCollapsed}
+            aria-label={sidebarCollapsed ? "Abrir menu lateral" : "Fechar menu lateral"}
+            title={sidebarCollapsed ? "Abrir menu" : "Fechar menu"}
+            className="absolute -right-3 top-1/2 -translate-y-1/2 z-50 flex h-6 w-6 items-center justify-center rounded-full border border-sidebar-border bg-sidebar text-sidebar-foreground/70 shadow-md transition-all duration-200 hover:bg-sidebar-accent hover:text-sidebar-primary hover:scale-110 focus:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-primary"
+          >
+            {sidebarCollapsed ? <ChevronRight className="h-3.5 w-3.5" /> : <ChevronLeft className="h-3.5 w-3.5" />}
+          </button>
           {/* Logo */}
           <div className={cn("p-4 border-b border-sidebar-border flex items-center", sidebarCollapsed ? "justify-center" : "gap-3")}>
             <Link to="/app" className="flex items-center gap-3 min-w-0">

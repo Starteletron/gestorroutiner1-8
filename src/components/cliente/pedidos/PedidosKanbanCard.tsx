@@ -8,10 +8,10 @@ import KanbanInvoiceActions from "./KanbanInvoiceActions";
 import {
   deliveryLabel,
   formatBRL,
+  getNextStatus,
   groupItemCount,
   groupPrimaryProduct,
   isEligibleForBatch,
-  NEXT_STATUS,
   paymentLabel,
   type KanbanOrderGroup,
 } from "./pedidos-kanban-utils";
@@ -25,17 +25,19 @@ interface PedidosKanbanCardProps {
   isDark: boolean;
   theme: any;
   accentColor: string;
+  /** A empresa possui o módulo Lava-Jato ativo? */
+  hasLavajato?: boolean;
   /** Modo de seleção em lote ativo */
   selectionMode?: boolean;
   selected?: boolean;
   onToggleSelect?: (group: KanbanOrderGroup) => void;
 }
 
-const originBadge = (group: KanbanOrderGroup) => {
+const originBadge = (group: KanbanOrderGroup, hasLavajato: boolean) => {
   if (group.origem === "fiscal_invoice") {
     return { label: "Nota fiscal", icon: FileText, color: "#ef4444" };
   }
-  if (group.origem === "lavajato" || group.tipo_venda === "lava-jato") {
+  if (hasLavajato && (group.origem === "lavajato" || group.tipo_venda === "lava-jato")) {
     return { label: "Lava-Jato", icon: Droplets, color: "#0ea5e9" };
   }
   if (group.origem === "sale") {
@@ -53,6 +55,7 @@ const PedidosKanbanCard = ({
   isDark,
   theme,
   accentColor,
+  hasLavajato = true,
   selectionMode = false,
   selected = false,
   onToggleSelect,
@@ -66,11 +69,11 @@ const PedidosKanbanCard = ({
   const firstItem = group.items[0];
   const product = firstItem?.product_id ? productsMap[firstItem.product_id] : null;
   const thumb = product?.image_url || product?.thumbnail || null;
-  const next = NEXT_STATUS[group.status];
-  const itemCount = groupItemCount(group);
-  const badge = originBadge(group);
-  const BadgeIcon = badge.icon;
   const isLavajato = group.origem === "lavajato" || group.tipo_venda === "lava-jato";
+  const next = getNextStatus(group.status, hasLavajato, isLavajato);
+  const itemCount = groupItemCount(group);
+  const badge = originBadge(group, hasLavajato);
+  const BadgeIcon = badge.icon;
   const isPdv = group.origem === "sale";
   const displayNumber = group.order_number || (group.lavajato_numero ? `LAV-${group.lavajato_numero}` : "—");
   const eligible = isEligibleForBatch(group);
@@ -144,8 +147,8 @@ const PedidosKanbanCard = ({
         <KanbanInvoiceActions group={group} isDark={isDark} theme={theme} onOpen={onOpen} />
       </div>
 
-      {/* Placa (Lava-Jato) */}
-      {group.placa && (
+      {/* Placa (Lava-Jato) — oculta em empresas sem o módulo */}
+      {hasLavajato && isLavajato && group.placa && (
         <div className="mb-1.5">
           <span
             className={cn(
@@ -171,7 +174,7 @@ const PedidosKanbanCard = ({
         >
           {thumb ? (
             <img src={thumb} alt={groupPrimaryProduct(group)} className="h-full w-full object-cover" />
-          ) : isLavajato ? (
+          ) : hasLavajato && isLavajato ? (
             <Droplets className={cn("h-4 w-4", theme.textMuted)} />
           ) : (
             <Package className={cn("h-4 w-4", theme.textMuted)} />
@@ -215,7 +218,7 @@ const PedidosKanbanCard = ({
               {deliveryLabel(group.forma_entrega)}
             </span>
           )}
-          {isLavajato && (
+          {hasLavajato && isLavajato && (
             <span
               className={cn(
                 "text-[10px] px-1.5 py-0.5 rounded border",
@@ -238,7 +241,7 @@ const PedidosKanbanCard = ({
           }}
           onPointerDown={(e) => e.stopPropagation()}
           className={cn(
-            "mt-2 w-full flex items-center justify-center gap-1 rounded-md border px-2 py-1 text-[11px] font-medium transition-colors",
+            "mt-2 w-full flex items-center justify-center gap-1 rounded-md border px-2 py-2 sm:py-1 text-[11px] font-medium transition-colors",
             isDark
               ? "border-white/10 bg-white/5 text-white/80 hover:bg-white/10"
               : "border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100",

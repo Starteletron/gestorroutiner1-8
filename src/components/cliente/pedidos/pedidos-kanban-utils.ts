@@ -66,18 +66,55 @@ export interface KanbanColumnConfig {
   color: string;
 }
 
-export const KANBAN_COLUMNS: KanbanColumnConfig[] = [
+/**
+ * Colunas do Kanban com rótulos contextuais: empresas sem o módulo Lava-Jato
+ * não veem menções a lavagem/veículos.
+ */
+export const getKanbanColumns = (hasLavajato: boolean): KanbanColumnConfig[] => [
   { key: "pendente", label: "Pendentes", hint: "Aguardando confirmação/pagamento", icon: Clock, color: "#f59e0b" },
   { key: "confirmado", label: "Confirmados", hint: "Pagamento confirmado, pronto para faturamento", icon: CheckCircle2, color: "#3b82f6" },
   { key: "nf_emitida", label: "NF Emitida", hint: "Nota fiscal emitida", icon: FileText, color: "#10b981" },
-  { key: "em_preparacao", label: "Em Preparação / Em Lavagem", hint: "Separação no armazém ou lavagem em andamento", icon: Package, color: "#8b5cf6" },
-  { key: "enviado", label: "Prontos / A Caminho", hint: "Em transporte ou aguardando retirada", icon: Truck, color: "#06b6d4" },
+  hasLavajato
+    ? {
+        key: "em_preparacao",
+        label: "Em Preparação / Em Lavagem",
+        hint: "Separação no armazém ou lavagem em andamento",
+        icon: Package,
+        color: "#8b5cf6",
+      }
+    : {
+        key: "em_preparacao",
+        label: "Em Preparação",
+        hint: "Separação e conferência de mercadorias no armazém",
+        icon: Package,
+        color: "#8b5cf6",
+      },
+  {
+    key: "enviado",
+    label: "Prontos / A Caminho",
+    hint: hasLavajato
+      ? "Em transporte ou aguardando retirada"
+      : "Pronto para envio ou aguardando retirada",
+    icon: Truck,
+    color: "#06b6d4",
+  },
   { key: "entregue", label: "Entregues / Concluídos", hint: "Concluído", icon: PackageCheck, color: "#059669" },
-  { key: "cancelado", label: "Cancelados", hint: "Pedidos, vendas ou lavagens canceladas", icon: XCircle, color: "#ef4444" },
+  {
+    key: "cancelado",
+    label: "Cancelados",
+    hint: hasLavajato ? "Pedidos, vendas ou lavagens canceladas" : "Pedidos ou vendas canceladas",
+    icon: XCircle,
+    color: "#ef4444",
+  },
 ];
 
-export const getColumnConfig = (status: KanbanStatus): KanbanColumnConfig =>
-  KANBAN_COLUMNS.find((c) => c.key === status) ?? KANBAN_COLUMNS[0];
+/** Lista padrão (empresa com Lava-Jato) — mantida para compatibilidade. */
+export const KANBAN_COLUMNS: KanbanColumnConfig[] = getKanbanColumns(true);
+
+export const getColumnConfig = (status: KanbanStatus, hasLavajato = true): KanbanColumnConfig => {
+  const columns = getKanbanColumns(hasLavajato);
+  return columns.find((c) => c.key === status) ?? columns[0];
+};
 
 const STATUS_PRIORITY: Record<KanbanStatus, number> = {
   pendente: 0,
@@ -158,10 +195,27 @@ export const normalizeSaleStatus = (sale: any, lavajatoStatus?: string | null): 
 
 export const NEXT_STATUS: Partial<Record<KanbanStatus, { status: KanbanStatus; label: string }>> = {
   pendente: { status: "confirmado", label: "Confirmar" },
-  confirmado: { status: "em_preparacao", label: "Preparar" },
-  nf_emitida: { status: "em_preparacao", label: "Preparar" },
+  confirmado: { status: "em_preparacao", label: "Preparar pedido" },
+  nf_emitida: { status: "em_preparacao", label: "Preparar pedido" },
   em_preparacao: { status: "enviado", label: "Enviar" },
   enviado: { status: "entregue", label: "Entregar" },
+};
+
+/**
+ * Próxima etapa do cartão com rótulo contextual. Empresas sem Lava-Jato nunca
+ * exibem "Lavar"; empresas com Lava-Jato usam "Lavar" apenas em ordens de lavagem.
+ */
+export const getNextStatus = (
+  status: KanbanStatus,
+  hasLavajato = true,
+  isLavajatoOrder = false,
+): { status: KanbanStatus; label: string } | undefined => {
+  const next = NEXT_STATUS[status];
+  if (!next) return undefined;
+  if (status === "confirmado" || status === "nf_emitida") {
+    return { ...next, label: hasLavajato && isLavajatoOrder ? "Lavar" : "Preparar pedido" };
+  }
+  return next;
 };
 
 export const PAYMENT_LABELS: Record<string, string> = {

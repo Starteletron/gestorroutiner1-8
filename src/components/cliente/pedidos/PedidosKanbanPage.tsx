@@ -28,6 +28,7 @@ import { useClient } from "@/contexts/ClientContext";
 import { useClientThemeClasses } from "@/hooks/useClientThemeClasses";
 import { usePersistentFilter } from "@/hooks/usePersistentFilter";
 import { useBranchModules } from "@/hooks/useBranchModules";
+import { useCompanyHasLavaJato } from "@/hooks/useLavaJatoPayroll";
 import { useModuleWriteAccess } from "@/hooks/useModuleWriteAccess";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -81,11 +82,11 @@ const LAVAJATO_STATUS_BY_KANBAN: Record<KanbanStatus, string> = {
   cancelado: "cancelada",
 };
 
-const originMeta = (group: KanbanOrderGroup) => {
+const originMeta = (group: KanbanOrderGroup, hasLavajato = true) => {
   if (group.origem === "fiscal_invoice") {
     return { label: "Nota fiscal", icon: FileText, color: "#ef4444" };
   }
-  if (group.origem === "lavajato" || group.tipo_venda === "lava-jato") {
+  if (hasLavajato && (group.origem === "lavajato" || group.tipo_venda === "lava-jato")) {
     return { label: "Lava-Jato", icon: Droplets, color: "#0ea5e9" };
   }
   if (group.origem === "sale") return { label: "PDV", icon: Store, color: "#8b5cf6" };
@@ -251,6 +252,7 @@ const PedidosKanbanPage = () => {
   const companyId = selectedCompany?.id;
 
   const { branches } = useBranchModules(["pdv", "vendas"]);
+  const { data: hasLavajato = false } = useCompanyHasLavaJato(companyId);
   const scopedCompanyIds = useMemo(() => {
     const ids = new Set<string>();
     if (companyId) ids.add(companyId);
@@ -636,7 +638,7 @@ const PedidosKanbanPage = () => {
     },
     onSuccess: (status) => {
       invalidateAll();
-      const cfg = getColumnConfig(status);
+      const cfg = getColumnConfig(status, hasLavajato);
       toast.success(`Pedido movido para "${cfg.label}".`);
     },
     onError: (error: any) => {
@@ -897,26 +899,30 @@ const PedidosKanbanPage = () => {
 
   return (
     <div className="space-y-4 pb-24">
-      {/* Cabeçalho: busca + contadores + alternador de visão */}
+      {/* Cabeçalho: busca + filtros + contadores + alternador de visão */}
       <div
         className={cn(
-          "rounded-xl border p-3 flex flex-wrap items-center gap-3",
+          "rounded-xl border p-3 flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3",
           isDark ? "bg-white/[0.02] border-white/10" : "bg-white border-slate-200",
         )}
       >
-        <div className="relative flex-1 min-w-[220px]">
+        {/* Linha 1: busca (100% no mobile) */}
+        <div className="relative w-full sm:flex-1 sm:min-w-[220px]">
           <Search className={cn("absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5", theme.textSecondary)} />
           <Input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Buscar por cliente, CPF/CNPJ, telefone, placa, nº do pedido, OS, vendedor, produto..."
-            className="pl-8 h-9 text-xs"
+            className="pl-8 pr-8 h-10 sm:h-9 text-xs"
           />
           {search && (
             <button
               type="button"
               onClick={() => setSearch("")}
-              className={cn("absolute right-2 top-1/2 -translate-y-1/2", theme.textSecondary)}
+              className={cn(
+                "absolute right-2 top-1/2 -translate-y-1/2 p-1.5 rounded-md",
+                theme.textSecondary,
+              )}
               title="Limpar busca"
             >
               <X className="h-3.5 w-3.5" />
@@ -924,126 +930,110 @@ const PedidosKanbanPage = () => {
           )}
         </div>
 
-        {/* Filtro de mês/competência */}
-        <div
-          className={cn(
-            "flex items-center gap-1 rounded-lg border p-0.5",
-            isDark ? "border-white/10 bg-white/5" : "border-slate-200 bg-slate-50",
-          )}
-        >
-          <Button
-            type="button"
-            size="sm"
-            variant="ghost"
-            onClick={() => shiftMonth(-1)}
-            title="Mês anterior"
-            className={cn("h-8 w-8 p-0", theme.textSecondary)}
+        {/* Linha 2 (mobile): mês + cliente lado a lado */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:contents">
+          {/* Filtro de mês/competência */}
+          <div
+            className={cn(
+              "flex items-center justify-between gap-1 rounded-lg border p-0.5 sm:justify-start",
+              isDark ? "border-white/10 bg-white/5" : "border-slate-200 bg-slate-50",
+            )}
           >
-            <ChevronLeft className="h-4 w-4" />
-          </Button>
-          <div className="relative flex items-center">
-            <Calendar className={cn("absolute left-2 h-3.5 w-3.5 pointer-events-none", theme.textSecondary)} />
-            <select
-              value={monthFilter}
-              onChange={(e) => setMonthFilter(e.target.value)}
-              title={monthLabel}
-              className={cn(
-                "h-8 pl-7 pr-2 rounded-md text-xs font-medium bg-transparent outline-none cursor-pointer max-w-[170px]",
-                theme.textPrimary,
-              )}
-            >
-              <option value="todos">Todos os períodos</option>
-              {monthOptions.map((opt) => (
-                <option key={opt.value} value={opt.value}>
-                  {opt.label}
-                </option>
-              ))}
-            </select>
-          </div>
-          <Button
-            type="button"
-            size="sm"
-            variant="ghost"
-            onClick={() => shiftMonth(1)}
-            title="Próximo mês"
-            className={cn("h-8 w-8 p-0", theme.textSecondary)}
-          >
-            <ChevronRight className="h-4 w-4" />
-          </Button>
-          {monthFilter !== "todos" && (
             <Button
               type="button"
               size="sm"
               variant="ghost"
-              onClick={() => setMonthFilter("todos")}
-              title="Ver todos os períodos"
-              className={cn("h-8 px-2 text-[11px]", theme.textSecondary)}
+              onClick={() => shiftMonth(-1)}
+              title="Mês anterior"
+              className={cn("h-9 w-9 sm:h-8 sm:w-8 p-0 shrink-0", theme.textSecondary)}
             >
-              Todos
+              <ChevronLeft className="h-4 w-4" />
             </Button>
-          )}
-        </div>
-
-        {/* Filtro de cliente (combobox pesquisável) */}
-        <Popover open={customerPickerOpen} onOpenChange={setCustomerPickerOpen}>
-          <PopoverTrigger asChild>
+            <div className="relative flex items-center min-w-0 flex-1 sm:flex-none justify-center">
+              <Calendar className={cn("absolute left-2 h-3.5 w-3.5 pointer-events-none", theme.textSecondary)} />
+              <select
+                value={monthFilter}
+                onChange={(e) => setMonthFilter(e.target.value)}
+                title={monthLabel}
+                className={cn(
+                  "h-9 sm:h-8 pl-7 pr-2 rounded-md text-xs font-medium bg-transparent outline-none cursor-pointer w-full sm:w-auto sm:max-w-[170px] truncate",
+                  theme.textPrimary,
+                )}
+              >
+                <option value="todos">Todos os períodos</option>
+                {monthOptions.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
+              </select>
+            </div>
             <Button
               type="button"
-              variant="outline"
-              role="combobox"
-              aria-expanded={customerPickerOpen}
-              title="Filtrar por cliente"
-              className={cn(
-                "h-9 min-w-[200px] max-w-[260px] justify-between gap-2 px-2.5 text-xs font-medium",
-                isDark
-                  ? "border-white/10 bg-white/5 text-white hover:bg-white/10 hover:text-white"
-                  : "border-slate-200 bg-white text-slate-900 hover:bg-slate-50",
-              )}
+              size="sm"
+              variant="ghost"
+              onClick={() => shiftMonth(1)}
+              title="Próximo mês"
+              className={cn("h-9 w-9 sm:h-8 sm:w-8 p-0 shrink-0", theme.textSecondary)}
             >
-              <span className="flex items-center gap-2 truncate">
-                <User className={cn("h-3.5 w-3.5 shrink-0", theme.textSecondary)} />
-                <span className="truncate">
-                  {customerFilter === "todos"
-                    ? `Todos os clientes (${customerOptions.length})`
-                    : (() => {
-                        const opt = customerOptions.find((o) => o.key === customerFilter);
-                        return opt ? `${opt.label} (${opt.count})` : "Todos os clientes";
-                      })()}
-                </span>
-              </span>
-              <ChevronsUpDown className={cn("h-3.5 w-3.5 shrink-0 opacity-60", theme.textSecondary)} />
+              <ChevronRight className="h-4 w-4" />
             </Button>
-          </PopoverTrigger>
-          <PopoverContent align="start" className="w-[300px] p-0">
-            <Command>
-              <CommandInput placeholder="Pesquisar cliente..." className="h-9 text-xs" />
-              <CommandList>
-                <CommandEmpty className="py-4 text-center text-xs text-muted-foreground">
-                  Nenhum cliente encontrado.
-                </CommandEmpty>
-                <CommandGroup>
-                  <CommandItem
-                    value="todos os clientes"
-                    onSelect={() => {
-                      setCustomerFilter("todos");
-                      setCustomerPickerOpen(false);
-                    }}
-                    className="text-xs"
-                  >
-                    <Check
-                      className={cn(
-                        "mr-2 h-3.5 w-3.5",
-                        customerFilter === "todos" ? "opacity-100" : "opacity-0",
-                      )}
-                    />
-                    Todos os clientes ({customerOptions.length})
-                  </CommandItem>
-                  {customerOptions.map((opt) => (
+            {monthFilter !== "todos" && (
+              <Button
+                type="button"
+                size="sm"
+                variant="ghost"
+                onClick={() => setMonthFilter("todos")}
+                title="Ver todos os períodos"
+                className={cn("h-9 sm:h-8 px-2 text-[11px] shrink-0", theme.textSecondary)}
+              >
+                Todos
+              </Button>
+            )}
+          </div>
+
+          {/* Filtro de cliente (combobox pesquisável) */}
+          <Popover open={customerPickerOpen} onOpenChange={setCustomerPickerOpen}>
+            <PopoverTrigger asChild>
+              <Button
+                type="button"
+                variant="outline"
+                role="combobox"
+                aria-expanded={customerPickerOpen}
+                title="Filtrar por cliente"
+                className={cn(
+                  "h-10 sm:h-9 w-full sm:w-auto sm:min-w-[200px] sm:max-w-[260px] justify-between gap-2 px-2.5 text-xs font-medium",
+                  isDark
+                    ? "border-white/10 bg-white/5 text-white hover:bg-white/10 hover:text-white"
+                    : "border-slate-200 bg-white text-slate-900 hover:bg-slate-50",
+                )}
+              >
+                <span className="flex items-center gap-2 min-w-0 flex-1">
+                  <User className={cn("h-3.5 w-3.5 shrink-0", theme.textSecondary)} />
+                  <span className="truncate">
+                    {customerFilter === "todos"
+                      ? `Todos os clientes (${customerOptions.length})`
+                      : (() => {
+                          const opt = customerOptions.find((o) => o.key === customerFilter);
+                          return opt ? `${opt.label} (${opt.count})` : "Todos os clientes";
+                        })()}
+                  </span>
+                </span>
+                <ChevronsUpDown className={cn("h-3.5 w-3.5 shrink-0 opacity-60", theme.textSecondary)} />
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent align="start" className="w-[min(300px,calc(100vw-2rem))] p-0">
+              <Command>
+                <CommandInput placeholder="Pesquisar cliente..." className="h-9 text-xs" />
+                <CommandList>
+                  <CommandEmpty className="py-4 text-center text-xs text-muted-foreground">
+                    Nenhum cliente encontrado.
+                  </CommandEmpty>
+                  <CommandGroup>
                     <CommandItem
-                      key={opt.key}
-                      value={`${opt.label} ${opt.key}`}
+                      value="todos os clientes"
                       onSelect={() => {
-                        setCustomerFilter(opt.key);
+                        setCustomerFilter("todos");
                         setCustomerPickerOpen(false);
                       }}
                       className="text-xs"
@@ -1051,80 +1041,102 @@ const PedidosKanbanPage = () => {
                       <Check
                         className={cn(
                           "mr-2 h-3.5 w-3.5",
-                          customerFilter === opt.key ? "opacity-100" : "opacity-0",
+                          customerFilter === "todos" ? "opacity-100" : "opacity-0",
                         )}
                       />
-                      <span className="truncate">{opt.label}</span>
-                      <span className="ml-auto pl-2 text-[10px] text-muted-foreground">({opt.count})</span>
+                      Todos os clientes ({customerOptions.length})
                     </CommandItem>
-                  ))}
-                </CommandGroup>
-              </CommandList>
-            </Command>
-          </PopoverContent>
-        </Popover>
-
-        <div className="flex items-center gap-2 text-xs">
-          <span className={cn("px-2 py-1 rounded-md border", isDark ? "border-white/10 bg-white/5" : "border-slate-200 bg-slate-50", theme.textSecondary)}>
-            {filteredGroups.length} {filteredGroups.length === 1 ? "pedido" : "pedidos"}
-          </span>
-          <span className={cn("px-2 py-1 rounded-md border font-semibold", isDark ? "border-white/10 bg-white/5" : "border-slate-200 bg-slate-50", theme.textPrimary)}>
-            {formatBRL(filteredGroups.reduce((sum, g) => sum + g.totalPrice, 0))}
-          </span>
+                    {customerOptions.map((opt) => (
+                      <CommandItem
+                        key={opt.key}
+                        value={`${opt.label} ${opt.key}`}
+                        onSelect={() => {
+                          setCustomerFilter(opt.key);
+                          setCustomerPickerOpen(false);
+                        }}
+                        className="text-xs"
+                      >
+                        <Check
+                          className={cn(
+                            "mr-2 h-3.5 w-3.5",
+                            customerFilter === opt.key ? "opacity-100" : "opacity-0",
+                          )}
+                        />
+                        <span className="truncate">{opt.label}</span>
+                        <span className="ml-auto pl-2 text-[10px] text-muted-foreground">({opt.count})</span>
+                      </CommandItem>
+                    ))}
+                  </CommandGroup>
+                </CommandList>
+              </Command>
+            </PopoverContent>
+          </Popover>
         </div>
 
-        <Button
-          type="button"
-          size="sm"
-          variant={selectionMode ? "default" : "outline"}
-          onClick={handleToggleSelectionMode}
-          className={cn(
-            "h-8 text-xs gap-1.5",
-            selectionMode && "bg-emerald-600 hover:bg-emerald-700 text-white",
-          )}
-        >
-          <CheckSquare className="h-3.5 w-3.5" />
-          {selectionMode ? "Sair da seleção" : "Emitir NF em Lote"}
-        </Button>
+        {/* Linha 3 (mobile): resumo + lote + alternador de visão */}
+        <div className="flex items-center gap-2 flex-wrap sm:contents">
+          <div className="flex items-center gap-2 text-xs">
+            <span className={cn("px-2 py-1 rounded-md border", isDark ? "border-white/10 bg-white/5" : "border-slate-200 bg-slate-50", theme.textSecondary)}>
+              {filteredGroups.length} {filteredGroups.length === 1 ? "pedido" : "pedidos"}
+            </span>
+            <span className={cn("px-2 py-1 rounded-md border font-semibold", isDark ? "border-white/10 bg-white/5" : "border-slate-200 bg-slate-50", theme.textPrimary)}>
+              {formatBRL(filteredGroups.reduce((sum, g) => sum + g.totalPrice, 0))}
+            </span>
+          </div>
 
-        <div
-          className={cn(
-            "flex items-center rounded-lg border p-0.5",
-            isDark ? "border-white/10 bg-white/5" : "border-slate-200 bg-slate-100",
-          )}
-        >
           <Button
             type="button"
             size="sm"
-            variant="ghost"
-            onClick={() => setViewMode("kanban")}
+            variant={selectionMode ? "default" : "outline"}
+            onClick={handleToggleSelectionMode}
             className={cn(
-              "h-7 px-2.5 text-xs gap-1.5",
-              viewMode === "kanban"
-                ? isDark
-                  ? "bg-white/15 text-white"
-                  : "bg-white text-slate-900 shadow-sm"
-                : theme.textSecondary,
+              "h-10 sm:h-8 text-xs gap-1.5 flex-1 sm:flex-none",
+              selectionMode && "bg-emerald-600 hover:bg-emerald-700 text-white",
             )}
           >
-            <LayoutGrid className="h-3.5 w-3.5" /> Kanban
+            <CheckSquare className="h-3.5 w-3.5" />
+            {selectionMode ? "Sair da seleção" : "Emitir NF em Lote"}
           </Button>
-          <Button
-            type="button"
-            size="sm"
-            variant="ghost"
-            onClick={() => setViewMode("lista")}
+
+          <div
             className={cn(
-              "h-7 px-2.5 text-xs gap-1.5",
-              viewMode === "lista"
-                ? isDark
-                  ? "bg-white/15 text-white"
-                  : "bg-white text-slate-900 shadow-sm"
-                : theme.textSecondary,
+              "flex items-center rounded-lg border p-0.5 shrink-0",
+              isDark ? "border-white/10 bg-white/5" : "border-slate-200 bg-slate-100",
             )}
           >
-            <List className="h-3.5 w-3.5" /> Lista
-          </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              onClick={() => setViewMode("kanban")}
+              className={cn(
+                "h-9 sm:h-7 px-2.5 text-xs gap-1.5",
+                viewMode === "kanban"
+                  ? isDark
+                    ? "bg-white/15 text-white"
+                    : "bg-white text-slate-900 shadow-sm"
+                  : theme.textSecondary,
+              )}
+            >
+              <LayoutGrid className="h-3.5 w-3.5" /> Kanban
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              onClick={() => setViewMode("lista")}
+              className={cn(
+                "h-9 sm:h-7 px-2.5 text-xs gap-1.5",
+                viewMode === "lista"
+                  ? isDark
+                    ? "bg-white/15 text-white"
+                    : "bg-white text-slate-900 shadow-sm"
+                  : theme.textSecondary,
+              )}
+            >
+              <List className="h-3.5 w-3.5" /> Lista
+            </Button>
+          </div>
         </div>
       </div>
 
@@ -1139,6 +1151,7 @@ const PedidosKanbanPage = () => {
           canWrite={canEditOrders}
           isDark={isDark}
           theme={theme}
+          hasLavajato={hasLavajato}
           selectionMode={selectionMode}
           selectedKeys={selectedKeys}
           onToggleSelect={toggleSelect}
@@ -1154,72 +1167,79 @@ const PedidosKanbanPage = () => {
             <p className={cn("text-sm py-8 text-center", theme.textSecondary)}>Nenhum pedido encontrado.</p>
           ) : (
             filteredGroups.map((group) => {
-              const cfg = getColumnConfig(group.status);
-              const meta = originMeta(group);
+              const cfg = getColumnConfig(group.status, hasLavajato);
+              const meta = originMeta(group, hasLavajato);
               const MetaIcon = meta.icon;
               const firstItem = group.items[0];
               const product = firstItem?.product_id ? productsMap[firstItem.product_id] : null;
               const thumb = product?.image_url || product?.thumbnail || null;
+              const isLavajatoGroup = group.origem === "lavajato" || group.tipo_venda === "lava-jato";
               return (
                 <button
                   key={group.key}
                   type="button"
                   onClick={() => handleOpen(group)}
                   className={cn(
-                    "w-full text-left flex items-center gap-3 px-3 py-2.5 transition-colors",
+                    "w-full text-left flex flex-col gap-2 px-3 py-3 transition-colors sm:flex-row sm:items-center sm:gap-3 sm:py-2.5",
                     isDark ? "hover:bg-white/5" : "hover:bg-slate-50",
                   )}
                 >
-                  <div
-                    className={cn(
-                      "h-9 w-9 shrink-0 rounded-md overflow-hidden flex items-center justify-center border",
-                      isDark ? "bg-white/5 border-white/10" : "bg-slate-100 border-slate-200",
-                    )}
-                  >
-                    {thumb ? (
-                      <img src={thumb} alt={groupPrimaryProduct(group)} className="h-full w-full object-cover" />
-                    ) : group.origem === "lavajato" ? (
-                      <Droplets className={cn("h-4 w-4", theme.textMuted)} />
-                    ) : (
-                      <Package className={cn("h-4 w-4", theme.textMuted)} />
-                    )}
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span
-                        className="inline-flex items-center gap-1 text-[9px] font-bold uppercase px-1.5 py-0.5 rounded"
-                        style={{ backgroundColor: `${meta.color}22`, color: meta.color }}
-                      >
-                        <MetaIcon className="h-2.5 w-2.5" />
-                        {meta.label}
-                      </span>
-                      <span className={cn("font-mono text-[11px] font-semibold", theme.textPrimary)}>
-                        #{group.order_number || "—"}
-                      </span>
-                      {group.placa && (
-                        <span className={cn("font-mono text-[10px] font-bold", theme.textSecondary)}>
-                          {group.placa}
-                        </span>
+                  {/* Linha superior no mobile: origem, nº, status e valor */}
+                  <div className="flex items-center gap-2 w-full sm:contents">
+                    <div
+                      className={cn(
+                        "h-9 w-9 shrink-0 rounded-md overflow-hidden flex items-center justify-center border",
+                        isDark ? "bg-white/5 border-white/10" : "bg-slate-100 border-slate-200",
                       )}
-                      <span
-                        className="text-[10px] font-semibold px-1.5 py-0.5 rounded-full"
-                        style={{ backgroundColor: `${cfg.color}22`, color: cfg.color }}
-                      >
-                        {cfg.label}
-                      </span>
-                      <span className={cn("text-[10px]", theme.textSecondary)}>
-                        {format(new Date(group.date), "dd/MM/yyyy HH:mm", { locale: ptBR })}
-                      </span>
+                    >
+                      {thumb ? (
+                        <img src={thumb} alt={groupPrimaryProduct(group)} className="h-full w-full object-cover" />
+                      ) : hasLavajato && isLavajatoGroup ? (
+                        <Droplets className={cn("h-4 w-4", theme.textMuted)} />
+                      ) : (
+                        <Package className={cn("h-4 w-4", theme.textMuted)} />
+                      )}
                     </div>
-                    <p className={cn("text-xs font-medium truncate", theme.textPrimary)}>
-                      {group.customer?.nome || "Cliente não informado"} · {groupPrimaryProduct(group)}
-                    </p>
-                    <p className={cn("text-[10px]", theme.textSecondary)}>
-                      {groupItemCount(group)} {groupItemCount(group) === 1 ? "item" : "itens"} · {paymentLabel(group.forma_pagamento)} · {deliveryLabel(group.forma_entrega)}
-                    </p>
+                    <div className="min-w-0 flex-1 sm:order-2">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span
+                          className="inline-flex items-center gap-1 text-[9px] font-bold uppercase px-1.5 py-0.5 rounded"
+                          style={{ backgroundColor: `${meta.color}22`, color: meta.color }}
+                        >
+                          <MetaIcon className="h-2.5 w-2.5" />
+                          {meta.label}
+                        </span>
+                        <span className={cn("font-mono text-[11px] font-semibold", theme.textPrimary)}>
+                          #{group.order_number || "—"}
+                        </span>
+                        {hasLavajato && isLavajatoGroup && group.placa && (
+                          <span className={cn("font-mono text-[10px] font-bold", theme.textSecondary)}>
+                            {group.placa}
+                          </span>
+                        )}
+                        <span
+                          className="text-[10px] font-semibold px-1.5 py-0.5 rounded-full"
+                          style={{ backgroundColor: `${cfg.color}22`, color: cfg.color }}
+                        >
+                          {cfg.label}
+                        </span>
+                        <span className={cn("text-[10px] hidden sm:inline", theme.textSecondary)}>
+                          {format(new Date(group.date), "dd/MM/yyyy HH:mm", { locale: ptBR })}
+                        </span>
+                      </div>
+                      <p className={cn("text-xs font-medium truncate mt-0.5", theme.textPrimary)}>
+                        {group.customer?.nome || "Cliente não informado"} · {groupPrimaryProduct(group)}
+                      </p>
+                      <p className={cn("text-[10px]", theme.textSecondary)}>
+                        {groupItemCount(group)} {groupItemCount(group) === 1 ? "item" : "itens"} · {paymentLabel(group.forma_pagamento)} · {deliveryLabel(group.forma_entrega)}
+                      </p>
+                    </div>
+                    <span className={cn("text-sm font-bold shrink-0 sm:order-3", theme.textPrimary)}>
+                      {formatBRL(group.totalPrice)}
+                    </span>
                   </div>
-                  <span className={cn("text-sm font-bold shrink-0", theme.textPrimary)}>
-                    {formatBRL(group.totalPrice)}
+                  <span className={cn("text-[10px] sm:hidden", theme.textSecondary)}>
+                    {format(new Date(group.date), "dd/MM/yyyy HH:mm", { locale: ptBR })}
                   </span>
                 </button>
               );

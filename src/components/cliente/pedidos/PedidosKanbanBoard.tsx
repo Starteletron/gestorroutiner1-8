@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import {
   DndContext,
   DragOverlay,
@@ -15,8 +15,8 @@ import { cn } from "@/lib/utils";
 import PedidosKanbanCard from "./PedidosKanbanCard";
 import {
   formatBRL,
-  KANBAN_COLUMNS,
-  NEXT_STATUS,
+  getKanbanColumns,
+  getNextStatus,
   type KanbanOrderGroup,
   type KanbanStatus,
 } from "./pedidos-kanban-utils";
@@ -29,6 +29,8 @@ interface PedidosKanbanBoardProps {
   canWrite: boolean;
   isDark: boolean;
   theme: any;
+  /** A empresa possui o módulo Lava-Jato ativo? */
+  hasLavajato?: boolean;
   selectionMode?: boolean;
   selectedKeys?: string[];
   onToggleSelect?: (group: KanbanOrderGroup) => void;
@@ -47,6 +49,7 @@ interface KanbanColumnProps {
   canWrite: boolean;
   isDark: boolean;
   theme: any;
+  hasLavajato: boolean;
   collapsed?: boolean;
   onToggleCollapse?: () => void;
   selectionMode?: boolean;
@@ -67,6 +70,7 @@ const KanbanColumn = ({
   canWrite,
   isDark,
   theme,
+  hasLavajato,
   collapsed,
   onToggleCollapse,
   selectionMode = false,
@@ -80,8 +84,9 @@ const KanbanColumn = ({
   return (
     <div
       ref={setNodeRef}
+      data-kanban-column={status}
       className={cn(
-        "w-[290px] shrink-0 rounded-xl border flex flex-col transition-colors",
+        "w-[280px] sm:w-[290px] shrink-0 snap-start rounded-xl border flex flex-col transition-colors",
         isDark ? "bg-white/[0.02] border-white/10" : "bg-slate-50 border-slate-200",
         isInvoiceColumn &&
           (isDark
@@ -155,6 +160,7 @@ const KanbanColumn = ({
                 isDark={isDark}
                 theme={theme}
                 accentColor={color}
+                hasLavajato={hasLavajato}
                 selectionMode={selectionMode}
                 selected={selectedKeys.includes(group.key)}
                 onToggleSelect={onToggleSelect}
@@ -175,12 +181,17 @@ const PedidosKanbanBoard = ({
   canWrite,
   isDark,
   theme,
+  hasLavajato = true,
   selectionMode = false,
   selectedKeys = [],
   onToggleSelect,
 }: PedidosKanbanBoardProps) => {
   const [activeGroup, setActiveGroup] = useState<KanbanOrderGroup | null>(null);
   const [cancelCollapsed, setCancelCollapsed] = useState(false);
+  const [activeColumn, setActiveColumn] = useState<KanbanStatus>("pendente");
+  const scrollRef = useRef<HTMLDivElement | null>(null);
+
+  const columns = useMemo(() => getKanbanColumns(hasLavajato), [hasLavajato]);
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
@@ -219,15 +230,66 @@ const PedidosKanbanBoard = ({
   };
 
   const handleAdvance = (group: KanbanOrderGroup) => {
-    const next = NEXT_STATUS[group.status];
+    const isLavajatoOrder = group.origem === "lavajato" || group.tipo_venda === "lava-jato";
+    const next = getNextStatus(group.status, hasLavajato, isLavajatoOrder);
     if (!next) return;
     onMove(group, next.status);
   };
 
+  /** Rola o quadro até a coluna escolhida no navegador mobile. */
+  const focusColumn = (status: KanbanStatus) => {
+    setActiveColumn(status);
+    const container = scrollRef.current;
+    if (!container) return;
+    const target = container.querySelector<HTMLElement>(`[data-kanban-column="${status}"]`);
+    if (target) {
+      container.scrollTo({ left: target.offsetLeft - 8, behavior: "smooth" });
+    }
+  };
+
   return (
     <DndContext sensors={sensors} onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
-      <div className="flex gap-3 overflow-x-auto pb-4">
-        {KANBAN_COLUMNS.map((column) => (
+      {/* Navegador de colunas no mobile */}
+      <div className="sm:hidden -mx-1 mb-2 overflow-x-auto pb-1">
+        <div className="flex items-center gap-1.5 px-1 w-max">
+          {columns.map((column) => {
+            const count = byStatus[column.key].length;
+            const active = activeColumn === column.key;
+            return (
+              <button
+                key={column.key}
+                type="button"
+                onClick={() => focusColumn(column.key)}
+                className={cn(
+                  "inline-flex items-center gap-1.5 h-9 px-3 rounded-full border text-[11px] font-semibold whitespace-nowrap transition-colors",
+                  active
+                    ? isDark
+                      ? "bg-white/15 border-white/25 text-white"
+                      : "bg-slate-900 border-slate-900 text-white"
+                    : isDark
+                      ? "bg-white/[0.03] border-white/10 text-white/70"
+                      : "bg-white border-slate-200 text-slate-600",
+                )}
+              >
+                <span className="h-2 w-2 rounded-full shrink-0" style={{ backgroundColor: column.color }} />
+                {column.label}
+                <span
+                  className="text-[10px] font-bold px-1.5 py-0.5 rounded-full"
+                  style={{ backgroundColor: `${column.color}22`, color: column.color }}
+                >
+                  {count}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <div
+        ref={scrollRef}
+        className="flex gap-3 overflow-x-auto pb-4 snap-x snap-mandatory sm:snap-none scroll-smooth scrollbar-visible"
+      >
+        {columns.map((column) => (
           <KanbanColumn
             key={column.key}
             status={column.key}
@@ -242,6 +304,7 @@ const PedidosKanbanBoard = ({
             canWrite={canWrite}
             isDark={isDark}
             theme={theme}
+            hasLavajato={hasLavajato}
             collapsed={column.key === "cancelado" ? cancelCollapsed : undefined}
             onToggleCollapse={column.key === "cancelado" ? () => setCancelCollapsed((v) => !v) : undefined}
             selectionMode={selectionMode}
@@ -263,6 +326,7 @@ const PedidosKanbanBoard = ({
               isDark={isDark}
               theme={theme}
               accentColor="#94a3b8"
+              hasLavajato={hasLavajato}
             />
           </div>
         ) : null}

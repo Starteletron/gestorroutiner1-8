@@ -324,6 +324,8 @@ export function TomadorBulkEditDialog({
       setTimeout(() => {
         toast.success(`${selectedIds.length} tomador(es) atualizado(s) com sucesso!`);
         queryClient.invalidateQueries({ queryKey: ["tomadores"] });
+        queryClient.invalidateQueries({ queryKey: ["pdv-customers-unified"] });
+        queryClient.invalidateQueries({ queryKey: ["customers"] });
         setFields(initialBulkFields);
         setUpdateProgress(0);
         setIsUpdating(false);

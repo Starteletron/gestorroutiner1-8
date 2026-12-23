@@ -154,6 +154,8 @@ export function TomadorImportDialog({ open, onOpenChange }: TomadorImportDialogP
       }
       toast.success(message);
       queryClient.invalidateQueries({ queryKey: ["tomadores"] });
+      queryClient.invalidateQueries({ queryKey: ["pdv-customers-unified"] });
+      queryClient.invalidateQueries({ queryKey: ["customers"] });
       handleClose();
     },
     onError: (error) => {

@@ -102,7 +102,12 @@ const maskPhone = (raw: string) => {
 const tomadorSchema = z.object({
   // Dados básicos
   nome: z.string().min(2, "Nome é obrigatório").max(255),
-  cpf_cnpj: z.string().min(11, "CPF/CNPJ é obrigatório").max(20),
+  cpf_cnpj: z
+    .string()
+    .max(20)
+    .optional()
+    .or(z.literal(""))
+    .refine((v) => !v?.trim() || v.replace(/\D/g, "").length >= 11, "CPF/CNPJ inválido"),
   endereco_rua: z.string().max(255).optional().or(z.literal("")),
   endereco_numero: z.string().max(20).optional().or(z.literal("")),
   endereco_bairro: z.string().max(100).optional().or(z.literal("")),
@@ -220,6 +225,11 @@ const parseLegacyAddress = (endereco: string | undefined) => {
 
 interface Tomador {
   id: string;
+  /** ID real do registro em `tomadores` (quando o cliente veio da lista unificada). */
+  _tomadorId?: string;
+  /** ID real do registro em `pdv_customers` (quando o cliente veio da lista unificada). */
+  _pdvId?: string;
+  _source?: string;
   nome: string;
   cpf_cnpj: string;
   endereco?: string;
@@ -455,10 +465,11 @@ export function TomadorFormDialog({
       return;
     }
     {
-      const resetKey = `${tomador?.id ?? "novo"}|${effectiveCompanyId ?? ""}`;
+      const resetKey = `${tomador?.id || "novo"}|${effectiveCompanyId ?? ""}`;
       if (lastResetKeyRef.current === resetKey) return;
       lastResetKeyRef.current = resetKey;
-      const isNewTomador = !tomador;
+      // Cliente vindo só do PDV/Lava-Jato ainda não tem cadastro fiscal: trata como novo para pré-preencher os dados fiscais
+      const isNewTomador = !tomador || (!tomador._tomadorId && !!tomador._pdvId);
       
       // Parse legacy address if new fields are empty
       const hasNewAddressFields = tomador?.endereco_rua || tomador?.endereco_cidade;
@@ -689,7 +700,7 @@ export function TomadorFormDialog({
       const payload = {
         company_id: effectiveCompanyId,
         nome: data.nome.trim(),
-        cpf_cnpj: data.cpf_cnpj.trim(),
+        cpf_cnpj: (data.cpf_cnpj || "").trim(),
         endereco_rua: data.endereco_rua?.trim() || null,
         endereco_numero: data.endereco_numero?.trim() || null,
         endereco_bairro: data.endereco_bairro?.trim() || null,
@@ -743,29 +754,54 @@ export function TomadorFormDialog({
         aliquota_iss: parseNumericValue(data.aliquota_iss, 4),
       };
 
+      const docDigits = String(data.cpf_cnpj || "").replace(/\D/g, "");
+      const existingTomadorId =
+        tomador?._tomadorId ??
+        (tomador && !tomador._pdvId && !String(tomador.id).startsWith("tomador_") ? tomador.id : undefined);
+
       let savedTomadorId: string | undefined;
-      if (tomador?.id) {
+      if (existingTomadorId) {
+        const updatePayload: Record<string, any> = { ...payload };
+        if (!docDigits) delete updatePayload.cpf_cnpj;
         const { error } = await supabase
           .from("tomadores")
-          .update(payload as any)
-          .eq("id", tomador.id);
+          .update(updatePayload as any)
+          .eq("id", existingTomadorId);
         if (error) throw error;
-        savedTomadorId = tomador.id as string;
-      } else {
-        const { data: inserted, error } = await supabase
+        savedTomadorId = existingTomadorId;
+      } else if (docDigits.length >= 11) {
+        // Só cria o cadastro fiscal (NFS-e) quando há CPF/CNPJ informado.
+        // Se já existir tomador com o mesmo documento na empresa, atualiza em vez de duplicar.
+        const { data: existingByDoc } = await supabase
           .from("tomadores")
-          .insert([payload] as any)
           .select("id")
-          .single();
-        if (error) throw error;
-        savedTomadorId = inserted?.id as string | undefined;
+          .eq("company_id", effectiveCompanyId)
+          .eq("cpf_cnpj", payload.cpf_cnpj)
+          .maybeSingle();
+
+        if (existingByDoc?.id) {
+          const { error } = await supabase
+            .from("tomadores")
+            .update(payload as any)
+            .eq("id", existingByDoc.id);
+          if (error) throw error;
+          savedTomadorId = existingByDoc.id as string;
+        } else {
+          const { data: inserted, error } = await supabase
+            .from("tomadores")
+            .insert([payload] as any)
+            .select("id")
+            .single();
+          if (error) throw error;
+          savedTomadorId = inserted?.id as string | undefined;
+        }
       }
 
       // Mantém o cliente do PDV sincronizado (evita registro duplicado na lista de clientes)
       const ieDigits = String(data.inscricao_estadual || "").replace(/\D/g, "");
       const pdvPayload: Record<string, any> = {
         nome: data.nome.trim(),
-        cpf_cnpj: data.cpf_cnpj.trim(),
+        cpf_cnpj: (data.cpf_cnpj || "").trim(),
         tipo_pessoa: data.tipo_pessoa?.trim() || null,
         inscricao_estadual: data.indicador_ie === "isento" ? "ISENTO" : (ieDigits || null),
         indicador_ie: data.indicador_ie === "contribuinte" ? "1" : data.indicador_ie === "isento" ? "2" : "9",
@@ -781,19 +817,16 @@ export function TomadorFormDialog({
         endereco_cep: data.endereco_cep?.trim() || null,
         codigo_ibge: data.codigo_municipio_ibge?.trim() || null,
         observacoes: data.observacoes?.trim() || null,
-        plano_servico: data.plano_servico?.trim() || null,
         dia_vencimento: data.dia_vencimento ? parseInt(data.dia_vencimento, 10) || null : null,
-        usuario_acesso: data.usuario_acesso?.trim() || null,
-        senha_acesso: data.senha_acesso?.trim() || null,
-        mac_dispositivo: data.mac_dispositivo?.trim() || null,
       };
 
-      let targetCustomerId: string | null = pdvCustomerId || null;
-      if (pdvCustomerId) {
+      const effectivePdvId = pdvCustomerId || tomador?._pdvId || null;
+      let targetCustomerId: string | null = effectivePdvId;
+      if (effectivePdvId) {
         const { error: pdvError } = await supabase
           .from("pdv_customers")
           .update(pdvPayload as any)
-          .eq("id", pdvCustomerId);
+          .eq("id", effectivePdvId);
         if (pdvError) throw pdvError;
       } else if (createPdvCustomer) {
         const { data: createdCustomer, error: pdvError } = await supabase
@@ -833,6 +866,8 @@ export function TomadorFormDialog({
       onOpenChange(false);
       queryClient.invalidateQueries({ queryKey: ["tomadores"] });
       queryClient.invalidateQueries({ queryKey: ["pdv-customers"] });
+      queryClient.invalidateQueries({ queryKey: ["pdv-customers-unified"] });
+      queryClient.invalidateQueries({ queryKey: ["customers"] });
       queryClient.invalidateQueries({ queryKey: ["lavajato-vehicles"] });
       onSuccess?.(newTomadorId);
     },
@@ -896,7 +931,7 @@ export function TomadorFormDialog({
           <div className="space-y-4">
             <CustomerVehiclesTab
               companyId={effectiveCompanyId}
-              customerId={pdvCustomerId || null}
+              customerId={pdvCustomerId || tomador?._pdvId || null}
               pendingVehicles={pendingVehicles}
               onPendingChange={setPendingVehicles}
             />
@@ -912,8 +947,8 @@ export function TomadorFormDialog({
             className={cn("space-y-4", lavaJatoAtivo && mainTab !== "dados" && "hidden")}
           >
 
-            {/* Botão para Importar Cartão CNPJ - apenas para novo tomador */}
-            {!tomador && (
+            {/* Botão para Importar Cartão CNPJ - apenas para cliente sem cadastro fiscal */}
+            {(!tomador || (!tomador._tomadorId && !!tomador._pdvId)) && (
               <div className="mb-4">
                 {!showCNPJCardImport ? (
                   <Button

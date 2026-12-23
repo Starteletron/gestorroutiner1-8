@@ -37,74 +37,33 @@ import {
 } from "@/components/ui/alert-dialog";
 import {
   Plus, Pencil, Trash2, Users, Mail, Phone, Download, Upload, MapPin, RotateCcw,
-  AlertTriangle, CheckSquare, X, Search, MoreVertical, Eye, SlidersHorizontal,
+  AlertTriangle, CheckSquare, X, Search, MoreVertical, Eye, SlidersHorizontal, FileText,
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { TomadorFormDialog } from "./TomadorFormDialog";
 import { TomadorImportDialog } from "./TomadorImportDialog";
 import { TomadorBulkEditDialog } from "./TomadorBulkEditDialog";
-import { exportTomadoresToXLSX, TomadorExportData } from "@/lib/tomador-import-template";
+import * as XLSX from "xlsx";
 import { CustomerIrregularitiesPanel } from "@/components/cliente/CustomerIrregularitiesPanel";
 import { useCustomerIrregularities } from "@/hooks/useCustomerIrregularities";
+import { mergeUnifiedCustomers, type UnifiedCustomer } from "@/lib/unified-customers";
 
-interface Tomador {
-  id: string;
-  nome: string;
-  cpf_cnpj: string;
-  endereco?: string;
-  endereco_rua?: string;
-  endereco_numero?: string;
-  endereco_bairro?: string;
-  endereco_cidade?: string;
-  endereco_uf?: string;
-  endereco_cep?: string;
-  email?: string;
-  telefone?: string;
-  descricao_servico_padrao?: string;
-  valor_servico_padrao?: number;
-  cnae_servico?: string;
-  sub_cnae_servico?: string;
-  quantidade_servicos?: number;
-  tipo_tributacao?: string;
-  tipo_recolhimento?: string;
-  observacoes?: string;
-  ativo: boolean;
-  prestador_simples_nacional?: boolean;
-  prestador_regime_tributario?: string;
-  tomador_localizado?: string;
-  local_prestacao_pais?: string;
-  local_prestacao_municipio?: string;
-  local_prestacao_uf?: string;
-  possui_reducao_base?: boolean;
-  reducao_tipo?: string;
-  reducao_valor?: number;
-  tributacao_federal_codigo?: string;
-  retencao_pis_cofins_csll?: string;
-  aliquota_pis?: number;
-  aliquota_cofins?: number;
-  aliquota_csll?: number;
-  issqn_suspenso?: boolean;
-  issqn_retido_tomador?: boolean;
-  issqn_beneficio_municipal?: boolean;
-  aliquota_iss?: number;
-}
-
-const formatEndereco = (tomador: Tomador): string | null => {
+const formatEndereco = (c: UnifiedCustomer): string | null => {
   const parts: string[] = [];
-  if (tomador.endereco_rua) {
-    let rua = tomador.endereco_rua;
-    if (tomador.endereco_numero) rua += `, ${tomador.endereco_numero}`;
+  if (c.endereco_rua) {
+    let rua = c.endereco_rua;
+    if (c.endereco_numero) rua += `, ${c.endereco_numero}`;
     parts.push(rua);
   }
-  if (tomador.endereco_bairro) parts.push(tomador.endereco_bairro);
-  if (tomador.endereco_cidade) {
-    let cidade = tomador.endereco_cidade;
-    if (tomador.endereco_uf) cidade += `/${tomador.endereco_uf}`;
+  if (c.endereco_bairro) parts.push(c.endereco_bairro);
+  if (c.endereco_cidade) {
+    let cidade = c.endereco_cidade;
+    if (c.endereco_uf) cidade += `/${c.endereco_uf}`;
     parts.push(cidade);
   }
-  if (tomador.endereco_cep) parts.push(`CEP: ${tomador.endereco_cep}`);
+  if (c.endereco_cep) parts.push(`CEP: ${c.endereco_cep}`);
   if (parts.length > 0) return parts.join(" - ");
-  if (tomador.endereco) return tomador.endereco;
+  if (c.endereco) return c.endereco;
   return null;
 };
 
@@ -143,10 +102,10 @@ export function TomadoresList({ searchTerm: controlledSearch, onSearchTermChange
   const [formOpen, setFormOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
   const [bulkEditOpen, setBulkEditOpen] = useState(false);
-  const [selectedTomador, setSelectedTomador] = useState<Tomador | null>(null);
+  const [selectedCustomer, setSelectedCustomer] = useState<UnifiedCustomer | null>(null);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [permanentDeleteDialogOpen, setPermanentDeleteDialogOpen] = useState(false);
-  const [tomadorToDelete, setTomadorToDelete] = useState<Tomador | null>(null);
+  const [customerToDelete, setCustomerToDelete] = useState<UnifiedCustomer | null>(null);
   const [statusFilter, setStatusFilter] = usePersistentFilter<string>("TomadoresList:statusFilter", "ativos");
   const [persistedSearch, setPersistedSearch] = usePersistentFilter<string>("TomadoresList:searchTerm", "");
   const searchTerm = controlledSearch ?? persistedSearch;
@@ -155,79 +114,93 @@ export function TomadoresList({ searchTerm: controlledSearch, onSearchTermChange
   const [selectionMode, setSelectionMode] = useState(false);
   const [onlyIrregular, setOnlyIrregular] = useState(false);
 
-  const { data: tomadores, isLoading } = useQuery({
-    queryKey: ["tomadores", selectedCompany?.id, "all"],
+  // Carteira unificada: clientes operacionais (PDV / Lava-Jato / vendas) + cadastro fiscal (tomadores)
+  const { data: customers, isLoading } = useQuery({
+    queryKey: ["pdv-customers-unified", selectedCompany?.id],
     queryFn: async () => {
-      if (!selectedCompany?.id) return [];
-      const { data, error } = await supabase
-        .from("tomadores")
-        .select("*")
-        .eq("company_id", selectedCompany.id)
-        .order("nome");
-      if (error) throw error;
-      return data as Tomador[];
+      if (!selectedCompany?.id) return [] as UnifiedCustomer[];
+      const companyId = selectedCompany.id;
+
+      // Leitura paginada (blocos de 1000) para não truncar carteiras grandes
+      const fetchAll = async (table: "pdv_customers" | "tomadores") => {
+        const pageSize = 1000;
+        const rows: any[] = [];
+        for (let from = 0; ; from += pageSize) {
+          const { data, error } = await (supabase as any)
+            .from(table)
+            .select("*")
+            .eq("company_id", companyId)
+            .order("nome")
+            .range(from, from + pageSize - 1);
+          if (error) throw error;
+          const batch = (data || []) as any[];
+          rows.push(...batch);
+          if (batch.length < pageSize) break;
+        }
+        return rows;
+      };
+
+      const [pdvRows, tomadorRows] = await Promise.all([
+        fetchAll("pdv_customers"),
+        fetchAll("tomadores"),
+      ]);
+      return mergeUnifiedCustomers(pdvRows, tomadorRows);
     },
     enabled: !!selectedCompany?.id,
   });
 
-  // Situação financeira (vem do cadastro de clientes do PDV, quando existir)
-  const { data: financialStatusMap = {} as Record<string, string> } = useQuery({
-    queryKey: ["tomadores-financial-status", selectedCompany?.id],
-    queryFn: async () => {
-      if (!selectedCompany?.id) return {} as Record<string, string>;
-      const { data, error } = await supabase
-        .from("pdv_customers")
-        .select("cpf_cnpj, status_financeiro")
-        .eq("company_id", selectedCompany.id);
-      if (error) return {} as Record<string, string>;
-      const map: Record<string, string> = {};
-      (data || []).forEach((row: any) => {
-        const doc = onlyDigits(row.cpf_cnpj);
-        if (doc && row.status_financeiro) map[doc] = row.status_financeiro;
-      });
-      return map;
-    },
-    enabled: !!selectedCompany?.id,
-  });
+  const invalidateCustomers = () => {
+    queryClient.invalidateQueries({ queryKey: ["tomadores"] });
+    queryClient.invalidateQueries({ queryKey: ["pdv-customers-unified"] });
+    queryClient.invalidateQueries({ queryKey: ["pdv-customers"] });
+    queryClient.invalidateQueries({ queryKey: ["customers"] });
+  };
+
+  const irregularityCustomers = useMemo(
+    () =>
+      (customers || []).map((c) => ({
+        id: c.id,
+        nome: c.nome,
+        cpf_cnpj: c.cpf_cnpj,
+        telefone: c.telefone,
+        email: c.email,
+        endereco_rua: c.endereco_rua,
+        endereco_numero: c.endereco_numero,
+        endereco_bairro: c.endereco_bairro,
+        endereco_cidade: c.endereco_cidade,
+        endereco_uf: c.endereco_uf,
+        endereco_cep: c.endereco_cep,
+        endereco: c.endereco,
+        ativo: c.ativo,
+      })),
+    [customers],
+  );
 
   const { irregularities, isLoading: loadingIrregularities } = useCustomerIrregularities(
     selectedCompany?.id,
-    (tomadores || []).map((t) => ({
-      id: t.id,
-      nome: t.nome,
-      cpf_cnpj: t.cpf_cnpj,
-      telefone: t.telefone,
-      email: t.email,
-      endereco_rua: t.endereco_rua,
-      endereco_numero: t.endereco_numero,
-      endereco_bairro: t.endereco_bairro,
-      endereco_cidade: t.endereco_cidade,
-      endereco_uf: t.endereco_uf,
-      endereco_cep: t.endereco_cep,
-      endereco: t.endereco,
-      ativo: t.ativo,
-    })),
-    false,
+    irregularityCustomers,
+    true,
   );
   const irregularCustomerIds = useMemo(
     () => new Set(irregularities.map((i) => i.customerId).filter((id): id is string => !!id)),
     [irregularities],
   );
 
-  const filteredTomadores = useMemo(() => {
+  const filteredCustomers = useMemo(() => {
     const tokens = normalizeText(searchTerm).split(" ").filter(Boolean);
-    return (tomadores || []).filter((t) => {
-      const matchesStatus = statusFilter === "todos" ? true : statusFilter === "ativos" ? t.ativo : !t.ativo;
+    return (customers || []).filter((c) => {
+      const matchesStatus = statusFilter === "todos" ? true : statusFilter === "ativos" ? c.ativo : !c.ativo;
       if (!matchesStatus) return false;
-      if (onlyIrregular && !irregularCustomerIds.has(t.id)) return false;
+      if (onlyIrregular && !irregularCustomerIds.has(c.id)) return false;
       if (tokens.length === 0) return true;
 
       const haystack = normalizeText([
-        t.nome, t.cpf_cnpj, t.email, t.telefone, t.endereco, t.endereco_rua, t.endereco_numero,
-        t.endereco_bairro, t.endereco_cidade, t.endereco_uf, t.endereco_cep,
-        t.descricao_servico_padrao, t.cnae_servico, t.observacoes, t.ativo ? "ativo" : "inativo",
+        c.nome, c.cpf_cnpj, c.email, c.telefone, c.endereco, c.endereco_rua, c.endereco_numero,
+        c.endereco_bairro, c.endereco_cidade, c.endereco_uf, c.endereco_cep,
+        c.descricao_servico_padrao, c.cnae_servico, c.observacoes, c.nome_fantasia,
+        c.ativo ? "ativo" : "inativo",
       ].filter(Boolean).join(" "));
-      const digitsHaystack = [onlyDigits(t.cpf_cnpj), onlyDigits(t.telefone), onlyDigits(t.endereco_cep)].join(" ");
+      const digitsHaystack = [onlyDigits(c.cpf_cnpj), onlyDigits(c.telefone), onlyDigits(c.endereco_cep)].join(" ");
 
       return tokens.every((token) => {
         if (haystack.includes(token)) return true;
@@ -235,10 +208,10 @@ export function TomadoresList({ searchTerm: controlledSearch, onSearchTermChange
         return d.length >= 2 && /^[\d.\-/()+]+$/.test(token) && digitsHaystack.includes(d);
       });
     });
-  }, [tomadores, statusFilter, searchTerm, onlyIrregular, irregularCustomerIds]);
+  }, [customers, statusFilter, searchTerm, onlyIrregular, irregularCustomerIds]);
 
-  const inactiveCount = tomadores?.filter((t) => !t.ativo).length || 0;
-  const activeCount = (tomadores || []).length - inactiveCount;
+  const inactiveCount = customers?.filter((c) => !c.ativo).length || 0;
+  const activeCount = (customers || []).length - inactiveCount;
   const hasActiveFilters = !!searchTerm || statusFilter !== "ativos" || onlyIrregular;
 
   const clearFilters = () => {
@@ -248,14 +221,14 @@ export function TomadoresList({ searchTerm: controlledSearch, onSearchTermChange
   };
 
   const handleOpenCustomerById = (customerId: string) => {
-    const tomador = (tomadores || []).find((t) => t.id === customerId);
-    if (tomador) handleEdit(tomador);
+    const customer = (customers || []).find((c) => c.id === customerId);
+    if (customer) handleEdit(customer);
   };
 
   const toggleSelection = (id: string) => {
     setSelectedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
   };
-  const selectAll = () => setSelectedIds(filteredTomadores.map((t) => t.id));
+  const selectAll = () => setSelectedIds(filteredCustomers.map((c) => c.id));
   const deselectAll = () => setSelectedIds([]);
   const toggleSelectionMode = () => {
     if (selectionMode) setSelectedIds([]);
@@ -266,62 +239,88 @@ export function TomadoresList({ searchTerm: controlledSearch, onSearchTermChange
     setSelectionMode(false);
   };
 
-  const deactivateMutation = useMutation({
-    mutationFn: async (id: string) => {
-      const { error } = await supabase.from("tomadores").update({ ativo: false }).eq("id", id);
+  // A edição em lote atua no cadastro fiscal (tomadores)
+  const selectedTomadorIds = useMemo(
+    () =>
+      selectedIds
+        .map((id) => (customers || []).find((c) => c.id === id)?._tomadorId)
+        .filter((id): id is string => !!id),
+    [selectedIds, customers],
+  );
+
+  const setActiveEverywhere = async (customer: UnifiedCustomer, active: boolean) => {
+    if (customer._pdvId) {
+      const { error } = await (supabase as any).from("pdv_customers").update({ ativo: active }).eq("id", customer._pdvId);
       if (error) throw error;
+    }
+    if (customer._tomadorId) {
+      const { error } = await (supabase as any).from("tomadores").update({ ativo: active }).eq("id", customer._tomadorId);
+      if (error) throw error;
+    }
+  };
+
+  const deactivateMutation = useMutation({
+    mutationFn: async (customer: UnifiedCustomer) => {
+      await setActiveEverywhere(customer, false);
     },
     onSuccess: () => {
-      toast.success("Tomador desativado com sucesso!");
-      queryClient.invalidateQueries({ queryKey: ["tomadores"] });
+      toast.success("Cliente desativado com sucesso!");
+      invalidateCustomers();
       setDeleteDialogOpen(false);
-      setTomadorToDelete(null);
+      setCustomerToDelete(null);
     },
-    onError: (error) => toast.error(error.message || "Erro ao desativar tomador"),
+    onError: (error: any) => toast.error(error?.message || "Erro ao desativar cliente"),
   });
 
   const reactivateMutation = useMutation({
-    mutationFn: async (id: string) => {
-      const { error } = await supabase.from("tomadores").update({ ativo: true }).eq("id", id);
-      if (error) throw error;
+    mutationFn: async (customer: UnifiedCustomer) => {
+      await setActiveEverywhere(customer, true);
     },
     onSuccess: () => {
-      toast.success("Tomador reativado com sucesso!");
-      queryClient.invalidateQueries({ queryKey: ["tomadores"] });
+      toast.success("Cliente reativado com sucesso!");
+      invalidateCustomers();
     },
-    onError: (error) => toast.error(error.message || "Erro ao reativar tomador"),
+    onError: (error: any) => toast.error(error?.message || "Erro ao reativar cliente"),
   });
 
   const permanentDeleteMutation = useMutation({
-    mutationFn: async (id: string) => {
-      const { error } = await supabase.from("tomadores").delete().eq("id", id);
-      if (error) throw error;
+    mutationFn: async (customer: UnifiedCustomer) => {
+      // Remove o cadastro fiscal (quando existir) e desativa o cliente operacional,
+      // preservando o histórico de vendas, ordens do Lava-Jato e lançamentos financeiros.
+      if (customer._tomadorId) {
+        const { error } = await (supabase as any).from("tomadores").delete().eq("id", customer._tomadorId);
+        if (error) throw error;
+      }
+      if (customer._pdvId) {
+        const { error } = await (supabase as any).from("pdv_customers").update({ ativo: false }).eq("id", customer._pdvId);
+        if (error) throw error;
+      }
     },
     onSuccess: () => {
-      toast.success("Tomador excluído permanentemente!");
-      queryClient.invalidateQueries({ queryKey: ["tomadores"] });
+      toast.success("Cliente excluído com sucesso!");
+      invalidateCustomers();
       queryClient.invalidateQueries({ queryKey: ["tomadores-financeiro"] });
       setPermanentDeleteDialogOpen(false);
-      setTomadorToDelete(null);
+      setCustomerToDelete(null);
     },
-    onError: (error) => toast.error(error.message || "Erro ao excluir tomador"),
+    onError: (error: any) => toast.error(error?.message || "Erro ao excluir cliente"),
   });
 
-  const handleEdit = (tomador: Tomador) => {
-    setSelectedTomador(tomador);
+  const handleEdit = (customer: UnifiedCustomer) => {
+    setSelectedCustomer(customer);
     setFormOpen(true);
   };
-  const handleDeactivate = (tomador: Tomador) => {
-    setTomadorToDelete(tomador);
+  const handleDeactivate = (customer: UnifiedCustomer) => {
+    setCustomerToDelete(customer);
     setDeleteDialogOpen(true);
   };
-  const handlePermanentDelete = (tomador: Tomador) => {
-    setTomadorToDelete(tomador);
+  const handlePermanentDelete = (customer: UnifiedCustomer) => {
+    setCustomerToDelete(customer);
     setPermanentDeleteDialogOpen(true);
   };
-  const handleReactivate = (tomador: Tomador) => reactivateMutation.mutate(tomador.id);
+  const handleReactivate = (customer: UnifiedCustomer) => reactivateMutation.mutate(customer);
   const handleNew = () => {
-    setSelectedTomador(null);
+    setSelectedCustomer(null);
     setFormOpen(true);
   };
 
@@ -330,13 +329,8 @@ export function TomadoresList({ searchTerm: controlledSearch, onSearchTermChange
     return new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(value);
   };
 
-  const getFinancialStatus = (tomador: Tomador) => {
-    const doc = onlyDigits(tomador.cpf_cnpj);
-    return doc ? financialStatusMap[doc] : undefined;
-  };
-
-  const financialBadge = (tomador: Tomador) => {
-    const status = getFinancialStatus(tomador);
+  const financialBadge = (customer: UnifiedCustomer) => {
+    const status = customer.status_financeiro;
     if (!status) return null;
     const label = FIN_STATUS_LABEL[status] || status;
     const positive = status === "em_dia";
@@ -355,40 +349,56 @@ export function TomadoresList({ searchTerm: controlledSearch, onSearchTermChange
     );
   };
 
-  const renderActionsMenu = (tomador: Tomador) => (
+  const fiscalBadge = (customer: UnifiedCustomer) => {
+    if (!customer._tomadorId) return null;
+    return (
+      <Badge
+        variant="outline"
+        className={cn(
+          "text-[11px] font-medium gap-1",
+          isDark ? "bg-[#9b8a54]/15 text-[#c4b478] border-[#9b8a54]/30" : "bg-primary/5 text-primary border-primary/20",
+        )}
+        title="Cliente com cadastro fiscal de NFS-e"
+      >
+        <FileText className="h-3 w-3" /> NFS-e
+      </Badge>
+    );
+  };
+
+  const renderActionsMenu = (customer: UnifiedCustomer) => (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button
           variant="ghost"
           size="icon"
-          aria-label={`Ações de ${tomador.nome}`}
+          aria-label={`Ações de ${customer.nome}`}
           className={cn("h-8 w-8 shrink-0", isDark && "hover:bg-white/10 text-gray-300")}
         >
           <MoreVertical className="h-4 w-4" />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className={cn(isDark && "bg-[#161b22] border-white/10")}>
-        <DropdownMenuItem onClick={() => handleEdit(tomador)} className={cn(isDark && "text-white focus:bg-white/10")}>
+        <DropdownMenuItem onClick={() => handleEdit(customer)} className={cn(isDark && "text-white focus:bg-white/10")}>
           <Eye className="h-4 w-4 mr-2" /> Visualizar / Editar
         </DropdownMenuItem>
-        <DropdownMenuItem onClick={() => handleEdit(tomador)} className={cn(isDark && "text-white focus:bg-white/10")}>
+        <DropdownMenuItem onClick={() => handleEdit(customer)} className={cn(isDark && "text-white focus:bg-white/10")}>
           <Pencil className="h-4 w-4 mr-2" /> Editar cadastro
         </DropdownMenuItem>
         <DropdownMenuSeparator className={cn(isDark && "bg-white/10")} />
-        {tomador.ativo ? (
+        {customer.ativo ? (
           <DropdownMenuItem
-            onClick={() => handleDeactivate(tomador)}
+            onClick={() => handleDeactivate(customer)}
             className="text-destructive focus:text-destructive"
           >
             <Trash2 className="h-4 w-4 mr-2" /> Desativar
           </DropdownMenuItem>
         ) : (
           <>
-            <DropdownMenuItem onClick={() => handleReactivate(tomador)} className={cn(isDark && "text-white focus:bg-white/10")}>
+            <DropdownMenuItem onClick={() => handleReactivate(customer)} className={cn(isDark && "text-white focus:bg-white/10")}>
               <RotateCcw className="h-4 w-4 mr-2" /> Reativar
             </DropdownMenuItem>
             <DropdownMenuItem
-              onClick={() => handlePermanentDelete(tomador)}
+              onClick={() => handlePermanentDelete(customer)}
               className="text-destructive focus:text-destructive"
             >
               <Trash2 className="h-4 w-4 mr-2" /> Excluir permanentemente
@@ -402,7 +412,7 @@ export function TomadoresList({ searchTerm: controlledSearch, onSearchTermChange
   if (!selectedCompany) {
     return (
       <div className="flex items-center justify-center py-12">
-        <p className={theme.textSecondary}>Selecione uma empresa para ver os tomadores.</p>
+        <p className={theme.textSecondary}>Selecione uma empresa para ver os clientes.</p>
       </div>
     );
   }
@@ -441,9 +451,30 @@ export function TomadoresList({ searchTerm: controlledSearch, onSearchTermChange
               variant="outline"
               size="sm"
               onClick={() => {
-                const ativos = (tomadores || []).filter((t) => t.ativo) as TomadorExportData[];
-                exportTomadoresToXLSX(ativos, selectedCompany?.razao_social || selectedCompany?.nome_fantasia || "empresa");
-                toast.success(`Exportado ${ativos.length} tomador(es)`);
+                const ativos = (customers || []).filter((c) => c.ativo);
+                const rows = ativos.map((c) => ({
+                  Nome: c.nome,
+                  "CPF/CNPJ": c.cpf_cnpj || "",
+                  Telefone: c.telefone || "",
+                  "E-mail": c.email || "",
+                  "Endereço": formatEndereco(c) || "",
+                  "Cidade": c.endereco_cidade || "",
+                  "UF": c.endereco_uf || "",
+                  "CEP": c.endereco_cep || "",
+                  "Situação": c.ativo ? "Ativo" : "Inativo",
+                  "Situação financeira": c.status_financeiro || "",
+                  "Cadastro fiscal (NFS-e)": c._tomadorId ? "Sim" : "Não",
+                  "Inscrição municipal": c.inscricao_municipal || "",
+                  "Inscrição estadual": c.inscricao_estadual || "",
+                  "CNAE": c.cnae_servico || "",
+                  "Observações": c.observacoes || "",
+                }));
+                const ws = XLSX.utils.json_to_sheet(rows);
+                const wb = XLSX.utils.book_new();
+                XLSX.utils.book_append_sheet(wb, ws, "Clientes");
+                const fileName = `clientes_${(selectedCompany?.nome_fantasia || selectedCompany?.razao_social || "empresa").replace(/[^\w\-]+/g, "_")}.xlsx`;
+                XLSX.writeFile(wb, fileName);
+                toast.success(`Exportado ${ativos.length} cliente(s)`);
               }}
               className={cn(isDark && "bg-[#161b22] border-white/10 text-white hover:bg-[#21262d]")}
             >
@@ -466,7 +497,7 @@ export function TomadoresList({ searchTerm: controlledSearch, onSearchTermChange
           <Card className={cn("rounded-xl shadow-sm", cardBase)}>
             <CardContent className="p-3">
               <p className={cn("text-[11px] sm:text-xs", theme.textSecondary)}>Total de clientes</p>
-              <p className={cn("text-lg sm:text-2xl font-semibold", theme.textPrimary)}>{(tomadores || []).length}</p>
+              <p className={cn("text-lg sm:text-2xl font-semibold", theme.textPrimary)}>{(customers || []).length}</p>
             </CardContent>
           </Card>
           <Card className={cn("rounded-xl shadow-sm", cardBase)}>
@@ -573,10 +604,10 @@ export function TomadoresList({ searchTerm: controlledSearch, onSearchTermChange
             </Button>
           )}
 
-          {selectionMode && selectedIds.length > 0 && (
+          {selectionMode && selectedTomadorIds.length > 0 && (
             <Button size="sm" onClick={() => setBulkEditOpen(true)} className="h-9 bg-blue-600 hover:bg-blue-700 text-white">
               <Pencil className="h-4 w-4 mr-1.5" />
-              Editar {selectedIds.length}
+              Editar {selectedTomadorIds.length}
             </Button>
           )}
         </div>
@@ -592,24 +623,24 @@ export function TomadoresList({ searchTerm: controlledSearch, onSearchTermChange
 
       {searchTerm && (
         <p className={cn("text-xs sm:text-sm", theme.textSecondary)}>
-          Mostrando {filteredTomadores.length} de {(tomadores || []).length} cliente(s) para "{searchTerm}"
+          Mostrando {filteredCustomers.length} de {(customers || []).length} cliente(s) para "{searchTerm}"
         </p>
       )}
 
       {/* Barra de seleção */}
-      {selectionMode && filteredTomadores.length > 0 && (
+      {selectionMode && filteredCustomers.length > 0 && (
         <div className={cn(
           "flex items-center justify-between gap-3 p-3 rounded-xl",
           isDark ? "bg-[#21262d] border border-white/10" : "bg-muted/50 border",
         )}>
           <div className="flex items-center gap-3">
             <Checkbox
-              checked={selectedIds.length === filteredTomadores.length && filteredTomadores.length > 0}
+              checked={selectedIds.length === filteredCustomers.length && filteredCustomers.length > 0}
               onCheckedChange={(checked) => (checked ? selectAll() : deselectAll())}
               className={cn(isDark && "border-white/20")}
             />
             <span className={cn("text-sm", theme.textSecondary)}>
-              {selectedIds.length > 0 ? `${selectedIds.length} de ${filteredTomadores.length} selecionado(s)` : "Selecionar todos"}
+              {selectedIds.length > 0 ? `${selectedIds.length} de ${filteredCustomers.length} selecionado(s)` : "Selecionar todos"}
             </span>
           </div>
           {selectedIds.length > 0 && (
@@ -622,7 +653,7 @@ export function TomadoresList({ searchTerm: controlledSearch, onSearchTermChange
 
       {isLoading ? (
         <p className={cn("text-center py-8", theme.textSecondary)}>Carregando...</p>
-      ) : filteredTomadores.length > 0 ? (
+      ) : filteredCustomers.length > 0 ? (
         <>
           {/* Desktop: listagem em tabela */}
           <Card className={cn("hidden lg:block rounded-xl shadow-sm overflow-hidden", cardBase)}>
@@ -633,54 +664,54 @@ export function TomadoresList({ searchTerm: controlledSearch, onSearchTermChange
               <span className="text-right pr-1">Ações</span>
             </div>
             <div className="divide-y divide-border/50">
-              {filteredTomadores.map((tomador) => (
+              {filteredCustomers.map((customer) => (
                 <div
-                  key={tomador.id}
+                  key={customer.id}
                   className={cn(
                     "grid grid-cols-[minmax(0,2.2fr)_minmax(0,1.4fr)_minmax(0,1.2fr)_auto] gap-3 px-4 py-3 items-center transition-colors",
                     isDark ? "hover:bg-white/5" : "hover:bg-muted/40",
-                    !tomador.ativo && "opacity-60",
+                    !customer.ativo && "opacity-60",
                   )}
                 >
                   <div className="flex items-center gap-3 min-w-0">
                     {selectionMode && (
                       <Checkbox
-                        checked={selectedIds.includes(tomador.id)}
-                        onCheckedChange={() => toggleSelection(tomador.id)}
+                        checked={selectedIds.includes(customer.id)}
+                        onCheckedChange={() => toggleSelection(customer.id)}
                         className={cn(isDark && "border-white/20")}
                       />
                     )}
                     <Avatar className="h-9 w-9 shrink-0">
                       <AvatarFallback className={cn("text-xs font-semibold", isDark ? "bg-[#9b8a54]/25 text-[#c4b478]" : "bg-primary/10 text-primary")}>
-                        {getInitials(tomador.nome)}
+                        {getInitials(customer.nome)}
                       </AvatarFallback>
                     </Avatar>
                     <div className="min-w-0">
                       <div className="flex items-center gap-1.5">
-                        <p className={cn("font-medium truncate", theme.textPrimary)}>{tomador.nome}</p>
-                        {irregularCustomerIds.has(tomador.id) && (
+                        <p className={cn("font-medium truncate", theme.textPrimary)}>{customer.nome}</p>
+                        {irregularCustomerIds.has(customer.id) && (
                           <span title="Este cliente possui avisos de irregularidade no cadastro">
                             <AlertTriangle className="h-3.5 w-3.5 text-amber-500 shrink-0" />
                           </span>
                         )}
                       </div>
                       <p className={cn("text-xs truncate", theme.textSecondary)}>
-                        {tomador.cpf_cnpj || "CPF/CNPJ não informado"}
+                        {customer.cpf_cnpj || "CPF/CNPJ não informado"}
                       </p>
                     </div>
                   </div>
                   <div className="min-w-0 space-y-0.5">
-                    {tomador.telefone && (
+                    {customer.telefone && (
                       <p className={cn("text-xs flex items-center gap-1 truncate", theme.textSecondary)}>
-                        <Phone className="h-3 w-3 shrink-0" /> {tomador.telefone}
+                        <Phone className="h-3 w-3 shrink-0" /> {customer.telefone}
                       </p>
                     )}
-                    {tomador.email && (
+                    {customer.email && (
                       <p className={cn("text-xs flex items-center gap-1 truncate", theme.textSecondary)}>
-                        <Mail className="h-3 w-3 shrink-0" /> <span className="truncate">{tomador.email}</span>
+                        <Mail className="h-3 w-3 shrink-0" /> <span className="truncate">{customer.email}</span>
                       </p>
                     )}
-                    {!tomador.telefone && !tomador.email && (
+                    {!customer.telefone && !customer.email && (
                       <p className={cn("text-xs", theme.textMuted)}>Sem contato cadastrado</p>
                     )}
                   </div>
@@ -689,17 +720,18 @@ export function TomadoresList({ searchTerm: controlledSearch, onSearchTermChange
                       variant="outline"
                       className={cn(
                         "text-[11px]",
-                        tomador.ativo
+                        customer.ativo
                           ? "bg-emerald-500/10 text-emerald-600 border-emerald-500/30 dark:text-emerald-400"
                           : isDark ? "bg-white/10 text-gray-400 border-white/10" : "bg-muted text-muted-foreground",
                       )}
                     >
-                      {tomador.ativo ? "Ativo" : "Inativo"}
+                      {customer.ativo ? "Ativo" : "Inativo"}
                     </Badge>
-                    {financialBadge(tomador)}
+                    {financialBadge(customer)}
+                    {fiscalBadge(customer)}
                   </div>
                   <div className="flex items-center justify-end gap-1">
-                    {renderActionsMenu(tomador)}
+                    {renderActionsMenu(customer)}
                   </div>
                 </div>
               ))}
@@ -708,81 +740,82 @@ export function TomadoresList({ searchTerm: controlledSearch, onSearchTermChange
 
           {/* Tablet / Celular: cartões */}
           <div className="grid gap-3 lg:hidden">
-            {filteredTomadores.map((tomador) => (
+            {filteredCustomers.map((customer) => (
               <Card
-                key={tomador.id}
+                key={customer.id}
                 className={cn(
                   "rounded-xl shadow-sm transition-colors",
                   cardBase,
-                  !tomador.ativo && "opacity-60 border-dashed",
+                  !customer.ativo && "opacity-60 border-dashed",
                 )}
               >
                 <CardContent className="p-3.5">
                   <div className="flex items-start gap-3">
                     {selectionMode && (
                       <Checkbox
-                        checked={selectedIds.includes(tomador.id)}
-                        onCheckedChange={() => toggleSelection(tomador.id)}
+                        checked={selectedIds.includes(customer.id)}
+                        onCheckedChange={() => toggleSelection(customer.id)}
                         className={cn("mt-1 shrink-0", isDark && "border-white/20")}
                       />
                     )}
                     <Avatar className="h-10 w-10 shrink-0">
                       <AvatarFallback className={cn("text-sm font-semibold", isDark ? "bg-[#9b8a54]/25 text-[#c4b478]" : "bg-primary/10 text-primary")}>
-                        {getInitials(tomador.nome)}
+                        {getInitials(customer.nome)}
                       </AvatarFallback>
                     </Avatar>
                     <div className="min-w-0 flex-1">
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
                           <div className="flex items-center gap-1.5">
-                            <p className={cn("font-semibold truncate", theme.textPrimary)}>{tomador.nome}</p>
-                            {irregularCustomerIds.has(tomador.id) && (
+                            <p className={cn("font-semibold truncate", theme.textPrimary)}>{customer.nome}</p>
+                            {irregularCustomerIds.has(customer.id) && (
                               <span title="Este cliente possui avisos de irregularidade no cadastro">
                                 <AlertTriangle className="h-3.5 w-3.5 text-amber-500 shrink-0" />
                               </span>
                             )}
                           </div>
                           <p className={cn("text-xs mt-0.5", theme.textSecondary)}>
-                            {tomador.cpf_cnpj || "CPF/CNPJ não informado"}
+                            {customer.cpf_cnpj || "CPF/CNPJ não informado"}
                           </p>
                         </div>
-                        {renderActionsMenu(tomador)}
+                        {renderActionsMenu(customer)}
                       </div>
                       <div className="flex flex-wrap items-center gap-1.5 mt-2">
                         <Badge
                           variant="outline"
                           className={cn(
                             "text-[11px]",
-                            tomador.ativo
+                            customer.ativo
                               ? "bg-emerald-500/10 text-emerald-600 border-emerald-500/30 dark:text-emerald-400"
                               : isDark ? "bg-white/10 text-gray-400 border-white/10" : "bg-muted text-muted-foreground",
                           )}
                         >
-                          {tomador.ativo ? "Ativo" : "Inativo"}
+                          {customer.ativo ? "Ativo" : "Inativo"}
                         </Badge>
-                        {financialBadge(tomador)}
-                        {tomador.valor_servico_padrao ? (
+                        {financialBadge(customer)}
+                        {fiscalBadge(customer)}
+                        {customer.valor_servico_padrao ? (
                           <Badge variant="secondary" className={cn("text-[11px]", isDark && "bg-[#9b8a54]/20 text-[#c4b478]")}>
-                            {formatCurrency(tomador.valor_servico_padrao)}
+                            {formatCurrency(customer.valor_servico_padrao)}
                           </Badge>
                         ) : null}
                       </div>
                       <div className="flex flex-wrap gap-x-3 gap-y-1 mt-2">
-                        {tomador.telefone && (
+                        {customer.telefone && (
                           <span className={cn("inline-flex items-center gap-1 text-xs", theme.textSecondary)}>
-                            <Phone className="h-3 w-3" /> {tomador.telefone}
+                            <Phone className="h-3 w-3" /> {customer.telefone}
                           </span>
                         )}
-                        {tomador.email && (
+                        {customer.email && (
                           <span className={cn("inline-flex items-center gap-1 text-xs min-w-0", theme.textSecondary)}>
-                            <Mail className="h-3 w-3 shrink-0" /> <span className="truncate">{tomador.email}</span>
+                            <Mail className="h-3 w-3 shrink-0" /> <span className="truncate">{customer.email}</span>
                           </span>
                         )}
                       </div>
-                      {formatEndereco(tomador) && (
+                      {formatEndereco(customer) && (
                         <p className={cn("text-xs mt-1 flex items-center gap-1", theme.textSecondary)}>
                           <MapPin className="h-3 w-3 shrink-0" />
-                          <span className="line-clamp-1">{formatEndereco(tomador)}</span>
+                          <span className="line-clamp-1">{formatEndereco(customer)}</span>
                         </p>
                       )}
                     </div>
@@ -808,8 +841,8 @@ export function TomadoresList({ searchTerm: controlledSearch, onSearchTermChange
               </>
             ) : statusFilter === "inativos" ? (
               <>
-                <p className={theme.textSecondary}>Nenhum tomador inativo</p>
-                <p className={cn("text-sm mt-1", theme.textSecondary)}>Tomadores desativados aparecerão aqui</p>
+                <p className={theme.textSecondary}>Nenhum cliente inativo</p>
+                <p className={cn("text-sm mt-1", theme.textSecondary)}>Clientes desativados aparecerão aqui</p>
               </>
             ) : onlyIrregular ? (
               <>
@@ -820,12 +853,12 @@ export function TomadoresList({ searchTerm: controlledSearch, onSearchTermChange
               </>
             ) : (
               <>
-                <p className={theme.textSecondary}>Nenhum tomador cadastrado</p>
+                <p className={theme.textSecondary}>Nenhum cliente cadastrado</p>
                 <p className={cn("text-sm mt-1", theme.textSecondary)}>
-                  Cadastre seus clientes para facilitar a emissão de NFS-e
+                  Cadastre seus clientes para facilitar vendas, lavagens e emissão de NFS-e
                 </p>
                 <Button onClick={handleNew} className={cn("mt-4", isDark && "bg-[#9b8a54] hover:bg-[#b09a5c] text-white")}>
-                  <Plus className="h-4 w-4 mr-2" /> Cadastrar Primeiro Tomador
+                  <Plus className="h-4 w-4 mr-2" /> Cadastrar Primeiro Cliente
                 </Button>
               </>
             )}
@@ -833,22 +866,28 @@ export function TomadoresList({ searchTerm: controlledSearch, onSearchTermChange
         </Card>
       )}
 
-      <TomadorFormDialog open={formOpen} onOpenChange={setFormOpen} tomador={selectedTomador} />
+      <TomadorFormDialog
+        open={formOpen}
+        onOpenChange={setFormOpen}
+        tomador={selectedCustomer as any}
+        pdvCustomerId={selectedCustomer?._pdvId ?? null}
+        createPdvCustomer
+      />
       <TomadorImportDialog open={importOpen} onOpenChange={setImportOpen} />
       <TomadorBulkEditDialog
         open={bulkEditOpen}
         onOpenChange={setBulkEditOpen}
-        selectedIds={selectedIds}
+        selectedIds={selectedTomadorIds}
         onSuccess={handleBulkEditSuccess}
       />
 
       <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
         <AlertDialogContent className={cn(isDark && "bg-[#161b22] border-white/10")}>
           <AlertDialogHeader>
-            <AlertDialogTitle className={theme.textPrimary}>Desativar Tomador</AlertDialogTitle>
+            <AlertDialogTitle className={theme.textPrimary}>Desativar Cliente</AlertDialogTitle>
             <AlertDialogDescription className={theme.textSecondary}>
-              Tem certeza que deseja desativar "{tomadorToDelete?.nome}"?
-              O tomador será movido para inativos e poderá ser reativado posteriormente.
+              Tem certeza que deseja desativar "{customerToDelete?.nome}"?
+              O cliente será movido para inativos e poderá ser reativado posteriormente.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -856,7 +895,7 @@ export function TomadoresList({ searchTerm: controlledSearch, onSearchTermChange
               Cancelar
             </AlertDialogCancel>
             <AlertDialogAction
-              onClick={() => tomadorToDelete && deactivateMutation.mutate(tomadorToDelete.id)}
+              onClick={() => customerToDelete && deactivateMutation.mutate(customerToDelete)}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
               Desativar
@@ -873,10 +912,10 @@ export function TomadoresList({ searchTerm: controlledSearch, onSearchTermChange
             </AlertDialogTitle>
             <AlertDialogDescription className={cn("space-y-2", theme.textSecondary)}>
               <p>
-                Tem certeza que deseja excluir <strong className={theme.textPrimary}>permanentemente</strong> "{tomadorToDelete?.nome}"?
+                Tem certeza que deseja excluir <strong className={theme.textPrimary}>permanentemente</strong> "{customerToDelete?.nome}"?
               </p>
               <p className="text-destructive font-medium">
-                Esta ação NÃO pode ser desfeita. Todos os dados deste tomador serão removidos do sistema.
+                O cadastro fiscal será removido e o cliente será desativado no PDV/Lava-Jato. O histórico de vendas, lavagens e lançamentos financeiros é preservado.
               </p>
             </AlertDialogDescription>
           </AlertDialogHeader>
@@ -885,7 +924,7 @@ export function TomadoresList({ searchTerm: controlledSearch, onSearchTermChange
               Cancelar
             </AlertDialogCancel>
             <AlertDialogAction
-              onClick={() => tomadorToDelete && permanentDeleteMutation.mutate(tomadorToDelete.id)}
+              onClick={() => customerToDelete && permanentDeleteMutation.mutate(customerToDelete)}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
               Excluir Permanentemente

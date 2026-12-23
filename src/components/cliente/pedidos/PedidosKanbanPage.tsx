@@ -44,6 +44,7 @@ import PedidosKanbanBoard from "./PedidosKanbanBoard";
 import KanbanInvoiceDialog, { extractInvoiceInfo, type EmittedInvoiceInfo } from "./KanbanInvoiceDialog";
 import {
   buildCanceledInvoiceGroups,
+  buildContractOptions,
   buildCustomerOptions,
   buildInvoiceOrder,
   buildLavajatoGroups,
@@ -51,8 +52,10 @@ import {
   deliveryLabel,
   formatBRL,
   getColumnConfig,
+  groupContractFilterKey,
   groupCustomerFilterKey,
   groupItemCount,
+  groupMatchesDateFilter,
   groupMatchesSearch,
   groupMonthKey,
   groupOrders,
@@ -296,7 +299,12 @@ const PedidosKanbanPage = () => {
     groupMonthKey(new Date().toISOString()),
   );
   const [customerFilter, setCustomerFilter] = usePersistentFilter<string>("PDVPedidosSite:customerFilter", "todos");
+  const [contractFilter, setContractFilter] = usePersistentFilter<string>("PDVPedidosSite:contractFilter", "todos");
+  const [daysFilter, setDaysFilter] = usePersistentFilter<string>("PDVPedidosSite:daysFilter", "todos");
+  const [customFrom, setCustomFrom] = usePersistentFilter<string>("PDVPedidosSite:daysFrom", "");
+  const [customTo, setCustomTo] = usePersistentFilter<string>("PDVPedidosSite:daysTo", "");
   const [customerPickerOpen, setCustomerPickerOpen] = useState(false);
+  const [contractPickerOpen, setContractPickerOpen] = useState(false);
   const [selectedGroup, setSelectedGroup] = useState<KanbanOrderGroup | null>(null);
 
   // Emissão fiscal
@@ -701,19 +709,42 @@ const PedidosKanbanPage = () => {
     [groups, monthFilter],
   );
 
+  /** Base dos filtros: quando há filtro por dias, considera todos os períodos carregados. */
+  const baseGroups = useMemo(
+    () => (daysFilter !== "todos" ? groups : monthGroups),
+    [daysFilter, groups, monthGroups],
+  );
+
   /** Clientes disponíveis no período selecionado, com contagem de pedidos. */
-  const customerOptions = useMemo(() => buildCustomerOptions(monthGroups), [monthGroups]);
+  const customerOptions = useMemo(() => buildCustomerOptions(baseGroups), [baseGroups]);
+
+  /** Contratos comerciais disponíveis no período selecionado. */
+  const contractOptions = useMemo(() => buildContractOptions(baseGroups), [baseGroups]);
 
   const filteredGroups = useMemo(
     () =>
-      monthGroups.filter(
+      baseGroups.filter(
         (group) =>
           (customerFilter === "todos" ||
             !customerOptions.some((o) => o.key === customerFilter) ||
             groupCustomerFilterKey(group) === customerFilter) &&
+          (contractFilter === "todos" ||
+            !contractOptions.some((o) => o.key === contractFilter) ||
+            groupContractFilterKey(group) === contractFilter) &&
+          groupMatchesDateFilter(group, daysFilter, customFrom, customTo) &&
           groupMatchesSearch(group, search),
       ),
-    [monthGroups, customerFilter, customerOptions, search],
+    [
+      baseGroups,
+      customerFilter,
+      customerOptions,
+      contractFilter,
+      contractOptions,
+      daysFilter,
+      customFrom,
+      customTo,
+      search,
+    ],
   );
 
   /** Mês de referência para os botões < e > (mês filtrado ou mês atual). */
@@ -1159,7 +1190,7 @@ const PedidosKanbanPage = () => {
           <Input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Buscar por cliente, CPF/CNPJ, telefone, placa, nº do pedido, OS, vendedor, produto..."
+            placeholder="Buscar por cliente, contrato, empresa do contrato, CPF/CNPJ, telefone, placa, nº do pedido, OS, vendedor, produto..."
             className="pl-8 pr-8 h-10 sm:h-9 text-xs"
           />
           {search && (
@@ -1318,6 +1349,149 @@ const PedidosKanbanPage = () => {
               </Command>
             </PopoverContent>
           </Popover>
+
+          {/* Filtro de contrato comercial (combobox pesquisável) */}
+          <Popover open={contractPickerOpen} onOpenChange={setContractPickerOpen}>
+            <PopoverTrigger asChild>
+              <Button
+                type="button"
+                variant="outline"
+                role="combobox"
+                aria-expanded={contractPickerOpen}
+                title="Filtrar por contrato"
+                className={cn(
+                  "h-10 sm:h-9 w-full sm:w-auto sm:min-w-[200px] sm:max-w-[260px] justify-between gap-2 px-2.5 text-xs font-medium",
+                  isDark
+                    ? "border-white/10 bg-white/5 text-white hover:bg-white/10 hover:text-white"
+                    : "border-slate-200 bg-white text-slate-900 hover:bg-slate-50",
+                )}
+              >
+                <span className="flex items-center gap-2 min-w-0 flex-1">
+                  <FileText className={cn("h-3.5 w-3.5 shrink-0", theme.textSecondary)} />
+                  <span className="truncate">
+                    {contractFilter === "todos"
+                      ? `Todos os contratos (${contractOptions.length})`
+                      : (() => {
+                          const opt = contractOptions.find((o) => o.key === contractFilter);
+                          return opt ? `${opt.label} (${opt.count})` : "Todos os contratos";
+                        })()}
+                  </span>
+                </span>
+                <ChevronsUpDown className={cn("h-3.5 w-3.5 shrink-0 opacity-60", theme.textSecondary)} />
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent align="start" className="w-[min(340px,calc(100vw-2rem))] p-0">
+              <Command>
+                <CommandInput placeholder="Pesquisar contrato ou empresa..." className="h-9 text-xs" />
+                <CommandList>
+                  <CommandEmpty className="py-4 text-center text-xs text-muted-foreground">
+                    Nenhum contrato encontrado.
+                  </CommandEmpty>
+                  <CommandGroup>
+                    <CommandItem
+                      value="todos os contratos"
+                      onSelect={() => {
+                        setContractFilter("todos");
+                        setContractPickerOpen(false);
+                      }}
+                      className="text-xs"
+                    >
+                      <Check
+                        className={cn(
+                          "mr-2 h-3.5 w-3.5",
+                          contractFilter === "todos" ? "opacity-100" : "opacity-0",
+                        )}
+                      />
+                      Todos os contratos ({contractOptions.length})
+                    </CommandItem>
+                    {contractOptions.map((opt) => (
+                      <CommandItem
+                        key={opt.key}
+                        value={`${opt.label} ${opt.company || ""} ${opt.key}`}
+                        onSelect={() => {
+                          setContractFilter(opt.key);
+                          setContractPickerOpen(false);
+                        }}
+                        className="text-xs"
+                      >
+                        <Check
+                          className={cn(
+                            "mr-2 h-3.5 w-3.5 shrink-0",
+                            contractFilter === opt.key ? "opacity-100" : "opacity-0",
+                          )}
+                        />
+                        <span className="flex flex-col min-w-0">
+                          <span className="truncate">{opt.label}</span>
+                          {opt.company && (
+                            <span className="truncate text-[10px] text-muted-foreground">
+                              NF por {opt.company}
+                            </span>
+                          )}
+                        </span>
+                        <span className="ml-auto pl-2 text-[10px] text-muted-foreground">({opt.count})</span>
+                      </CommandItem>
+                    ))}
+                  </CommandGroup>
+                </CommandList>
+              </Command>
+            </PopoverContent>
+          </Popover>
+
+          {/* Filtro por período em dias */}
+          <div
+            className={cn(
+              "flex items-center gap-1 rounded-lg border p-0.5",
+              isDark ? "border-white/10 bg-white/5" : "border-slate-200 bg-slate-50",
+            )}
+          >
+            <Calendar className={cn("ml-1.5 h-3.5 w-3.5 shrink-0", theme.textSecondary)} />
+            <select
+              value={daysFilter}
+              onChange={(e) => {
+                const v = e.target.value;
+                setDaysFilter(v);
+                // Filtro por dias corridos olha todos os períodos carregados.
+                if (v !== "todos") setMonthFilter("todos");
+              }}
+              title="Filtrar por período em dias"
+              className={cn(
+                "h-9 sm:h-8 px-1.5 rounded-md text-xs font-medium bg-transparent outline-none cursor-pointer",
+                theme.textPrimary,
+              )}
+            >
+              <option value="todos">Qualquer data</option>
+              <option value="hoje">Hoje</option>
+              <option value="7">Últimos 7 dias</option>
+              <option value="30">Últimos 30 dias</option>
+              <option value="90">Últimos 90 dias</option>
+              <option value="custom">Personalizado</option>
+            </select>
+            {daysFilter === "custom" && (
+              <div className="flex items-center gap-1 pr-1">
+                <input
+                  type="date"
+                  value={customFrom}
+                  onChange={(e) => setCustomFrom(e.target.value)}
+                  title="Data inicial"
+                  className={cn(
+                    "h-9 sm:h-8 px-1.5 rounded-md text-[11px] bg-transparent border outline-none",
+                    isDark ? "border-white/10 text-white" : "border-slate-200 text-slate-900",
+                  )}
+                />
+                <span className={cn("text-[11px]", theme.textSecondary)}>até</span>
+                <input
+                  type="date"
+                  value={customTo}
+                  onChange={(e) => setCustomTo(e.target.value)}
+                  title="Data final"
+                  className={cn(
+                    "h-9 sm:h-8 px-1.5 rounded-md text-[11px] bg-transparent border outline-none",
+                    isDark ? "border-white/10 text-white" : "border-slate-200 text-slate-900",
+                  )}
+                />
+              </div>
+            )}
+          </div>
         </div>
 
         {/* Linha 3 (mobile): resumo + lote + alternador de visão */}

@@ -598,6 +598,79 @@ export const buildCustomerOptions = (groups: KanbanOrderGroup[]): CustomerFilter
   );
 };
 
+export interface ContractFilterOption {
+  key: string;
+  label: string;
+  company: string | null;
+  count: number;
+}
+
+/** Chave estável do contrato comercial vinculado ao pedido (vazia quando não há contrato). */
+export const groupContractFilterKey = (group: KanbanOrderGroup): string =>
+  group.contract_id ? `contract:${group.contract_id}` : "";
+
+/** Rótulo do contrato: número + título (ou contraparte). */
+export const groupContractLabel = (group: KanbanOrderGroup): string => {
+  const numero = group.contract_number || "Contrato";
+  const titulo = group.contract_title || group.contract_counterparty_name || "";
+  return titulo ? `${numero} · ${titulo}` : numero;
+};
+
+/** Lista de contratos (com contagem de pedidos) para o filtro do Kanban. */
+export const buildContractOptions = (groups: KanbanOrderGroup[]): ContractFilterOption[] => {
+  const map = new Map<string, ContractFilterOption>();
+  groups.forEach((group) => {
+    const key = groupContractFilterKey(group);
+    if (!key) return;
+    const existing = map.get(key);
+    if (existing) existing.count += 1;
+    else
+      map.set(key, {
+        key,
+        label: groupContractLabel(group),
+        company: group.issuer_company_name || null,
+        count: 1,
+      });
+  });
+  return Array.from(map.values()).sort((a, b) =>
+    a.label.localeCompare(b.label, "pt-BR", { sensitivity: "base" }),
+  );
+};
+
+/**
+ * Filtro por período em dias corridos: "todos", "hoje", "7", "30", "90" ou
+ * "custom" (intervalo personalizado em AAAA-MM-DD).
+ */
+export const groupMatchesDateFilter = (
+  group: KanbanOrderGroup,
+  daysFilter: string,
+  customFrom?: string,
+  customTo?: string,
+): boolean => {
+  if (!daysFilter || daysFilter === "todos") return true;
+  const date = new Date(group.date);
+  if (Number.isNaN(date.getTime())) return false;
+  const now = new Date();
+  if (daysFilter === "hoje") {
+    return (
+      date.getFullYear() === now.getFullYear() &&
+      date.getMonth() === now.getMonth() &&
+      date.getDate() === now.getDate()
+    );
+  }
+  if (daysFilter === "custom") {
+    const from = customFrom ? new Date(`${customFrom}T00:00:00`) : null;
+    const to = customTo ? new Date(`${customTo}T23:59:59.999`) : null;
+    if (from && !Number.isNaN(from.getTime()) && date < from) return false;
+    if (to && !Number.isNaN(to.getTime()) && date > to) return false;
+    return true;
+  }
+  const days = Number(daysFilter);
+  if (!Number.isFinite(days) || days <= 0) return true;
+  const start = new Date(now.getFullYear(), now.getMonth(), now.getDate() - (days - 1), 0, 0, 0, 0);
+  return date >= start;
+};
+
 /**
  * Busca multi-termos (AND) do Kanban: cada palavra digitada precisa existir em
  * algum campo do pedido. Ignora acentos, pontuação, máscara de CPF/CNPJ,
@@ -645,6 +718,16 @@ export const groupMatchesSearch = (group: KanbanOrderGroup, search: string): boo
     group.forma_pagamento,
     paymentLabel(group.forma_pagamento),
     group.observacao,
+    // Contrato comercial e empresa emitente do contrato (NF sai por ela).
+    group.contract_number,
+    group.contract_title,
+    group.issuer_company_name,
+    group.contract_counterparty_name,
+    group.contract_counterparty_document,
+    group.contract_tomador?.nome,
+    group.contract_tomador?.cpf_cnpj,
+    group.contract_tomador?.razao_social,
+    group.contract_tomador?.nome_fantasia,
     ...group.items.map((item: any) => item.produto_nome || item.nome),
   ];
 

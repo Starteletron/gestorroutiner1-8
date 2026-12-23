@@ -26,6 +26,7 @@ import {
 } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { AlertTriangle, CheckCircle2, Clock, Loader2, XCircle } from "lucide-react";
+import { buildServiceInvoiceDescription } from "@/components/cliente/pedidos/pedidos-kanban-utils";
 
 interface Props {
   open: boolean;
@@ -113,10 +114,34 @@ const BatchEmitServiceInvoiceDialog = ({
     }
 
     const description =
-      (order.items || [])
-        .map((i: any) => i.produto_nome)
-        .filter(Boolean)
-        .join(", ") ||
+      buildServiceInvoiceDescription([
+        {
+          key: order.key,
+          origem: order.origem || "sale",
+          order_number: order.order_number || null,
+          sale_number: null,
+          sale_id: order.sale_id || null,
+          lavajato_order_id: order.lavajato_order_id || null,
+          lavajato_numero: null,
+          placa: order.placa || null,
+          vehicle: order.vehicle || null,
+          tipo_venda: order.origem_tipo || null,
+          is_service_sale: true,
+          origem_pdv: !!order.origem_pdv,
+          date: order.date || "",
+          customer: customer,
+          customer_id: order.customer_id || null,
+          items: order.items || [],
+          totalPrice: amount,
+          status: "pendente",
+          forma_pagamento: null,
+          forma_entrega: null,
+          observacao: null,
+          comprovante_url: null,
+          nota_fiscal_url: null,
+          nota_fiscal_numero: null,
+        } as any,
+      ]) ||
       service?.default_description ||
       `Serviços — Pedido ${order.order_number || ""}`.trim();
 

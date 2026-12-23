@@ -48,6 +48,7 @@ import {
   buildCustomerOptions,
   buildInvoiceOrder,
   buildLavajatoGroups,
+  buildServiceInvoiceDescription,
   buildSaleGroups,
   deliveryLabel,
   formatBRL,
@@ -346,7 +347,7 @@ const PedidosKanbanPage = () => {
              pdv_customers:customer_id(nome, telefone, email, cpf_cnpj)`;
 
       const LAVAJATO_SELECT =
-        "id, company_id, numero, status, total, placa, cliente_nome, customer_id, forma_pagamento, forma_pagamento_prevista, pago, pagamento_status, observacoes, comprovante_url, entrada_at, created_at, sale_id, contract_id, nota_fiscal_numero, nota_fiscal_url, nota_fiscal_chave, lavajato_order_items(id, tipo, nome, quantidade, preco_unitario, total)";
+        "id, company_id, numero, status, total, placa, vehicle_id, cliente_nome, customer_id, forma_pagamento, forma_pagamento_prevista, pago, pagamento_status, observacoes, comprovante_url, entrada_at, created_at, sale_id, contract_id, nota_fiscal_numero, nota_fiscal_url, nota_fiscal_chave, lavajato_order_items(id, tipo, nome, quantidade, preco_unitario, total)";
 
       // No mês selecionado as lavagens finalizadas também entram (são as que
       // geram faturamento pendente de nota); em "todos" ficam só as ativas.
@@ -469,12 +470,38 @@ const PedidosKanbanPage = () => {
       if (saleIds.length > 0) {
         const { data: linked } = await supabase
           .from("lavajato_orders")
-          .select("id, sale_id, numero, placa, status, cliente_nome, forma_pagamento, pago, comprovante_url")
+          .select("id, sale_id, numero, placa, vehicle_id, status, cliente_nome, forma_pagamento, pago, comprovante_url, entrada_at, created_at")
           .in("sale_id", saleIds);
         (linked || []).forEach((row: any) => {
           if (row.sale_id) lavajatoBySaleId[row.sale_id] = row;
         });
       }
+
+      // Dados do veículo (marca, modelo, cor, ano) para a descrição da NFS-e.
+      const vehicleIds = Array.from(
+        new Set(
+          [
+            ...lavajatoActive.map((o: any) => o.vehicle_id),
+            ...Object.values(lavajatoBySaleId).map((o: any) => o.vehicle_id),
+          ].filter(Boolean) as string[],
+        ),
+      );
+      const vehicleById: Record<string, any> = {};
+      if (vehicleIds.length > 0) {
+        const { data: vehicles } = await supabase
+          .from("lavajato_vehicles")
+          .select("id, marca, modelo, cor, ano, tipo")
+          .in("id", vehicleIds);
+        ((vehicles || []) as any[]).forEach((v) => {
+          vehicleById[v.id] = v;
+        });
+      }
+      lavajatoActive.forEach((o: any) => {
+        if (o.vehicle_id && vehicleById[o.vehicle_id]) o.vehicle = vehicleById[o.vehicle_id];
+      });
+      Object.values(lavajatoBySaleId).forEach((o: any) => {
+        if (o.vehicle_id && vehicleById[o.vehicle_id]) o.vehicle = vehicleById[o.vehicle_id];
+      });
 
       // Notas fiscais canceladas: mesmo que a venda/pedido ainda esteja marcado
       // como emitido, o cartão precisa ir para a coluna "Cancelados".
@@ -992,7 +1019,7 @@ const PedidosKanbanPage = () => {
     // Tomador: quando o serviço tem contrato, o tomador é a contraparte do contrato.
     const c: any = primary ? groupTomador(primary) : {};
     const items = targets.length > 1 ? mergeItemsForUnified(targets) : targets.flatMap((g) => g.items || []);
-    const descricao = items.map((it: any) => it.produto_nome).filter(Boolean).join(", ");
+    const descricao = buildServiceInvoiceDescription(targets);
     const valor = targets.reduce((sum, g) => sum + g.totalPrice, 0);
     return {
       description: descricao || `Serviços — Pedido ${primary?.order_number || ""}`.trim(),

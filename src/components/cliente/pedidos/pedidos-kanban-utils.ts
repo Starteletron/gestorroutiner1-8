@@ -11,6 +11,14 @@ export type KanbanStatus =
 
 export type KanbanOrigin = "sale" | "lavajato" | "store_order" | "fiscal_invoice";
 
+export interface KanbanVehicleInfo {
+  marca?: string | null;
+  modelo?: string | null;
+  cor?: string | null;
+  ano?: string | number | null;
+  tipo?: string | null;
+}
+
 export interface KanbanOrderGroup {
   key: string;
   origem: KanbanOrigin;
@@ -20,6 +28,8 @@ export interface KanbanOrderGroup {
   lavajato_order_id: string | null;
   lavajato_numero: number | null;
   placa: string | null;
+  /** Dados do veículo da lavagem (marca, modelo, cor, ano, tipo). */
+  vehicle?: KanbanVehicleInfo | null;
   tipo_venda: string | null;
   is_service_sale: boolean;
   origem_pdv: boolean;
@@ -211,6 +221,63 @@ export const formatBRL = (value: unknown): string => {
   return (Number.isFinite(n) ? n : 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 };
 
+const formatDateBR = (iso?: string | null): string => {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  return d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric" });
+};
+
+/** Descrição textual do veículo da lavagem (ex.: "Duster Branco"). */
+export const describeVehicle = (group: KanbanOrderGroup): string => {
+  const v: KanbanVehicleInfo = group.vehicle || {};
+  const parts = [v.marca, v.modelo, v.cor]
+    .map((p) => String(p || "").trim())
+    .filter(Boolean);
+  if (v.ano) parts.push(String(v.ano));
+  if (parts.length === 0 && v.tipo) parts.push(String(v.tipo));
+  return parts.join(" ");
+};
+
+/**
+ * Monta a descrição da NFS-e com um item por linha, trazendo placa, veículo,
+ * data, lavagem/serviço e valor de cada item.
+ */
+export const buildServiceInvoiceDescription = (groups: KanbanOrderGroup[]): string => {
+  const lines: string[] = [];
+  (groups || []).forEach((group) => {
+    const items = group.items || [];
+    const placa = String(group.placa || "").trim();
+    const veiculo = describeVehicle(group);
+    const data = formatDateBR(group.date);
+    const isLav =
+      group.origem === "lavajato" ||
+      group.tipo_venda === "lava-jato" ||
+      !!placa ||
+      !!veiculo;
+    const details: string[] = [];
+    if (placa) details.push(`Placa: ${placa}`);
+    if (veiculo) details.push(`Veículo: ${veiculo}`);
+    if (data && (isLav || details.length > 0)) details.push(`Data: ${data}`);
+    const suffix = details.length > 0 ? ` — ${details.join(" | ")}` : "";
+
+    if (items.length === 0) {
+      lines.push(
+        `${isLav ? "Lavagem" : "Serviço"}${suffix} — Valor: ${formatBRL(group.totalPrice)}`,
+      );
+      return;
+    }
+    items.forEach((it: any) => {
+      const nome = it.produto_nome || it.nome || (isLav ? "Lavagem" : "Serviço");
+      const qtd = toNumber(it.quantidade || 1);
+      const valor = toNumber(it.preco_total ?? it.preco_unitario);
+      const qtyPrefix = qtd > 1 ? `${qtd}x ` : "";
+      lines.push(`${qtyPrefix}${nome}${suffix} — Valor: ${formatBRL(valor)}`);
+    });
+  });
+  return lines.join("\n");
+};
+
 export const normalizeText = (value?: string | null): string =>
   String(value || "")
     .normalize("NFD")
@@ -341,6 +408,7 @@ export const buildSaleGroups = (sales: any[], lavajatoBySaleId: Record<string, a
       lavajato_order_id: lav?.id || null,
       lavajato_numero: lav?.numero ?? null,
       placa: lav?.placa || null,
+      vehicle: lav?.vehicle || null,
       tipo_venda: sale.tipo_venda || null,
       is_service_sale: isServiceSale,
       origem_pdv: true,
@@ -420,6 +488,7 @@ export const buildLavajatoGroups = (orders: any[]): KanbanOrderGroup[] =>
       lavajato_order_id: order.id,
       lavajato_numero: numero,
       placa: order.placa || null,
+      vehicle: order.vehicle || null,
       tipo_venda: "lava-jato",
       is_service_sale: true,
       origem_pdv: false,
@@ -938,6 +1007,10 @@ export const buildInvoiceOrder = (group: KanbanOrderGroup) => ({
   origem: group.origem,
   sale_id: group.sale_id,
   lavajato_order_id: group.lavajato_order_id,
+  placa: group.placa || null,
+  vehicle: group.vehicle || null,
+  date: group.date,
+  origem_tipo: group.tipo_venda || null,
 });
 
 /** Junta os itens de vários pedidos em uma única carga (soma itens idênticos). */

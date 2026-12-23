@@ -9,6 +9,7 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { ChangePasswordModal } from "@/components/ChangePasswordModal";
 import { RouteErrorBoundary } from "@/components/RouteErrorBoundary";
+import { ContractFormEnhancer } from "@/components/cliente/ContractFormEnhancer";
 import { ClientNotifications } from "@/components/cliente/ClientNotifications";
 import { QuickRequestDialog } from "@/components/cliente/QuickRequestDialog";
 import TransactionCreateDialog from "@/components/cliente/TransactionCreateDialog";
@@ -980,6 +981,7 @@ const ClientLayout = () => {
               : "p-6 lg:p-8"
           )}>
             <RouteErrorBoundary>
+              <ContractFormEnhancer />
               <Outlet />
             </RouteErrorBoundary>
           </div>
@@ -1209,6 +1211,7 @@ const ClientLayout = () => {
           isClientesPath(location.pathname) && "pb-28"
         )}>
           <RouteErrorBoundary>
+            <ContractFormEnhancer />
             <Outlet />
           </RouteErrorBoundary>
         </main>

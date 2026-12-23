@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-23T00:28:10.147142+00:00",
+  "generated_at": "2026-12-23T00:34:22.435848+00:00",
   "files": [
     {
       "path": "last_part.sql",
@@ -1411,7 +1411,7 @@
     },
     {
       "path": "src/lib/customer-advances.ts",
-      "bytes": 15192
+      "bytes": 18542
     },
     {
       "path": "src/lib/spedy-error.ts",
@@ -3055,7 +3055,7 @@
     },
     {
       "path": "src/components/financeiro/CustomerAdvancesCompanyPanel.tsx",
-      "bytes": 13143
+      "bytes": 13305
     },
     {
       "path": "src/components/financeiro/CustomerAdvanceUsagesSheet.tsx",
@@ -3063,7 +3063,7 @@
     },
     {
       "path": "src/components/financeiro/CustomerAdvancesByCompany.tsx",
-      "bytes": 25459
+      "bytes": 27080
     },
     {
       "path": "src/components/chat/ChatBubble.tsx",
@@ -24666,6 +24666,10 @@
     {
       "source": "src/components/financeiro/CustomerAdvancesByCompany.tsx",
       "target": "@/components/ui/alert-dialog"
+    },
+    {
+      "source": "src/components/financeiro/CustomerAdvancesByCompany.tsx",
+      "target": "@/components/ui/dialog"
     },
     {
       "source": "src/components/financeiro/CustomerAdvancesByCompany.tsx",

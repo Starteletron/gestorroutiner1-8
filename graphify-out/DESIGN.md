@@ -1,6 +1,6 @@
 # Design system
 
-Generated: 2026-12-23T00:59:16.749690+00:00
+Generated: 2026-12-23T01:14:41.759108+00:00
 
 ## Tokens
 - --background: 214 32% 93% (src/index.css)
@@ -369,6 +369,7 @@ Generated: 2026-12-23T00:59:16.749690+00:00
 - src/components/app/financeiro/DespesasFixasTab.tsx
 - src/components/app/financeiro/DestinatariosTab.tsx
 - src/components/app/financeiro/EmitirNotaTab.tsx
+- src/components/app/financeiro/ExportReceivablesReportDialog.tsx
 - src/components/app/financeiro/ExtratoAnaliseDialog.tsx
 - src/components/app/financeiro/ExtratoLinkDialog.tsx
 - src/components/app/financeiro/ExtratoWorkspace.tsx
@@ -634,6 +635,7 @@ Generated: 2026-12-23T00:59:16.749690+00:00
 - src/components/financeiro/CustomerAdvanceUsagesSheet.tsx
 - src/components/financeiro/CustomerAdvancesByClient.tsx
 - src/components/financeiro/CustomerAdvancesTab.tsx
+- src/components/financeiro/ExportAdvancesReportDialog.tsx
 - src/components/financeiro/NewCustomerAdvanceDialog.tsx
 - src/components/fiscal/CertificateCard.tsx
 - src/components/fiscal/DanfeViewerDialog.tsx

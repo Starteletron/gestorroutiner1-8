@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-23T00:59:16.749690+00:00",
+  "generated_at": "2026-12-23T01:14:41.759108+00:00",
   "files": [
     {
       "path": "last_part.sql",
@@ -1370,6 +1370,10 @@
       "bytes": 12259
     },
     {
+      "path": "src/lib/advances-xlsx-report.ts",
+      "bytes": 7508
+    },
+    {
       "path": "src/lib/warehouse-flow.ts",
       "bytes": 2026
     },
@@ -1380,6 +1384,10 @@
     {
       "path": "src/lib/quote-pdf-rules.ts",
       "bytes": 2236
+    },
+    {
+      "path": "src/lib/receivables-report-data.ts",
+      "bytes": 11204
     },
     {
       "path": "src/lib/responsaveis-tecnicos.ts",
@@ -1400,6 +1408,10 @@
     {
       "path": "src/lib/chart-theme.ts",
       "bytes": 798
+    },
+    {
+      "path": "src/lib/advances-report-data.ts",
+      "bytes": 7658
     },
     {
       "path": "src/lib/client-modules.ts",
@@ -1430,6 +1442,10 @@
       "bytes": 1431
     },
     {
+      "path": "src/lib/advances-pdf-report.ts",
+      "bytes": 8322
+    },
+    {
       "path": "src/lib/receivables.vitest.ts",
       "bytes": 4293
     },
@@ -1448,6 +1464,10 @@
     {
       "path": "src/lib/br-geo.ts",
       "bytes": 2593
+    },
+    {
+      "path": "src/lib/finance-reports-shared.ts",
+      "bytes": 3828
     },
     {
       "path": "src/lib/dominio-text-parser.ts",
@@ -1620,6 +1640,14 @@
     {
       "path": "src/lib/payroll-rules.ts",
       "bytes": 2701
+    },
+    {
+      "path": "src/lib/receivables-pdf-report.ts",
+      "bytes": 7567
+    },
+    {
+      "path": "src/lib/receivables-xlsx-report.ts",
+      "bytes": 12407
     },
     {
       "path": "src/lib/sefaz-xml-parse.ts",
@@ -3058,12 +3086,16 @@
       "bytes": 16762
     },
     {
+      "path": "src/components/financeiro/ExportAdvancesReportDialog.tsx",
+      "bytes": 9637
+    },
+    {
       "path": "src/components/financeiro/CustomerAdvanceUsagesSheet.tsx",
       "bytes": 20020
     },
     {
       "path": "src/components/financeiro/CustomerAdvancesByClient.tsx",
-      "bytes": 27976
+      "bytes": 28622
     },
     {
       "path": "src/components/chat/ChatBubble.tsx",
@@ -3875,7 +3907,7 @@
     },
     {
       "path": "src/components/app/financeiro/ContasAReceberTab.tsx",
-      "bytes": 41250
+      "bytes": 42018
     },
     {
       "path": "src/components/app/financeiro/ClientesTab.tsx",
@@ -3924,6 +3956,10 @@
     {
       "path": "src/components/app/financeiro/ROISimulatorSheet.tsx",
       "bytes": 14604
+    },
+    {
+      "path": "src/components/app/financeiro/ExportReceivablesReportDialog.tsx",
+      "bytes": 6771
     },
     {
       "path": "src/components/app/financeiro/CentroCustoDetalheSheet.tsx",
@@ -9868,8 +9904,48 @@
       "target": "@/lib/phone-validation"
     },
     {
+      "source": "src/lib/advances-xlsx-report.ts",
+      "target": "@/lib/finance-reports-shared"
+    },
+    {
+      "source": "src/lib/advances-xlsx-report.ts",
+      "target": "@/lib/advances-report-data"
+    },
+    {
+      "source": "src/lib/advances-xlsx-report.ts",
+      "target": "exceljs"
+    },
+    {
       "source": "src/lib/quote-pdf-rules.ts",
       "target": "@/lib/quotes"
+    },
+    {
+      "source": "src/lib/receivables-report-data.ts",
+      "target": "@/lib/finance-reports-shared"
+    },
+    {
+      "source": "src/lib/receivables-report-data.ts",
+      "target": "@/lib/receivables"
+    },
+    {
+      "source": "src/lib/receivables-report-data.ts",
+      "target": "@/lib/advance-receipts"
+    },
+    {
+      "source": "src/lib/receivables-report-data.ts",
+      "target": "@/lib/payment-methods"
+    },
+    {
+      "source": "src/lib/receivables-report-data.ts",
+      "target": "@/hooks/useManualReceivables"
+    },
+    {
+      "source": "src/lib/receivables-report-data.ts",
+      "target": "@/lib/customer-advances"
+    },
+    {
+      "source": "src/lib/receivables-report-data.ts",
+      "target": "@/lib/customer-advances"
     },
     {
       "source": "src/lib/payroll-payments.vitest.ts",
@@ -9908,6 +9984,14 @@
       "target": "@/lib/sefaz-api/types"
     },
     {
+      "source": "src/lib/advances-report-data.ts",
+      "target": "@/lib/customer-advances"
+    },
+    {
+      "source": "src/lib/advances-report-data.ts",
+      "target": "@/lib/finance-reports-shared"
+    },
+    {
       "source": "src/lib/payroll-activity.vitest.ts",
       "target": "vitest"
     },
@@ -9942,6 +10026,22 @@
     {
       "source": "src/lib/receivable-contracts.vitest.ts",
       "target": "./receivable-contracts"
+    },
+    {
+      "source": "src/lib/advances-pdf-report.ts",
+      "target": "@/lib/finance-reports-shared"
+    },
+    {
+      "source": "src/lib/advances-pdf-report.ts",
+      "target": "@/lib/advances-report-data"
+    },
+    {
+      "source": "src/lib/advances-pdf-report.ts",
+      "target": "jspdf"
+    },
+    {
+      "source": "src/lib/advances-pdf-report.ts",
+      "target": "jspdf-autotable"
     },
     {
       "source": "src/lib/receivables.vitest.ts",
@@ -10158,6 +10258,34 @@
     {
       "source": "src/lib/payroll-rules.ts",
       "target": "@/lib/lavajato-rules"
+    },
+    {
+      "source": "src/lib/receivables-pdf-report.ts",
+      "target": "@/lib/finance-reports-shared"
+    },
+    {
+      "source": "src/lib/receivables-pdf-report.ts",
+      "target": "@/lib/receivables-report-data"
+    },
+    {
+      "source": "src/lib/receivables-pdf-report.ts",
+      "target": "jspdf"
+    },
+    {
+      "source": "src/lib/receivables-pdf-report.ts",
+      "target": "jspdf-autotable"
+    },
+    {
+      "source": "src/lib/receivables-xlsx-report.ts",
+      "target": "@/lib/finance-reports-shared"
+    },
+    {
+      "source": "src/lib/receivables-xlsx-report.ts",
+      "target": "@/lib/receivables-report-data"
+    },
+    {
+      "source": "src/lib/receivables-xlsx-report.ts",
+      "target": "exceljs"
     },
     {
       "source": "src/lib/send-templates.ts",
@@ -24516,6 +24644,74 @@
       "target": "@/lib/utils"
     },
     {
+      "source": "src/components/financeiro/ExportAdvancesReportDialog.tsx",
+      "target": "react"
+    },
+    {
+      "source": "src/components/financeiro/ExportAdvancesReportDialog.tsx",
+      "target": "@tanstack/react-query"
+    },
+    {
+      "source": "src/components/financeiro/ExportAdvancesReportDialog.tsx",
+      "target": "date-fns"
+    },
+    {
+      "source": "src/components/financeiro/ExportAdvancesReportDialog.tsx",
+      "target": "lucide-react"
+    },
+    {
+      "source": "src/components/financeiro/ExportAdvancesReportDialog.tsx",
+      "target": "sonner"
+    },
+    {
+      "source": "src/components/financeiro/ExportAdvancesReportDialog.tsx",
+      "target": "@/integrations/supabase/client"
+    },
+    {
+      "source": "src/components/financeiro/ExportAdvancesReportDialog.tsx",
+      "target": "@/components/ui/button"
+    },
+    {
+      "source": "src/components/financeiro/ExportAdvancesReportDialog.tsx",
+      "target": "@/components/ui/dialog"
+    },
+    {
+      "source": "src/components/financeiro/ExportAdvancesReportDialog.tsx",
+      "target": "@/components/ui/input"
+    },
+    {
+      "source": "src/components/financeiro/ExportAdvancesReportDialog.tsx",
+      "target": "@/components/ui/label"
+    },
+    {
+      "source": "src/components/financeiro/ExportAdvancesReportDialog.tsx",
+      "target": "@/components/ui/select"
+    },
+    {
+      "source": "src/components/financeiro/ExportAdvancesReportDialog.tsx",
+      "target": "@/components/ui/switch"
+    },
+    {
+      "source": "src/components/financeiro/ExportAdvancesReportDialog.tsx",
+      "target": "@/lib/advances-report-data"
+    },
+    {
+      "source": "src/components/financeiro/ExportAdvancesReportDialog.tsx",
+      "target": "@/lib/advances-pdf-report"
+    },
+    {
+      "source": "src/components/financeiro/ExportAdvancesReportDialog.tsx",
+      "target": "@/lib/advances-xlsx-report"
+    },
+    {
+      "source": "src/components/financeiro/ExportAdvancesReportDialog.tsx",
+      "target": "@/lib/customer-advances"
+    },
+    {
+      "source": "src/components/financeiro/ExportAdvancesReportDialog.tsx",
+      "target": "@/lib/finance-reports-shared"
+    },
+    {
       "source": "src/components/financeiro/CustomerAdvanceUsagesSheet.tsx",
       "target": "react"
     },
@@ -24630,6 +24826,10 @@
     {
       "source": "src/components/financeiro/CustomerAdvancesByClient.tsx",
       "target": "./NewCustomerAdvanceDialog"
+    },
+    {
+      "source": "src/components/financeiro/CustomerAdvancesByClient.tsx",
+      "target": "./ExportAdvancesReportDialog"
     },
     {
       "source": "src/components/financeiro/CustomerAdvancesByClient.tsx",
@@ -32356,6 +32556,10 @@
       "target": "./ReceivableSituationTabs"
     },
     {
+      "source": "src/components/app/financeiro/ContasAReceberTab.tsx",
+      "target": "./ExportReceivablesReportDialog"
+    },
+    {
       "source": "src/components/app/financeiro/ClientesTab.tsx",
       "target": "@/hooks/usePersistentFilter"
     },
@@ -33122,6 +33326,66 @@
     {
       "source": "src/components/app/financeiro/ROISimulatorSheet.tsx",
       "target": "lucide-react"
+    },
+    {
+      "source": "src/components/app/financeiro/ExportReceivablesReportDialog.tsx",
+      "target": "react"
+    },
+    {
+      "source": "src/components/app/financeiro/ExportReceivablesReportDialog.tsx",
+      "target": "@tanstack/react-query"
+    },
+    {
+      "source": "src/components/app/financeiro/ExportReceivablesReportDialog.tsx",
+      "target": "lucide-react"
+    },
+    {
+      "source": "src/components/app/financeiro/ExportReceivablesReportDialog.tsx",
+      "target": "sonner"
+    },
+    {
+      "source": "src/components/app/financeiro/ExportReceivablesReportDialog.tsx",
+      "target": "@/integrations/supabase/client"
+    },
+    {
+      "source": "src/components/app/financeiro/ExportReceivablesReportDialog.tsx",
+      "target": "@/components/ui/button"
+    },
+    {
+      "source": "src/components/app/financeiro/ExportReceivablesReportDialog.tsx",
+      "target": "@/components/ui/dialog"
+    },
+    {
+      "source": "src/components/app/financeiro/ExportReceivablesReportDialog.tsx",
+      "target": "@/hooks/useCustomerAdvances"
+    },
+    {
+      "source": "src/components/app/financeiro/ExportReceivablesReportDialog.tsx",
+      "target": "@/hooks/useManualReceivables"
+    },
+    {
+      "source": "src/components/app/financeiro/ExportReceivablesReportDialog.tsx",
+      "target": "@/lib/advance-receipts"
+    },
+    {
+      "source": "src/components/app/financeiro/ExportReceivablesReportDialog.tsx",
+      "target": "@/lib/receivables-report-data"
+    },
+    {
+      "source": "src/components/app/financeiro/ExportReceivablesReportDialog.tsx",
+      "target": "@/lib/receivables-pdf-report"
+    },
+    {
+      "source": "src/components/app/financeiro/ExportReceivablesReportDialog.tsx",
+      "target": "@/lib/receivables-xlsx-report"
+    },
+    {
+      "source": "src/components/app/financeiro/ExportReceivablesReportDialog.tsx",
+      "target": "@/lib/receivables"
+    },
+    {
+      "source": "src/components/app/financeiro/ExportReceivablesReportDialog.tsx",
+      "target": "@/lib/finance-reports-shared"
     },
     {
       "source": "src/components/app/financeiro/CentroCustoDetalheSheet.tsx",

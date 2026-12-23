@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { TONE_CLASS, cnpjBR, competenciaLabel, dateTimeBR } from "@/lib/central-rules";
+import { TONE_CLASS, cnpjBR, competenciaLabel, dateTimeBR, normalizeSyncError } from "@/lib/central-rules";
 import { SYNC_MODE_LABEL, SYNC_OPERACAO_LABEL, isSyncActive, syncDuration, syncStatusInfo, type SyncJob } from "@/lib/sefaz-sync";
 import { advanceSyncJob, cancelSyncJob } from "@/lib/sefaz-sync-runner";
 
@@ -76,8 +76,8 @@ export function SefazSyncProgressCard({ job, onOpenDetails }: Props) {
           <Stat label="Erros" value={job.total_erros} tone={job.total_erros ? "text-destructive" : undefined} />
         </div>
 
-        {job.mensagem && <p className="text-xs text-muted-foreground">{job.mensagem}</p>}
-        {job.erro && <p className="rounded-md border border-destructive/40 bg-destructive/10 px-2 py-1 text-xs text-destructive">{job.erro}</p>}
+        {job.mensagem && <p className="text-xs text-muted-foreground">{normalizeSyncError(job.mensagem)}</p>}
+        {job.erro && <p className="rounded-md border border-destructive/40 bg-destructive/10 px-2 py-1 text-xs text-destructive">{normalizeSyncError(job.erro)}</p>}
 
         <div className="flex flex-wrap justify-end gap-2">
           {onOpenDetails && (

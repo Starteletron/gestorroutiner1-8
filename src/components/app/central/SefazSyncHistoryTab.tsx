@@ -79,7 +79,7 @@ export function SefazSyncHistoryTab({ companyId, nameOf }: Props) {
                         <TableCell className="text-right text-xs tabular-nums">{j.total_importados}</TableCell>
                         <TableCell>
                           <Badge className={TONE_CLASS[info.tone]}>{info.label}</Badge>
-                          {j.erro && <span className="mt-1 block max-w-[180px] truncate text-[11px] text-destructive" title={j.erro}>{j.erro}</span>}
+                          {j.erro && <span className="mt-1 block max-w-[180px] truncate text-[11px] text-destructive" title={normalizeSyncError(j.erro) ?? j.erro}>{normalizeSyncError(j.erro)}</span>}
                         </TableCell>
                         <TableCell>
                           <Button size="sm" variant="ghost" className="h-7 px-2 text-xs" onClick={() => setDetail(j)}>

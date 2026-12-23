@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
-  canResend, competenciaLabel, documentTotals, fillTemplate, filterDocuments, messageOrigin, messageTotals,
-  monthToCompetencia, sefazQueryError, sefazQueryRequests, templateVariables,
+  canResend, competenciaLabel, competenciaParaRobo, documentTotals, fillTemplate, filterDocuments, isCompetenciaRobotError, messageOrigin, messageTotals,
+  monthToCompetencia, monthToCompetenciaRobo, normalizeSyncError, sefazQueryError, sefazQueryRequests, templateVariables,
 } from "./central-rules";
 
 describe("Central SEFAZ", () => {
@@ -26,6 +26,27 @@ describe("Central SEFAZ", () => {
     expect(competenciaLabel("122026")).toBe("12/2026");
     expect(monthToCompetencia("2026-12")).toBe("122026");
     expect(monthToCompetencia("")).toBeNull();
+  });
+
+  it("converte a competência para o formato aceito pelo robô (MM/AAAA)", () => {
+    expect(competenciaParaRobo("112026")).toBe("11/2026");
+    expect(competenciaParaRobo("11/2026")).toBe("11/2026");
+    expect(competenciaParaRobo("2026-11")).toBe("11/2026");
+    expect(competenciaParaRobo("")).toBeNull();
+    expect(competenciaParaRobo("abc")).toBeNull();
+    expect(monthToCompetenciaRobo("2026-11")).toBe("11/2026");
+    expect(monthToCompetenciaRobo("")).toBeNull();
+  });
+
+  it("identifica o erro de competência do robô", () => {
+    expect(isCompetenciaRobotError("112026/ENTRADA: O campo não aceitou a competência 112026. Valor recebido: '12/0261'.")).toBe(true);
+    expect(isCompetenciaRobotError("Erro de conexão")).toBe(false);
+  });
+
+  it("reescreve o erro de competência recusada pelo robô", () => {
+    const msg = normalizeSyncError("112026/ENTRADA: O campo não aceitou a competência 112026. Valor recebido: '12/0261'.");
+    expect(msg).toContain("11/2026");
+    expect(msg).not.toContain("12/0261");
   });
 
   it("soma entradas e saídas separadamente", () => {

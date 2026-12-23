@@ -81,6 +81,10 @@ export interface ServiceInvoicePrefill {
   discount_unconditioned?: number;
   rates?: Partial<EmitServiceInvoiceInput["rates"]>;
   withheld?: Partial<EmitServiceInvoiceInput["withheld"]>;
+  /** Rascunho salvo anteriormente (fiscal_invoices.id com status = draft) */
+  draft_id?: string | null;
+  /** Conteúdo completo do rascunho para reabrir o formulário */
+  draft_payload?: EmitServiceInvoiceInput | null;
 }
 
 interface Props {
@@ -114,8 +118,9 @@ export default function EmitServiceInvoiceDialog({ companyId, open, onOpenChange
   const { services } = useServiceCatalog(companyId, true);
   const { settings } = useServiceInvoiceSettings(companyId);
   const { data: cityCapability } = useServiceInvoiceCityCapability(companyId, settings?.city_code, open);
-  const { emit } = useServiceInvoiceEmission(companyId);
+  const { emit, saveDraft, discardDraft } = useServiceInvoiceEmission(companyId);
 
+  const [draftId, setDraftId] = useState<string | null>(null);
   const [serviceId, setServiceId] = useState<string>("");
   const [description, setDescription] = useState("");
   const [amount, setAmount] = useState("");
@@ -232,6 +237,51 @@ export default function EmitServiceInvoiceDialog({ companyId, open, onOpenChange
       csll: prefill?.withheld?.csll ?? false, inss: prefill?.withheld?.inss ?? false,
     });
     setSendEmail(settings?.send_email_to_customer ?? true);
+    setDraftId(prefill?.draft_id ?? null);
+
+    // Reabre um rascunho salvo com todos os campos preenchidos
+    const dp = prefill?.draft_payload;
+    if (dp) {
+      if (dp.description != null) setDescription(dp.description);
+      if (dp.amount != null) setAmount(String(dp.amount));
+      if (dp.additional_information != null) setAdditional(dp.additional_information);
+      if (dp.service_catalog_id != null) setServiceId(dp.service_catalog_id);
+      if (dp.federal_service_code != null) setFederalCode(dp.federal_service_code);
+      if (dp.national_taxation_code != null) setCityCode(dp.national_taxation_code);
+      if (dp.cnae_code != null) setCnae(dp.cnae_code);
+      if (dp.taxation_type) setTaxationType(dp.taxation_type);
+      if (dp.tax_location) setTaxLocation(dp.tax_location);
+      if (dp.iss_rate != null) setIssRate(String(dp.iss_rate));
+      if (dp.deductions_amount != null) setDeductions(String(dp.deductions_amount));
+      if (dp.discount_unconditioned != null) setDiscount(String(dp.discount_unconditioned));
+      if (dp.rates) {
+        setRates({
+          ir: String(dp.rates.ir ?? 0), pis: String(dp.rates.pis ?? 0),
+          cofins: String(dp.rates.cofins ?? 0), csll: String(dp.rates.csll ?? 0),
+          inss: String(dp.rates.inss ?? 0),
+        });
+      }
+      if (dp.withheld) {
+        setWithheld({
+          iss: !!dp.withheld.iss, ir: !!dp.withheld.ir, pis: !!dp.withheld.pis,
+          cofins: !!dp.withheld.cofins, csll: !!dp.withheld.csll, inss: !!dp.withheld.inss,
+        });
+      }
+      if (dp.receiver) {
+        const r: any = dp.receiver;
+        setReceiver({
+          ...emptyReceiver,
+          name: r.name ?? "", document: r.document ?? "", email: r.email ?? "", phone: r.phone ?? "",
+          state_tax_number: r.state_tax_number ?? "", city_tax_number: r.city_tax_number ?? "",
+          street: r.address?.street ?? "", number: r.address?.number ?? "",
+          complement: r.address?.complement ?? "", district: r.address?.district ?? "",
+          postal_code: r.address?.postal_code ?? "", city_code: String(r.address?.city_code ?? ""),
+          city_name: r.address?.city_name ?? "", state: r.address?.state ?? "",
+        });
+      }
+      if (dp.customer_id) setTomadorId(dp.customer_id);
+      if (dp.send_email != null) setSendEmail(dp.send_email);
+    }
   }, [open, prefill, settings]);
 
   const applyService = (id: string) => {
@@ -324,8 +374,7 @@ export default function EmitServiceInvoiceDialog({ companyId, open, onOpenChange
   const canEmit = description.trim().length > 0 && totals.gross > 0
     && receiver.name.trim().length > 0 && receiver.document.replace(/\D/g, "").length >= 11;
 
-  const handleEmit = async () => {
-    const payload: EmitServiceInvoiceInput = {
+  const buildPayload = (): EmitServiceInvoiceInput => ({
       description: description.trim(),
       amount: totals.gross,
       additional_information: additional || undefined,
@@ -398,11 +447,27 @@ export default function EmitServiceInvoiceDialog({ companyId, open, onOpenChange
           }
           : undefined,
       },
-    };
+  });
 
+  const handleEmit = async () => {
+    const payload = buildPayload();
     const result = await emit.mutateAsync(payload);
+    // Se a nota veio de um rascunho, o rascunho deixa de existir
+    if (draftId) {
+      try { await discardDraft.mutateAsync(draftId); } catch { /* rascunho pode ficar para trás sem bloquear */ }
+      setDraftId(null);
+    }
     onEmitted?.(result);
     if (result?.status !== "rejected") onOpenChange(false);
+  };
+
+  const canSaveDraft = description.trim().length > 0 || totals.gross > 0 || receiver.name.trim().length > 0;
+
+  const handleSaveDraft = async () => {
+    const payload = buildPayload();
+    const id = await saveDraft.mutateAsync({ id: draftId, payload });
+    setDraftId(id);
+    onOpenChange(false);
   };
 
   return (
@@ -988,9 +1053,18 @@ export default function EmitServiceInvoiceDialog({ companyId, open, onOpenChange
           <div><p className="text-xs text-muted-foreground">Líquido</p><p className="font-semibold">{brl(totals.net)}</p></div>
         </div>
 
-        <DialogFooter>
+        <DialogFooter className="gap-2 sm:gap-2">
           <Button variant="outline" onClick={() => setConfirmCloseOpen(true)}>Cancelar</Button>
-          <Button onClick={handleEmit} disabled={!canEmit || emit.isPending}>
+          <Button
+            variant="secondary"
+            onClick={handleSaveDraft}
+            disabled={!canSaveDraft || saveDraft.isPending || emit.isPending}
+            title="Salva os dados preenchidos sem enviar a nota ao órgão"
+          >
+            {saveDraft.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+            {draftId ? "Atualizar rascunho" : "Salvar rascunho"}
+          </Button>
+          <Button onClick={handleEmit} disabled={!canEmit || emit.isPending || saveDraft.isPending}>
             {emit.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
             Emitir NFS-e
           </Button>
@@ -1015,17 +1089,22 @@ export default function EmitServiceInvoiceDialog({ companyId, open, onOpenChange
             <AlertDialogTitle>Fechar a emissão de NFS-e?</AlertDialogTitle>
             <AlertDialogDescription>
               Os dados preenchidos neste formulário serão perdidos e a nota não será emitida.
+              Se quiser continuar depois, use “Salvar rascunho”.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Continuar preenchendo</AlertDialogCancel>
             <AlertDialogAction
-              onClick={() => {
+              onClick={async () => {
                 setConfirmCloseOpen(false);
-                onOpenChange(false);
+                if (canSaveDraft) {
+                  try { await handleSaveDraft(); } catch { onOpenChange(false); }
+                } else {
+                  onOpenChange(false);
+                }
               }}
             >
-              Fechar mesmo assim
+              Salvar rascunho e fechar
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

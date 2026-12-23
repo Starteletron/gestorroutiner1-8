@@ -43,6 +43,7 @@ type Group = "authorized" | "rejected" | "canceled" | "processing";
 const groupOf = (inv: any): Group => {
   const s = String(inv.status ?? "").toLowerCase();
   if (inv.canceled_at || s.includes("cancel")) return "canceled";
+  if (s === "draft") return "processing";
   if (["rejected", "error", "denied", "failed", "refused"].some((k) => s.includes(k)) || inv.rejection_reason) return "rejected";
   if (s.includes("authorized") || s.includes("issued") || s.includes("autoriz")) return "authorized";
   return "processing";

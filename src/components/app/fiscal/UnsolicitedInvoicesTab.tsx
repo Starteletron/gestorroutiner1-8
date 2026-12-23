@@ -180,7 +180,7 @@ export function UnsolicitedInvoicesTab({
         .select("id, status, invoice_number, series, amount, receiver_name, description, issued_on, processing_status, processing_message, rejection_reason")
         .eq("company_id", companyId)
         .eq("invoice_type", "serviceInvoice")
-        .not("status", "in", "(authorized,canceled)")
+        .not("status", "in", "(authorized,canceled,draft)")
         .is("canceled_at", null)
         .gte("issued_on", startDate.toISOString())
         .lt("issued_on", end.toISOString())

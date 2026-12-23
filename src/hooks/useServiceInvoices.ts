@@ -338,6 +338,61 @@ export function useServiceInvoiceEmission(companyId?: string) {
     onError: (e: Error) => toast.error(e.message),
   });
 
+  /** Salva o formulário de emissão como rascunho (nada é enviado à Spedy). */
+  const saveDraft = useMutation({
+    mutationFn: async ({ id, payload }: { id?: string | null; payload: EmitServiceInvoiceInput }) => {
+      const row = {
+        company_id: companyId!,
+        invoice_type: "serviceInvoice",
+        status: "draft",
+        amount: payload.amount ?? 0,
+        net_amount: payload.net_amount ?? null,
+        iss_rate: payload.iss_rate ?? null,
+        iss_amount: payload.iss_amount ?? null,
+        iss_base: payload.iss_base ?? null,
+        deductions_amount: payload.deductions_amount ?? null,
+        description: payload.description ?? null,
+        receiver_name: payload.receiver?.name ?? null,
+        receiver_document: payload.receiver?.document ?? null,
+        receiver_email: payload.receiver?.email ?? null,
+        service_catalog_id: payload.service_catalog_id ?? null,
+        customer_id: payload.customer_id ?? null,
+        origin_type: payload.origin_type ?? "avulsa",
+        origin_id: payload.origin_id ?? null,
+        draft_payload: payload as any,
+      };
+      if (id) {
+        const { data, error } = await (supabase as any)
+          .from("fiscal_invoices").update(row).eq("id", id).select("id").single();
+        if (error) throw error;
+        return data.id as string;
+      }
+      const { data, error } = await (supabase as any)
+        .from("fiscal_invoices").insert(row).select("id").single();
+      if (error) throw error;
+      return data.id as string;
+    },
+    onSuccess: () => {
+      invalidate();
+      toast.success("Rascunho salvo. Você pode continuar a emissão depois.");
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  /** Exclui um rascunho (nota que nunca foi enviada ao órgão). */
+  const discardDraft = useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await (supabase as any)
+        .from("fiscal_invoices").delete().eq("id", id).eq("status", "draft");
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      invalidate();
+      toast.success("Rascunho excluído");
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
   const checkStatus = useMutation({
     mutationFn: async (invoiceId: string) =>
       invokeServiceInvoice({ action: "check-status", company_id: companyId, invoice_id: invoiceId }),
@@ -420,5 +475,5 @@ export function useServiceInvoiceEmission(companyId?: string) {
     onError: (e: Error) => toast.error(e.message),
   });
 
-  return { emit, checkStatus, checkStatusQuiet, resendEmail, cancelInvoice, inspectInvoice, syncInvoices, serviceInvoices };
+  return { emit, saveDraft, discardDraft, checkStatus, checkStatusQuiet, resendEmail, cancelInvoice, inspectInvoice, syncInvoices, serviceInvoices };
 }

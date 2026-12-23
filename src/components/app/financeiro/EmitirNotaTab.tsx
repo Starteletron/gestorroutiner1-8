@@ -82,6 +82,7 @@ export default function EmitirNotaTab({ companyId }: EmitirNotaTabProps) {
   const queryClient = useQueryClient();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [serviceInvoiceOpen, setServiceInvoiceOpen] = useState(false);
+  const [draftPrefill, setDraftPrefill] = useState<any | null>(null);
   const [serviceCatalogOpen, setServiceCatalogOpen] = useState(false);
   const [searchTerm, setSearchTerm] = usePersistentFilter("EmitirNotaTab:searchTerm", "");
   const [filterModel, setFilterModel] = useState<string>("all");
@@ -361,8 +362,31 @@ export default function EmitirNotaTab({ companyId }: EmitirNotaTabProps) {
     onError: (e: any) => toast.error("Erro ao cancelar: " + e.message),
   });
 
+  const discardDraftMutation = useMutation({
+    mutationFn: async (invoiceId: string) => {
+      const { error } = await (supabase as any)
+        .from("fiscal_invoices").delete().eq("id", invoiceId).eq("status", "draft");
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["fiscal-invoices", companyId] });
+      toast.success("Rascunho excluído");
+    },
+    onError: (e: any) => toast.error("Erro ao excluir rascunho: " + (e.message || "desconhecido")),
+  });
+
+  const openDraft = (inv: any) => {
+    setDraftPrefill({
+      ...(inv.draft_payload || {}),
+      draft_id: inv.id,
+      draft_payload: inv.draft_payload || null,
+    });
+    setServiceInvoiceOpen(true);
+  };
+
   const getStatusBadge = (status: string) => {
     switch (status) {
+      case "draft": return <Badge className="bg-slate-100 text-slate-700 hover:bg-slate-100">Rascunho</Badge>;
       case "authorized": return <Badge className="bg-green-100 text-green-700 hover:bg-green-100">Autorizada</Badge>;
       case "enqueued":
       case "received":
@@ -404,7 +428,7 @@ export default function EmitirNotaTab({ companyId }: EmitirNotaTabProps) {
           <Button variant="outline" onClick={() => setServiceCatalogOpen(true)}>
             <Briefcase className="h-4 w-4 mr-2" /> Serviços & NFS-e
           </Button>
-          <Button variant="outline" onClick={() => setServiceInvoiceOpen(true)}>
+          <Button variant="outline" onClick={() => { setDraftPrefill(null); setServiceInvoiceOpen(true); }}>
             <Receipt className="h-4 w-4 mr-2" /> Emitir NFS-e
           </Button>
           <Button onClick={() => setIsDialogOpen(true)} className="btn-gold">
@@ -416,7 +440,8 @@ export default function EmitirNotaTab({ companyId }: EmitirNotaTabProps) {
       <EmitServiceInvoiceDialog
         companyId={companyId}
         open={serviceInvoiceOpen}
-        onOpenChange={setServiceInvoiceOpen}
+        onOpenChange={(v) => { setServiceInvoiceOpen(v); if (!v) setDraftPrefill(null); }}
+        prefill={draftPrefill ?? undefined}
       />
 
       <Dialog open={serviceCatalogOpen} onOpenChange={setServiceCatalogOpen}>
@@ -529,6 +554,18 @@ export default function EmitirNotaTab({ companyId }: EmitirNotaTabProps) {
                           <Button variant="ghost" size="icon" onClick={() => setViewingInvoice(inv)} title="Ver detalhes">
                             <Eye className="h-4 w-4" />
                           </Button>
+                          {inv.status === "draft" && (
+                            <>
+                              <Button variant="ghost" size="icon" className="text-primary" onClick={() => openDraft(inv)} title="Continuar rascunho">
+                                <FileText className="h-4 w-4" />
+                              </Button>
+                              <Button variant="ghost" size="icon" className="text-destructive"
+                                onClick={() => { if (confirm("Excluir este rascunho?")) discardDraftMutation.mutate(inv.id); }}
+                                title="Excluir rascunho">
+                                <Trash2 className="h-4 w-4" />
+                              </Button>
+                            </>
+                          )}
                           {inv.pdf_url && (
                             <Button variant="ghost" size="icon" onClick={() => openMedia(inv.pdf_url)} title="Baixar PDF">
                               <Download className="h-4 w-4" />

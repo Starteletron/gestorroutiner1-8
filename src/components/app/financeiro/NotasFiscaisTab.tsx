@@ -135,6 +135,7 @@ const STATUS_META: Record<string, { color: string; icon: any; label: string }> =
   approved:   { color: "bg-green-500/15 text-green-700 border-green-500/30", icon: CheckCircle2, label: "Autorizada" },
   processing: { color: "bg-blue-500/15 text-blue-700 border-blue-500/30", icon: Clock, label: "Processando" },
   created:    { color: "bg-slate-500/15 text-slate-700 border-slate-500/30", icon: Clock, label: "Criada" },
+  draft:      { color: "bg-slate-500/15 text-slate-700 border-slate-500/30", icon: FileText, label: "Rascunho" },
   rejected:   { color: "bg-red-500/15 text-red-700 border-red-500/30", icon: XCircle, label: "Rejeitada" },
   failed:     { color: "bg-red-500/15 text-red-700 border-red-500/30", icon: XCircle, label: "Falhou" },
   error:      { color: "bg-red-500/15 text-red-700 border-red-500/30", icon: XCircle, label: "Erro" },
@@ -686,7 +687,7 @@ export default function NotasFiscaisTab({ companyId, competencia, mobileMode = f
     vendas: filtered.filter((i: any) => getInvoiceDirection(i) === "venda").length,
     compras: filtered.filter((i: any) => getInvoiceDirection(i) === "compra").length,
     aberto: filtered
-      .filter((i: any) => i.payment_status !== "paid" && String(i.status).toLowerCase() !== "canceled")
+      .filter((i: any) => i.payment_status !== "paid" && !["canceled", "draft"].includes(String(i.status).toLowerCase()))
       .reduce((s, i: any) => s + Number(i._saldo ?? i.amount ?? 0), 0),
   }), [filtered]);
 
@@ -1024,6 +1025,7 @@ export default function NotasFiscaisTab({ companyId, competencia, mobileMode = f
                   <SelectItem value="rejected">Rejeitadas</SelectItem>
                   <SelectItem value="canceled">Canceladas</SelectItem>
                   <SelectItem value="created">Criadas</SelectItem>
+                  <SelectItem value="draft">Rascunhos</SelectItem>
                 </SelectContent>
               </Select>
             </div>

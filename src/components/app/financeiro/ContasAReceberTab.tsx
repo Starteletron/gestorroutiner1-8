@@ -24,6 +24,12 @@ import {
   receivableSituationCounts, receivableTotals,
   type ReceivableSituation,
 } from "@/lib/receivables";
+import { useReceivableAdvanceUsages } from "@/hooks/useReceivableAdvanceUsages";
+import { cn } from "@/lib/utils";
+import {
+  advanceReceiptHaystack, advanceReceiptMatchesNote, isAdvanceReceipt, receiptPaymentLabel,
+} from "@/lib/advance-receipts";
+import AdvanceReceiptInfo from "./AdvanceReceiptInfo";
 import ReceivablePaymentDialog from "./ReceivablePaymentDialog";
 import ReceivableClientSheet, { type Note } from "./ReceivableClientSheet";
 import ReceivableKpiCards, { buildReceivableKpis } from "./ReceivableKpiCards";
@@ -167,6 +173,14 @@ const ContasAReceberTab = ({ companyId }: Props) => {
   const { data: receipts = [], isLoading: loadingReceipts } = useReceivedReceipts(
     receiptRange ? scopedCompanyIds : [], receiptRange?.de || "", receiptRange?.ate || "",
   );
+  // Utilizações de adiantamento entram no histórico como modalidade própria (não são nova entrada de caixa).
+  const { data: advanceReceipts = [], isLoading: loadingAdvances } = useReceivableAdvanceUsages(
+    receiptRange ? scopedCompanyIds : [], receiptRange?.de || "", receiptRange?.ate || "",
+  );
+  const allReceipts = useMemo(
+    () => [...(receipts as ReceivedReceipt[]), ...advanceReceipts],
+    [receipts, advanceReceipts],
+  );
 
   const allNotes = useMemo<Note[]>(() => {
     const paid: Record<string, number> = {};
@@ -248,15 +262,38 @@ const ContasAReceberTab = ({ companyId }: Props) => {
 
   const shownReceipts = useMemo(() => {
     const q = plainText(busca);
-    return (receipts as ReceivedReceipt[]).filter((r) =>
-      (!contrato || r.contractId === contrato) && (!q || plainText(`${r.cliente} ${r.descricao} ${r.observacao || ""}`).includes(q)));
-  }, [receipts, contrato, busca]);
-  const receivedTotal = shownReceipts.reduce((sum, r) => sum + Math.round(r.valor * 100), 0) / 100;
+    return allReceipts.filter((r) => {
+      if (contrato && r.contractId !== contrato) return false;
+      if (!q) return true;
+      const haystack = isAdvanceReceipt(r)
+        ? advanceReceiptHaystack(r)
+        : `${r.cliente} ${r.descricao} ${r.observacao || ""}`;
+      return plainText(haystack).includes(q);
+    });
+  }, [allReceipts, contrato, busca]);
+  // O total "Recebido" considera apenas entradas financeiras convencionais:
+  // a utilização de adiantamento não é nova entrada de caixa/banco (o recurso já entrou no adiantamento).
+  const receivedTotal = shownReceipts.reduce(
+    (sum, r) => (isAdvanceReceipt(r) ? sum : sum + Math.round(r.valor * 100)), 0,
+  ) / 100;
+  const advanceReceiptsShown = shownReceipts.filter(isAdvanceReceipt);
+  const advanceTotal = advanceReceiptsShown.reduce((sum, r) => sum + Math.round(r.valor * 100), 0) / 100;
 
   const exportCsv = () => {
     const rows = situacao === "recebidos"
-      ? [["Unidade", "Cliente", "Título", "Data do recebimento", "Forma de pagamento", "Valor recebido", "Observação"],
-        ...shownReceipts.map((r) => [unitNameById.get(r.company_id) || "", r.cliente, r.descricao, brDate(r.data), r.forma ? resolvePaymentLabel(r.forma) : "", r.valor.toFixed(2), r.observacao || ""])]
+      ? [["Unidade", "Cliente", "Título", "Data do recebimento", "Forma de pagamento", "Valor recebido", "Adiantamento de origem", "Saldo anterior", "Saldo restante", "Responsável", "Observação"],
+        ...shownReceipts.map((r) => isAdvanceReceipt(r)
+          ? [
+              unitNameById.get(r.company_id) || "", r.cliente, r.descricao, brDate(r.data), receiptPaymentLabel(r.forma),
+              r.valor.toFixed(2), r.advanceLabel,
+              r.previousBalance !== null ? r.previousBalance.toFixed(2) : "",
+              r.remainingBalance !== null ? r.remainingBalance.toFixed(2) : "",
+              r.userName || "", r.observacao || "",
+            ]
+          : [
+              unitNameById.get(r.company_id) || "", r.cliente, r.descricao, brDate(r.data),
+              r.forma ? resolvePaymentLabel(r.forma) : "", r.valor.toFixed(2), "", "", "", "", r.observacao || "",
+            ])]
       : [["Unidade", "Cliente", "Documento", "Contato", "Empresa", "Título", "Contrato", "Título do contrato", "Data", "Vencimento", "Valor total", "Recebido", "Em aberto", "Situação"],
         ...grouped.flatMap((g) => g.notas.map((n) => {
           const c = n.sale?.contract || n.title?.contract;
@@ -297,8 +334,10 @@ const ContasAReceberTab = ({ companyId }: Props) => {
     titulos: totals.titulos,
     parciais: totals.parciais,
     receivedTotal,
-    receiptsCount: shownReceipts.length,
+    receiptsCount: shownReceipts.length - advanceReceiptsShown.length,
     receiptLabel: receiptRange ? (de || ate ? "no período" : "neste mês") : "",
+    advanceTotal,
+    advanceCount: advanceReceiptsShown.length,
   });
 
   const tabs: SituationTab[] = SITUATIONS.map((s) => ({
@@ -389,6 +428,43 @@ const ContasAReceberTab = ({ companyId }: Props) => {
 
       {situacao === "recebidos" ? (
         <>
+          {/* Resumo por forma de recebimento (inclui Utilização de Adiantamento) */}
+          {shownReceipts.length > 0 && (
+            <div className="flex flex-wrap gap-2" aria-label="Resumo por forma de recebimento">
+              {Object.entries(
+                shownReceipts.reduce<Record<string, { label: string; total: number; count: number; advance: boolean }>>((acc, r) => {
+                  const advance = isAdvanceReceipt(r);
+                  const key = advance ? "adiantamento" : String(r.forma || "outros");
+                  const label = advance ? receiptPaymentLabel(r.forma) : r.forma ? resolvePaymentLabel(r.forma) : "Outros";
+                  const cur = acc[key] || { label, total: 0, count: 0, advance };
+                  cur.total = Math.round((cur.total + r.valor) * 100) / 100;
+                  cur.count += 1;
+                  acc[key] = cur;
+                  return acc;
+                }, {}),
+              )
+                .sort((a, b) => b[1].total - a[1].total)
+                .map(([key, v]) => (
+                  <div
+                    key={key}
+                    className={cn(
+                      "rounded-lg border px-2.5 py-1.5 text-[11px]",
+                      v.advance
+                        ? "border-violet-500/40 bg-violet-500/[0.06]"
+                        : "border-border/70 bg-card",
+                    )}
+                  >
+                    <p className="text-muted-foreground">
+                      {v.label} <span className="text-[10px]">({v.count})</span>
+                    </p>
+                    <p className={cn("font-semibold tabular-nums", v.advance ? "text-violet-700 dark:text-violet-300" : "text-emerald-600 dark:text-emerald-400")}>
+                      {formatPrice(v.total)}
+                    </p>
+                  </div>
+                ))}
+            </div>
+          )}
+
           {/* Recebidos — desktop */}
           <Card className="hidden overflow-hidden md:block">
             <CardContent className="p-0">
@@ -405,22 +481,39 @@ const ContasAReceberTab = ({ companyId }: Props) => {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {loadingReceipts && (
+                  {(loadingReceipts || loadingAdvances) && (
                     <TableRow><TableCell colSpan={isAllUnits ? 7 : 6} className="py-8 text-center text-muted-foreground">Carregando...</TableCell></TableRow>
                   )}
-                  {!loadingReceipts && shownReceipts.length === 0 && (
+                  {!loadingReceipts && !loadingAdvances && shownReceipts.length === 0 && (
                     <TableRow><TableCell colSpan={isAllUnits ? 7 : 6} className="py-8 text-center text-muted-foreground">Nenhum recebimento neste período</TableCell></TableRow>
                   )}
                   {shownReceipts.map((r) => (
-                    <TableRow key={`${r.kind}-${r.id}`} className="text-xs">
+                    <TableRow key={`${r.kind}-${r.id}`} className="text-xs align-top">
                       <TableCell className="whitespace-nowrap">{brDate(r.data)}</TableCell>
                       {isAllUnits && <TableCell className="text-muted-foreground">{unitNameById.get(r.company_id) || "—"}</TableCell>}
                       <TableCell className="font-medium">{r.cliente}</TableCell>
                       <TableCell>
-                        <span>{r.descricao}</span>
-                        {r.observacao && r.kind === "sale" && <span className="block text-muted-foreground">{r.observacao}</span>}
+                        {isAdvanceReceipt(r) ? (
+                          <AdvanceReceiptInfo receipt={r} />
+                        ) : (
+                          <>
+                            <span>{r.descricao}</span>
+                            {r.observacao && r.kind === "sale" && <span className="block text-muted-foreground">{r.observacao}</span>}
+                          </>
+                        )}
                       </TableCell>
-                      <TableCell>{r.forma ? resolvePaymentLabel(r.forma) : "—"}</TableCell>
+                      <TableCell>
+                        {isAdvanceReceipt(r) ? (
+                          <Badge
+                            variant="outline"
+                            className="border-violet-500/40 bg-violet-500/10 text-[10px] text-violet-700 dark:text-violet-300"
+                          >
+                            {receiptPaymentLabel(r.forma)}
+                          </Badge>
+                        ) : (
+                          r.forma ? resolvePaymentLabel(r.forma) : "—"
+                        )}
+                      </TableCell>
                       <TableCell className="text-right font-medium tabular-nums text-emerald-600 dark:text-emerald-400">{formatPrice(r.valor)}</TableCell>
                       <TableCell className="text-right">
                         <span className="inline-flex items-center gap-1.5">
@@ -429,9 +522,15 @@ const ContasAReceberTab = ({ companyId }: Props) => {
                               <Paperclip className="h-3.5 w-3.5" />
                             </a>
                           )}
-                          <Button size="sm" variant="outline" className="h-7 text-[11px]" onClick={() => setEstornando(r)}>
-                            <Undo2 className="mr-1 h-3 w-3" /> Estornar
-                          </Button>
+                          {isAdvanceReceipt(r) ? (
+                            <span className="text-[10px] text-muted-foreground" title="A utilização é estornada pelo cancelamento do adiantamento ou pelo estorno do título de origem.">
+                              Ver adiantamento
+                            </span>
+                          ) : (
+                            <Button size="sm" variant="outline" className="h-7 text-[11px]" onClick={() => setEstornando(r)}>
+                              <Undo2 className="mr-1 h-3 w-3" /> Estornar
+                            </Button>
+                          )}
                         </span>
                       </TableCell>
                     </TableRow>
@@ -443,8 +542,8 @@ const ContasAReceberTab = ({ companyId }: Props) => {
 
           {/* Recebidos — celular */}
           <div className="space-y-2 md:hidden">
-            {loadingReceipts && <p className="py-8 text-center text-sm text-muted-foreground">Carregando...</p>}
-            {!loadingReceipts && shownReceipts.length === 0 && (
+            {(loadingReceipts || loadingAdvances) && <p className="py-8 text-center text-sm text-muted-foreground">Carregando...</p>}
+            {!loadingReceipts && !loadingAdvances && shownReceipts.length === 0 && (
               <p className="rounded-xl border border-dashed border-border py-8 text-center text-sm text-muted-foreground">Nenhum recebimento neste período</p>
             )}
             {shownReceipts.map((r) => (
@@ -452,22 +551,25 @@ const ContasAReceberTab = ({ companyId }: Props) => {
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <p className="truncate text-sm font-semibold">{r.cliente}</p>
-                    <p className="truncate text-[11px] text-muted-foreground">{r.descricao}</p>
+                    {!isAdvanceReceipt(r) && <p className="truncate text-[11px] text-muted-foreground">{r.descricao}</p>}
                     {isAllUnits && <p className="truncate text-[11px] text-muted-foreground">{unitNameById.get(r.company_id) || "—"}</p>}
                   </div>
                   <p className="shrink-0 text-sm font-semibold tabular-nums text-emerald-600 dark:text-emerald-400">{formatPrice(r.valor)}</p>
                 </div>
+                {isAdvanceReceipt(r) && <AdvanceReceiptInfo receipt={r} className="mt-2" />}
                 <div className="mt-2 flex items-center justify-between gap-2 text-[11px] text-muted-foreground">
-                  <span>{brDate(r.data)}{r.forma ? ` · ${resolvePaymentLabel(r.forma)}` : ""}</span>
+                  <span>{brDate(r.data)}{r.forma ? ` · ${receiptPaymentLabel(r.forma)}` : ""}</span>
                   <span className="inline-flex items-center gap-1.5">
                     {r.comprovante_url && /^https?:/.test(r.comprovante_url) && (
                       <a href={r.comprovante_url} target="_blank" rel="noreferrer" title="Ver comprovante" className="text-muted-foreground hover:text-foreground">
                         <Paperclip className="h-3.5 w-3.5" />
                       </a>
                     )}
-                    <Button size="sm" variant="outline" className="h-7 text-[11px]" onClick={() => setEstornando(r)}>
-                      <Undo2 className="mr-1 h-3 w-3" /> Estornar
-                    </Button>
+                    {!isAdvanceReceipt(r) && (
+                      <Button size="sm" variant="outline" className="h-7 text-[11px]" onClick={() => setEstornando(r)}>
+                        <Undo2 className="mr-1 h-3 w-3" /> Estornar
+                      </Button>
+                    )}
                   </span>
                 </div>
               </div>
@@ -601,6 +703,12 @@ const ContasAReceberTab = ({ companyId }: Props) => {
           receipts={shownReceipts.filter((r) =>
             (openClient.contractId ? r.contractId === openClient.contractId : !r.contractId && r.cliente === openClient.cliente) &&
             (!isAllUnits || !openClient.unitId || r.company_id === openClient.unitId))}
+          advances={advanceReceipts.filter((r) => {
+            if (isAllUnits && openClient.unitId && r.company_id !== openClient.unitId) return false;
+            const groupNotes = grouped.find((g) => g.key === openClient.key)?.notas || [];
+            if (groupNotes.some((n) => advanceReceiptMatchesNote(r, n))) return true;
+            return plainText(r.cliente) === plainText(openClient.cliente);
+          })}
           receiptLabel={receiptRange ? (de || ate ? `de ${receiptRange.label}` : receiptRange.label) : ""}
           today={today}
           onClose={() => setOpenClient(null)}

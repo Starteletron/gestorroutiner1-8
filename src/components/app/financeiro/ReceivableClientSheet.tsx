@@ -11,6 +11,10 @@ import type { SaleReceivable } from "@/hooks/useSaleReceivables";
 import type { ManualReceivable, ReceivedReceipt } from "@/hooks/useManualReceivables";
 import { resolvePaymentLabel } from "@/lib/payment-methods";
 import {
+  advanceReceiptMatchesNote, isAdvanceReceipt, receiptPaymentLabel, type AdvanceReceipt,
+} from "@/lib/advance-receipts";
+import AdvanceReceiptInfo from "./AdvanceReceiptInfo";
+import {
   filterReceivableRows, isOverdue, receivableStatus, receivableTotals,
   type ReceivableKind, type ReceivableRow, type ReceivableStatus,
 } from "@/lib/receivables";
@@ -80,9 +84,16 @@ const Totals = ({ notas, today, testId }: { notas: Note[]; today: string; testId
   );
 };
 
-const NoteDetails = ({ n }: { n: Note }) => {
+const NoteDetails = ({ n, advances = [] }: { n: Note; advances?: AdvanceReceipt[] }) => {
   const s = n.sale;
   const t = n.title;
+  const linkedAdvances = advances.filter((a) => advanceReceiptMatchesNote(a, n));
+  const advanceBlock = linkedAdvances.length > 0 ? (
+    <div className="space-y-1.5">
+      <Heading>Pagamentos com utilização de adiantamento</Heading>
+      {linkedAdvances.map((a) => <AdvanceReceiptInfo key={a.id} receipt={a} />)}
+    </div>
+  ) : null;
   if (t) {
     return (
       <div className="space-y-1 text-[11px]">
@@ -96,6 +107,7 @@ const NoteDetails = ({ n }: { n: Note }) => {
         {t.customer_document && <Line label="CPF/CNPJ">{t.customer_document}</Line>}
         {t.customer_phone && <Line label="Telefone">{t.customer_phone}</Line>}
         {t.observacao && <><Heading>Observações</Heading><p className="whitespace-pre-line">{t.observacao}</p></>}
+        {advanceBlock}
       </div>
     );
   }
@@ -154,6 +166,7 @@ const NoteDetails = ({ n }: { n: Note }) => {
           </div>
         ))}
       </div>
+      {advanceBlock}
     </div>
   );
 };
@@ -166,7 +179,9 @@ interface Props {
   /** Títulos em aberto do contrato ou do cliente, já com os filtros da tela. */
   notas: Note[];
   /** Recebimentos do cliente no período mostrado na tela. */
-  receipts: ReceivedReceipt[];
+  receipts: (ReceivedReceipt | AdvanceReceipt)[];
+  /** Utilizações de adiantamento do cliente (para vincular aos títulos). */
+  advances?: AdvanceReceipt[];
   receiptLabel: string;
   today: string;
   onClose: () => void;
@@ -175,7 +190,7 @@ interface Props {
 }
 
 /** Aba lateral: ao clicar num contrato, lista as lavagens dele para dar baixa; num cliente sem contrato, os movimentos dele. */
-const ReceivableClientSheet = ({ titulo, contractNumber = null, notas: shownNotes, receipts: shownReceipts, receiptLabel, today, onClose, onBaixar, onEstornar }: Props) => {
+const ReceivableClientSheet = ({ titulo, contractNumber = null, notas: shownNotes, receipts: shownReceipts, advances = [], receiptLabel, today, onClose, onBaixar, onEstornar }: Props) => {
   const isContract = !!contractNumber;
   // Pesquisa interna: independente por cliente/contrato (o componente é remontado por chave a cada grupo aberto).
   const [query, setQuery] = useState("");
@@ -303,7 +318,7 @@ const ReceivableClientSheet = ({ titulo, contractNumber = null, notas: shownNote
                               {n.kind !== "nf" && <Button size="sm" variant="outline" className="h-7 text-[11px]" aria-label={`Baixar ${n.label}`} onClick={() => onBaixar(n)}><HandCoins className="h-3 w-3 mr-1" /> Baixar</Button>}
                             </TableCell>
                           </TableRow>
-                          {(n.sale || n.title) && <TableRow className="bg-muted/20"><TableCell colSpan={8}><NoteDetails n={n} /></TableCell></TableRow>}
+                          {(n.sale || n.title) && <TableRow className="bg-muted/20"><TableCell colSpan={8}><NoteDetails n={n} advances={advances} /></TableCell></TableRow>}
                         </Fragment>
                       );
                     })}
@@ -364,6 +379,19 @@ const ReceivableClientSheet = ({ titulo, contractNumber = null, notas: shownNote
                           <HandCoins className="mr-1 h-3.5 w-3.5" /> Baixar
                         </Button>
                       )}
+
+                      {(() => {
+                        const linked = advances.filter((a) => advanceReceiptMatchesNote(a, n));
+                        if (!linked.length) return null;
+                        return (
+                          <div className="mt-2 space-y-1.5 rounded-lg border border-violet-500/30 bg-violet-500/[0.04] p-2">
+                            <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+                              Pago com adiantamento
+                            </p>
+                            {linked.map((a) => <AdvanceReceiptInfo key={a.id} receipt={a} compact />)}
+                          </div>
+                        );
+                      })()}
                     </div>
                   );
                 })}
@@ -377,12 +405,32 @@ const ReceivableClientSheet = ({ titulo, contractNumber = null, notas: shownNote
             {shownReceipts.length > 0 && <div className="rounded-lg border border-border overflow-hidden">
               <Table aria-label="Histórico de recebimentos" className="min-w-[600px] text-xs">
                 <TableHeader className="bg-muted/50"><TableRow><TableHead>Movimento / Cliente</TableHead><TableHead>Data</TableHead><TableHead>Forma de pagamento</TableHead><TableHead className="text-right">Valor</TableHead><TableHead className="text-right">Ações</TableHead></TableRow></TableHeader>
-                <TableBody>{shownReceipts.map((r) => <TableRow key={`${r.kind}-${r.id}`}>
-                  <TableCell><p className="font-medium">{r.descricao}{isContract ? ` · ${r.cliente}` : ""}</p></TableCell>
+                <TableBody>{shownReceipts.map((r) => <TableRow key={`${r.kind}-${r.id}`} className="align-top">
+                  <TableCell>
+                    {isAdvanceReceipt(r) ? (
+                      <AdvanceReceiptInfo receipt={r} />
+                    ) : (
+                      <p className="font-medium">{r.descricao}{isContract ? ` · ${r.cliente}` : ""}</p>
+                    )}
+                  </TableCell>
                   <TableCell className="whitespace-nowrap">{brDate(r.data)}</TableCell>
-                  <TableCell>{r.forma ? resolvePaymentLabel(r.forma) : "—"}</TableCell>
+                  <TableCell>
+                    {isAdvanceReceipt(r) ? (
+                      <Badge variant="outline" className="border-violet-500/40 bg-violet-500/10 text-[10px] text-violet-700 dark:text-violet-300">
+                        {receiptPaymentLabel(r.forma)}
+                      </Badge>
+                    ) : (
+                      r.forma ? resolvePaymentLabel(r.forma) : "—"
+                    )}
+                  </TableCell>
                   <TableCell className="text-right whitespace-nowrap font-medium tabular-nums text-emerald-600 dark:text-emerald-400">{brl(r.valor)}</TableCell>
-                  <TableCell className="text-right"><Button size="sm" variant="outline" className="h-7 text-[11px]" aria-label={`Estornar ${r.descricao}`} onClick={() => onEstornar(r)}><Undo2 className="h-3 w-3 mr-1" /> Estornar</Button></TableCell>
+                  <TableCell className="text-right">
+                    {isAdvanceReceipt(r) ? (
+                      <span className="text-[10px] text-muted-foreground">Adiantamento</span>
+                    ) : (
+                      <Button size="sm" variant="outline" className="h-7 text-[11px]" aria-label={`Estornar ${r.descricao}`} onClick={() => onEstornar(r)}><Undo2 className="h-3 w-3 mr-1" /> Estornar</Button>
+                    )}
+                  </TableCell>
                 </TableRow>)}</TableBody>
               </Table>
             </div>}

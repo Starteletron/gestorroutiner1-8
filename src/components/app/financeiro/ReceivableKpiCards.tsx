@@ -69,6 +69,9 @@ export const buildReceivableKpis = (args: {
   receivedTotal: number;
   receiptsCount: number;
   receiptLabel: string;
+  /** Total e quantidade de utilizações de adiantamento no período (não são nova entrada de caixa). */
+  advanceTotal?: number;
+  advanceCount?: number;
 }): ReceivableKpi[] => [
   {
     key: "total",
@@ -104,7 +107,7 @@ export const buildReceivableKpis = (args: {
     key: "recebido",
     label: `Recebido ${args.receiptLabel}`.trim(),
     value: args.receivedTotal,
-    hint: `${args.receiptsCount} recebimento(s)`,
+    hint: `${args.receiptsCount} recebimento(s)${args.advanceCount ? ` · ${args.advanceCount} por adiantamento` : ""}`,
     icon: CalendarCheck,
     tone: "text-emerald-600 dark:text-emerald-400",
     soft: "bg-emerald-500/10",

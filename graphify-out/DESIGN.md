@@ -1,6 +1,6 @@
 # Design system
 
-Generated: 2026-12-22T23:58:04.096992+00:00
+Generated: 2026-12-23T00:11:00.191770+00:00
 
 ## Tokens
 - --background: 214 32% 93% (src/index.css)
@@ -352,6 +352,7 @@ Generated: 2026-12-22T23:58:04.096992+00:00
 - src/components/app/ferramentas/viabilidade/steps/TributacaoStep.tsx
 - src/components/app/financeiro/ActionPlan5W2H.tsx
 - src/components/app/financeiro/ActionPlanPresentation.tsx
+- src/components/app/financeiro/AdvanceReceiptInfo.tsx
 - src/components/app/financeiro/BatchEmitInvoiceDialog.tsx
 - src/components/app/financeiro/BatchEmitServiceInvoiceDialog.tsx
 - src/components/app/financeiro/CategoriasTab.tsx

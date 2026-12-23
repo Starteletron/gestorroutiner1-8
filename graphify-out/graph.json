@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-22T23:58:04.096992+00:00",
+  "generated_at": "2026-12-23T00:11:00.191770+00:00",
   "files": [
     {
       "path": "last_part.sql",
@@ -1154,6 +1154,10 @@
       "bytes": 12550
     },
     {
+      "path": "src/hooks/useReceivableAdvanceUsages.ts",
+      "bytes": 2715
+    },
+    {
       "path": "src/hooks/useServiceInvoices.ts",
       "bytes": 16013
     },
@@ -1576,6 +1580,10 @@
     {
       "path": "src/lib/payroll-payments.ts",
       "bytes": 1009
+    },
+    {
+      "path": "src/lib/advance-receipts.ts",
+      "bytes": 8746
     },
     {
       "path": "src/lib/lavajato-vehicle-types.ts",
@@ -3782,6 +3790,10 @@
       "bytes": 1919
     },
     {
+      "path": "src/components/app/financeiro/AdvanceReceiptInfo.tsx",
+      "bytes": 2960
+    },
+    {
       "path": "src/components/app/financeiro/PendencyEditDialog.tsx",
       "bytes": 5226
     },
@@ -3811,7 +3823,7 @@
     },
     {
       "path": "src/components/app/financeiro/ReceivableClientSheet.tsx",
-      "bytes": 23824
+      "bytes": 26153
     },
     {
       "path": "src/components/app/financeiro/CollapsibleSection.tsx",
@@ -3819,7 +3831,7 @@
     },
     {
       "path": "src/components/app/financeiro/ReceivableKpiCards.tsx",
-      "bytes": 3545
+      "bytes": 3774
     },
     {
       "path": "src/components/app/financeiro/FinanceiroShell.tsx",
@@ -3843,7 +3855,7 @@
     },
     {
       "path": "src/components/app/financeiro/ContasAReceberTab.tsx",
-      "bytes": 34711
+      "bytes": 40366
     },
     {
       "path": "src/components/app/financeiro/ClientesTab.tsx",
@@ -9096,6 +9108,22 @@
       "target": "./receivable-contract-data"
     },
     {
+      "source": "src/hooks/useReceivableAdvanceUsages.ts",
+      "target": "@tanstack/react-query"
+    },
+    {
+      "source": "src/hooks/useReceivableAdvanceUsages.ts",
+      "target": "@/integrations/supabase/client"
+    },
+    {
+      "source": "src/hooks/useReceivableAdvanceUsages.ts",
+      "target": "@/lib/advance-receipts"
+    },
+    {
+      "source": "src/hooks/useReceivableAdvanceUsages.ts",
+      "target": "@/lib/customer-advances"
+    },
+    {
       "source": "src/hooks/useServiceInvoices.ts",
       "target": "@tanstack/react-query"
     },
@@ -10050,6 +10078,14 @@
     {
       "source": "src/lib/tomador-import-template.ts",
       "target": "xlsx"
+    },
+    {
+      "source": "src/lib/advance-receipts.ts",
+      "target": "@/lib/payment-methods"
+    },
+    {
+      "source": "src/lib/advance-receipts.ts",
+      "target": "@/lib/customer-advances"
     },
     {
       "source": "src/lib/payroll-rules.ts",
@@ -31436,6 +31472,26 @@
       "target": "lucide-react"
     },
     {
+      "source": "src/components/app/financeiro/AdvanceReceiptInfo.tsx",
+      "target": "lucide-react"
+    },
+    {
+      "source": "src/components/app/financeiro/AdvanceReceiptInfo.tsx",
+      "target": "@/components/ui/badge"
+    },
+    {
+      "source": "src/components/app/financeiro/AdvanceReceiptInfo.tsx",
+      "target": "@/lib/utils"
+    },
+    {
+      "source": "src/components/app/financeiro/AdvanceReceiptInfo.tsx",
+      "target": "@/lib/customer-advances"
+    },
+    {
+      "source": "src/components/app/financeiro/AdvanceReceiptInfo.tsx",
+      "target": "@/lib/advance-receipts"
+    },
+    {
       "source": "src/components/app/financeiro/PendencyEditDialog.tsx",
       "target": "react"
     },
@@ -31785,6 +31841,14 @@
     },
     {
       "source": "src/components/app/financeiro/ReceivableClientSheet.tsx",
+      "target": "@/lib/advance-receipts"
+    },
+    {
+      "source": "src/components/app/financeiro/ReceivableClientSheet.tsx",
+      "target": "./AdvanceReceiptInfo"
+    },
+    {
+      "source": "src/components/app/financeiro/ReceivableClientSheet.tsx",
       "target": "@/lib/receivables"
     },
     {
@@ -32118,6 +32182,22 @@
     {
       "source": "src/components/app/financeiro/ContasAReceberTab.tsx",
       "target": "@/lib/receivables"
+    },
+    {
+      "source": "src/components/app/financeiro/ContasAReceberTab.tsx",
+      "target": "@/hooks/useReceivableAdvanceUsages"
+    },
+    {
+      "source": "src/components/app/financeiro/ContasAReceberTab.tsx",
+      "target": "@/lib/utils"
+    },
+    {
+      "source": "src/components/app/financeiro/ContasAReceberTab.tsx",
+      "target": "@/lib/advance-receipts"
+    },
+    {
+      "source": "src/components/app/financeiro/ContasAReceberTab.tsx",
+      "target": "./AdvanceReceiptInfo"
     },
     {
       "source": "src/components/app/financeiro/ContasAReceberTab.tsx",

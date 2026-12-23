@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-23T00:11:00.191770+00:00",
+  "generated_at": "2026-12-23T00:11:45.185465+00:00",
   "files": [
     {
       "path": "last_part.sql",
@@ -1583,7 +1583,7 @@
     },
     {
       "path": "src/lib/advance-receipts.ts",
-      "bytes": 8746
+      "bytes": 8754
     },
     {
       "path": "src/lib/lavajato-vehicle-types.ts",

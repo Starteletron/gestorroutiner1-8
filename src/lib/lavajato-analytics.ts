@@ -209,10 +209,22 @@ export interface AnalyticsInput {
 
 /* ------------------------------ Agregações ------------------------------ */
 
-const customerKey = (o: LavaJatoOrder): string | null => {
+/** Apelido nome normalizado → customer_id: evita que variações de digitação dividam o mesmo cliente. */
+function buildNameAlias(orders: LavaJatoOrder[]): Map<string, string> {
+  const alias = new Map<string, string>();
+  for (const o of orders) {
+    const name = normalizeText(o.cliente_nome);
+    if (o.customer_id && name) alias.set(name, o.customer_id);
+  }
+  return alias;
+}
+
+const customerKey = (o: LavaJatoOrder, alias?: Map<string, string>): string | null => {
   if (o.customer_id) return `id:${o.customer_id}`;
   const name = normalizeText(o.cliente_nome);
-  return name ? `nome:${name}` : null;
+  if (!name) return null;
+  const aliased = alias?.get(name);
+  return aliased ? `id:${aliased}` : `nome:${name}`;
 };
 
 interface ClientAcc {
@@ -226,10 +238,10 @@ interface ClientAcc {
   datas: number[];
 }
 
-function buildClients(orders: LavaJatoOrder[]): Map<string, ClientAcc> {
+function buildClients(orders: LavaJatoOrder[], alias?: Map<string, string>): Map<string, ClientAcc> {
   const map = new Map<string, ClientAcc>();
   for (const o of orders) {
-    const key = customerKey(o);
+    const key = customerKey(o, alias);
     if (!key) continue;
     let acc = map.get(key);
     if (!acc) {
@@ -244,6 +256,8 @@ function buildClients(orders: LavaJatoOrder[]): Map<string, ClientAcc> {
         datas: [],
       };
       map.set(key, acc);
+    } else if (!acc.customerId && o.customer_id) {
+      acc.customerId = o.customer_id;
     }
     const t = new Date(o.entrada_at).getTime();
     acc.lavagens += 1;
@@ -292,8 +306,9 @@ export function computeLavaJatoAnalytics(input: AnalyticsInput): LavaJatoAnalyti
   const ticketMedio = totalLavagens ? faturamento / totalLavagens : 0;
 
   /* Bloco A — CRM */
-  const periodClients = buildClients(inPeriod);
-  const allClients = buildClients(valid);
+  const nameAlias = buildNameAlias(valid);
+  const periodClients = buildClients(inPeriod, nameAlias);
+  const allClients = buildClients(valid, nameAlias);
   const clientes = periodClients.size;
   const recorrentes = [...periodClients.values()].filter((c) => c.lavagens > 1).length;
   const taxaRecorrencia = clientes ? (recorrentes / clientes) * 100 : 0;
@@ -328,11 +343,20 @@ export function computeLavaJatoAnalytics(input: AnalyticsInput): LavaJatoAnalyti
   const commission = new Map(commissionByEmployee(inPeriod).map((r) => [r.employeeId, r.total] as [string, number]));
   const washerMap = new Map<string, { id: string; nome: string; lavagens: number; faturamento: number; tempoSum: number; tempoCount: number }>();
   for (const o of inPeriod) {
-    const id = o.washer_employee_id || (normalizeText(o.washer_name) ? `nome:${normalizeText(o.washer_name)}` : null);
+    // Fallback: quando a ordem não tem lavador definido, usa o executor da etapa de serviço.
+    const stageExec = (o.lavajato_order_items || []).find(
+      (i: any) => i?.tipo === "servico" && i?.executor_employee_id,
+    );
+    const id =
+      o.washer_employee_id ||
+      (normalizeText(o.washer_name) ? `nome:${normalizeText(o.washer_name)}` : null) ||
+      stageExec?.executor_employee_id ||
+      null;
     if (!id) continue;
     let row = washerMap.get(id);
     if (!row) {
-      row = { id, nome: (o.washer_name || "").trim() || "Lavador", lavagens: 0, faturamento: 0, tempoSum: 0, tempoCount: 0 };
+      const nome = (o.washer_name || "").trim() || (stageExec?.executor_name || "").trim() || "Lavador";
+      row = { id, nome, lavagens: 0, faturamento: 0, tempoSum: 0, tempoCount: 0 };
       washerMap.set(id, row);
     }
     row.lavagens += 1;

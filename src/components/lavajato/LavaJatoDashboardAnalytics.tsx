@@ -46,6 +46,7 @@ export default function LavaJatoDashboardAnalytics({ companyId }: { companyId?: 
   const [period, setPeriod] = useState<PeriodKey>("mes");
   const [customFrom, setCustomFrom] = useState("");
   const [customTo, setCustomTo] = useState("");
+  const [churnDays, setChurnDays] = useState(30);
 
   const { data: orders = [], isLoading } = useLavaJatoOrders(companyId);
   const { data: vehicles = [] } = useLavaJatoVehicles(companyId);
@@ -61,8 +62,9 @@ export default function LavaJatoDashboardAnalytics({ companyId }: { companyId?: 
         customers: (customers as any[]).map((c) => ({ id: c.id, nome: c.nome, cpf_cnpj: c.cpf_cnpj, telefone: c.telefone })),
         from: range.from,
         to: range.to,
+        churnDays,
       }),
-    [orders, vehicles, customers, range],
+    [orders, vehicles, customers, range, churnDays],
   );
 
   const { kpis, veiculoDestaque } = analytics;
@@ -159,9 +161,20 @@ export default function LavaJatoDashboardAnalytics({ companyId }: { companyId?: 
         </Card>
 
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-base">Radar de clientes sumidos</CardTitle>
-            <CardDescription>2+ lavagens no histórico e sem voltar há mais de 30 dias</CardDescription>
+          <CardHeader className="flex flex-row items-start justify-between gap-2 pb-2">
+            <div>
+              <CardTitle className="text-base">Radar de clientes sumidos</CardTitle>
+              <CardDescription>2+ lavagens no histórico e sem voltar há mais de {churnDays} dias</CardDescription>
+            </div>
+            <Select value={String(churnDays)} onValueChange={(v) => setChurnDays(Number(v))}>
+              <SelectTrigger className="h-8 w-[120px] shrink-0 text-xs"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="30">30 dias</SelectItem>
+                <SelectItem value="45">45 dias</SelectItem>
+                <SelectItem value="60">60 dias</SelectItem>
+                <SelectItem value="90">90 dias</SelectItem>
+              </SelectContent>
+            </Select>
           </CardHeader>
           <CardContent className="max-h-[360px] space-y-2 overflow-y-auto">
             {analytics.clientesSumidos.length === 0 && (

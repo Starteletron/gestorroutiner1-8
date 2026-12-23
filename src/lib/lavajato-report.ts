@@ -2,7 +2,7 @@ import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import * as XLSX from "xlsx";
 import { formatOrderNumber, elapsedSeconds, formatDuration, LAVAJATO_STATUS, type LavaJatoOrder } from "@/hooks/useLavaJato";
-import { computeLavaJatoAnalytics } from "@/lib/lavajato-analytics";
+import { computeLavaJatoAnalytics, orderRevenue, type CustomerInfo, type VehicleInfo } from "@/lib/lavajato-analytics";
 
 const brl = (v: number) => Number(v || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const dt = (s?: string | null) => (s ? new Date(s).toLocaleString("pt-BR") : "");
@@ -14,6 +14,10 @@ export interface ReportContext {
   de?: string;
   ate?: string;
   empresa?: string;
+  /** Opcional: permite classificar os veículos por tipo (carro, moto, SUV...) no resumo. */
+  vehicles?: VehicleInfo[];
+  /** Opcional: permite mascarar documento e obter telefone dos clientes no resumo. */
+  customers?: CustomerInfo[];
 }
 
 const statusLabel = (s: string) => LAVAJATO_STATUS.find((x) => x.key === s)?.label || (s === "cancelada" ? "Cancelada" : s);
@@ -65,11 +69,16 @@ function buildRows(ctx: ReportContext) {
 
 function summary(ctx: ReportContext) {
   const valid = ctx.orders.filter((o) => o.status !== "cancelada");
-  const total = valid.reduce((s, o) => s + Number(o.total || 0), 0);
+  const total = valid.reduce((s, o) => s + orderRevenue(o), 0);
   const byMethod = new Map<string, number>();
   valid.forEach((o) => {
     if (o.payment_splits && o.payment_splits.length > 0) {
-      o.payment_splits.forEach((p) => byMethod.set(p.label || p.method, (byMethod.get(p.label || p.method) || 0) + Number(p.amount || 0)));
+      o.payment_splits.forEach((p) => {
+        if (p.revenue_generating === false) return;
+        byMethod.set(p.label || p.method, (byMethod.get(p.label || p.method) || 0) + Number(p.amount || 0));
+      });
+    } else if (o.revenue_generating === false) {
+      // Venda sem geração de receita (ex.: cortesia) não entra no faturamento por forma de pagamento.
     } else if (o.pago && o.forma_pagamento) {
       byMethod.set(o.forma_pagamento, (byMethod.get(o.forma_pagamento) || 0) + Number(o.total || 0));
     } else {
@@ -90,7 +99,7 @@ function analyticsOf(ctx: ReportContext) {
   const dates = ctx.orders.map((o) => new Date(o.entrada_at).getTime()).filter((t) => !Number.isNaN(t));
   const from = ctx.de ? new Date(`${ctx.de}T00:00:00`) : dates.length ? new Date(Math.min(...dates)) : new Date(0);
   const to = ctx.ate ? new Date(`${ctx.ate}T23:59:59`) : dates.length ? new Date(Math.max(...dates)) : new Date();
-  return computeLavaJatoAnalytics({ orders: ctx.orders, from, to });
+  return computeLavaJatoAnalytics({ orders: ctx.orders, vehicles: ctx.vehicles, customers: ctx.customers, from, to });
 }
 
 const periodo = (ctx: ReportContext) =>
@@ -125,8 +134,19 @@ export function exportLavaJatoExcel(ctx: ReportContext) {
     ["Tipos de veículo", "Lavagens", "%", "Ticket médio"],
     ...a.veiculos.map((v) => [v.label, v.count, `${v.pct.toFixed(1)}%`, v.ticketMedio]),
     [],
-    ["Ranking de lavadores", "Veículos", "Faturamento", "Comissões"],
-    ...a.lavadores.slice(0, 10).map((w) => [w.nome, w.lavagens, w.faturamento, w.comissao]),
+    ["Ranking de lavadores", "Veículos", "Faturamento", "Comissões", "Tempo médio (min)"],
+    ...a.lavadores.slice(0, 10).map((w) => [w.nome, w.lavagens, w.faturamento, w.comissao, w.tempoMedioMin === null ? "" : Math.round(w.tempoMedioMin)]),
+    [],
+    ["Clientes atendidos", a.kpis.clientes],
+    ["Taxa de recorrência", `${a.kpis.taxaRecorrencia.toFixed(1)}%`],
+    ["Frequência média (dias)", a.kpis.frequenciaMediaDias === null ? "" : Number(a.kpis.frequenciaMediaDias.toFixed(1))],
+    ["Ticket médio por cliente", a.kpis.ticketMedioCliente],
+    [],
+    ["Clientes mais fiéis", "Lavagens", "Total gasto", "Última lavagem"],
+    ...a.topClientes.map((c) => [c.nome, c.lavagens, c.total, new Date(c.ultimaLavagem).toLocaleDateString("pt-BR")]),
+    [],
+    ["Clientes sumidos (30+ dias)", "Lavagens", "Total gasto", "Dias sem lavar"],
+    ...a.clientesSumidos.slice(0, 10).map((c) => [c.nome, c.lavagens, c.total, c.diasSemLavar]),
   ];
   const ws2 = XLSX.utils.aoa_to_sheet(resumo);
   ws2["!cols"] = [{ wch: 28 }, { wch: 22 }];
@@ -174,8 +194,41 @@ export function exportLavaJatoPdf(ctx: ReportContext) {
       theme: "grid",
       styles: { fontSize: 8 },
       headStyles: { fillColor: [30, 58, 95] },
-      head: [["Ranking de lavadores", "Veículos", "Faturamento", "Comissões"]],
-      body: a.lavadores.slice(0, 10).map((w) => [w.nome, String(w.lavagens), brl(w.faturamento), brl(w.comissao)]),
+      head: [["Ranking de lavadores", "Veículos", "Faturamento", "Comissões", "Tempo médio"]],
+      body: a.lavadores.slice(0, 10).map((w) => [
+        w.nome,
+        String(w.lavagens),
+        brl(w.faturamento),
+        brl(w.comissao),
+        w.tempoMedioMin === null ? "—" : formatDuration(Math.round(w.tempoMedioMin * 60)),
+      ]),
+    });
+  }
+  if (a.topClientes.length > 0) {
+    autoTable(doc, {
+      startY: (doc as any).lastAutoTable.finalY + 5,
+      theme: "grid",
+      styles: { fontSize: 8 },
+      headStyles: { fillColor: [30, 58, 95] },
+      head: [["Clientes mais fiéis", "Documento", "Placas", "Lavagens", "Total gasto", "Última lavagem"]],
+      body: a.topClientes.map((c) => [
+        c.nome,
+        c.documento,
+        c.placas.join(", ") || "—",
+        String(c.lavagens),
+        brl(c.total),
+        new Date(c.ultimaLavagem).toLocaleDateString("pt-BR"),
+      ]),
+    });
+  }
+  if (a.clientesSumidos.length > 0) {
+    autoTable(doc, {
+      startY: (doc as any).lastAutoTable.finalY + 5,
+      theme: "grid",
+      styles: { fontSize: 8 },
+      headStyles: { fillColor: [153, 27, 27] },
+      head: [["Clientes sumidos (30+ dias sem lavar)", "Lavagens", "Total gasto", "Dias sem lavar"]],
+      body: a.clientesSumidos.slice(0, 10).map((c) => [c.nome, String(c.lavagens), brl(c.total), String(c.diasSemLavar)]),
     });
   }
 

@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-23T03:16:13.658638+00:00",
+  "generated_at": "2026-12-23T03:20:35.749489+00:00",
   "files": [
     {
       "path": "last_part.sql",
@@ -1163,7 +1163,7 @@
     },
     {
       "path": "src/hooks/useServiceInvoices.ts",
-      "bytes": 18213
+      "bytes": 18448
     },
     {
       "path": "src/hooks/useFinanceiroScope.ts",
@@ -3027,7 +3027,7 @@
     },
     {
       "path": "src/components/fiscal/EmitServiceInvoiceDialog.tsx",
-      "bytes": 56190
+      "bytes": 58602
     },
     {
       "path": "src/components/home/DifferentialsSection.tsx",
@@ -3967,7 +3967,7 @@
     },
     {
       "path": "src/components/app/financeiro/NotasFiscaisTab.tsx",
-      "bytes": 83714
+      "bytes": 84042
     },
     {
       "path": "src/components/app/financeiro/DemonstrativoWorkflow.tsx",
@@ -4019,7 +4019,7 @@
     },
     {
       "path": "src/components/app/financeiro/EmitirNotaTab.tsx",
-      "bytes": 55809
+      "bytes": 58098
     },
     {
       "path": "src/components/app/financeiro/ReceivablePaymentDialog.tsx",
@@ -6748,6 +6748,10 @@
     {
       "path": "supabase/migrations/20240719000000_viabilidade_negocio.sql",
       "bytes": 4961
+    },
+    {
+      "path": "supabase/migrations/20270105000000_fiscal_invoices_environment.sql",
+      "bytes": 529
     },
     {
       "path": "supabase/migrations/20260220141650_8d6503e0-9f70-4bd2-8af9-5c383ab74738.sql",
@@ -24454,6 +24458,10 @@
     {
       "source": "src/components/fiscal/EmitServiceInvoiceDialog.tsx",
       "target": "@/lib/utils"
+    },
+    {
+      "source": "src/components/fiscal/EmitServiceInvoiceDialog.tsx",
+      "target": "sonner"
     },
     {
       "source": "src/components/fiscal/EmitServiceInvoiceDialog.tsx",

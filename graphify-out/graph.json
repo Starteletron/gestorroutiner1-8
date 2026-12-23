@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-23T01:58:42.639717+00:00",
+  "generated_at": "2026-12-23T02:06:27.895642+00:00",
   "files": [
     {
       "path": "last_part.sql",
@@ -1459,7 +1459,7 @@
     },
     {
       "path": "src/lib/lavajato-analytics.ts",
-      "bytes": 16947
+      "bytes": 17989
     },
     {
       "path": "src/lib/cnpj-card-parser.ts",
@@ -1563,7 +1563,7 @@
     },
     {
       "path": "src/lib/lavajato-report.ts",
-      "bytes": 8862
+      "bytes": 11371
     },
     {
       "path": "src/lib/trust-levels.ts",
@@ -3179,7 +3179,7 @@
     },
     {
       "path": "src/components/lavajato/LavaJatoDashboardAnalytics.tsx",
-      "bytes": 18660
+      "bytes": 19359
     },
     {
       "path": "src/components/lavajato/LavaJatoHistoricoTable.tsx",

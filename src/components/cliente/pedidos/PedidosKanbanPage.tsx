@@ -486,7 +486,7 @@ const PedidosKanbanPage = () => {
 
       // Contratos comerciais vinculados: a nota fiscal do serviço é emitida
       // pela empresa do contrato (não necessariamente a empresa selecionada).
-      const contractIds = Array.from(
+      const directContractIds = Array.from(
         new Set(
           [
             ...sales.map((s: any) => s.contract_id),
@@ -494,6 +494,36 @@ const PedidosKanbanPage = () => {
           ].filter(Boolean) as string[],
         ),
       );
+
+      // Pedidos/lavagens sem contract_id direto: quando o cliente está vinculado
+      // a um contrato comercial (tabela de clientes relacionados), o contrato é
+      // herdado para que o cartão exiba o nome do contrato (ex.: PROJETA).
+      const customerIdsWithoutContract = Array.from(
+        new Set(
+          [
+            ...sales.filter((s: any) => !s.contract_id).map((s: any) => s.customer_id),
+            ...lavajatoActive.filter((o: any) => !o.contract_id).map((o: any) => o.customer_id),
+          ].filter(Boolean) as string[],
+        ),
+      );
+      const contractIdsByCustomer: Record<string, string[]> = {};
+      if (customerIdsWithoutContract.length > 0) {
+        const { data: links } = await supabase
+          .from("company_commercial_contract_customers")
+          .select("contract_id, customer_id")
+          .in("customer_id", customerIdsWithoutContract);
+        ((links || []) as any[]).forEach((l) => {
+          if (!l.contract_id || !l.customer_id) return;
+          if (!contractIdsByCustomer[l.customer_id]) contractIdsByCustomer[l.customer_id] = [];
+          if (!contractIdsByCustomer[l.customer_id].includes(l.contract_id)) {
+            contractIdsByCustomer[l.customer_id].push(l.contract_id);
+          }
+        });
+      }
+      const linkedContractIds = Array.from(
+        new Set(Object.values(contractIdsByCustomer).flat()),
+      );
+      const contractIds = Array.from(new Set([...directContractIds, ...linkedContractIds]));
       const contractInfoById: Record<string, {
         company_id: string | null;
         company_name: string | null;
@@ -502,12 +532,13 @@ const PedidosKanbanPage = () => {
         counterparty_name: string | null;
         counterparty_document: string | null;
         customer_id: string | null;
+        status: string | null;
         tomador: any;
       }> = {};
       if (contractIds.length > 0) {
         const { data: contracts } = await supabase
           .from("company_commercial_contracts")
-          .select("id, company_id, contract_number, title, counterparty_name, counterparty_document, customer_id")
+          .select("id, company_id, contract_number, title, counterparty_name, counterparty_document, customer_id, status")
           .in("id", contractIds);
         const contractCompanyIds = Array.from(
           new Set(((contracts || []) as any[]).map((c) => c.company_id).filter(Boolean)),
@@ -573,15 +604,28 @@ const PedidosKanbanPage = () => {
             counterparty_name: c.counterparty_name || null,
             counterparty_document: c.counterparty_document || null,
             customer_id: c.customer_id || null,
+            status: c.status || null,
             tomador,
           };
         });
       }
       const withContract = (row: any) => {
-        const info = row?.contract_id ? contractInfoById[row.contract_id] : null;
+        let contractId: string | null = row?.contract_id || null;
+        if (!contractId && row?.customer_id) {
+          const linked = contractIdsByCustomer[row.customer_id];
+          if (linked && linked.length > 0) {
+            // Prefere um contrato ativo; senão usa o primeiro vinculado.
+            contractId =
+              linked.find((id) => contractInfoById[id] && (contractInfoById[id] as any).status === "ativo") ||
+              linked.find((id) => contractInfoById[id]) ||
+              null;
+          }
+        }
+        const info = contractId ? contractInfoById[contractId] : null;
         if (!info) return row;
         return {
           ...row,
+          contract_id: contractId,
           contract_number: info.contract_number,
           contract_title: info.title,
           contract_company_id: info.company_id,

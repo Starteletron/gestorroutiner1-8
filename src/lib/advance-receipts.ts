@@ -184,7 +184,7 @@ export const advanceReceiptMatchesNote = (r: AdvanceReceipt, note: AdvanceMatchT
     refMatch = !!nf && (refDigits === nf || hasNumber(ref, nf));
   } else if (note.kind === "sale") {
     const nums = [note.sale?.sale_number, note.sale?.order_numero]
-      .filter((v) => v !== null && v !== undefined && v !== "")
+      .filter((v) => v !== null && v !== undefined && String(v) !== "")
       .map((v) => String(v));
     refMatch = nums.some((n) => refDigits === n || hasNumber(ref, n));
   } else {

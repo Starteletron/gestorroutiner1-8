@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-23T00:16:52.574530+00:00",
+  "generated_at": "2026-12-23T00:28:10.147142+00:00",
   "files": [
     {
       "path": "last_part.sql",
@@ -1074,6 +1074,10 @@
       "bytes": 510
     },
     {
+      "path": "src/hooks/useTitlePayments.ts",
+      "bytes": 7660
+    },
+    {
       "path": "src/hooks/useProcessToAgenda.ts",
       "bytes": 6460
     },
@@ -1584,6 +1588,10 @@
     {
       "path": "src/lib/payroll-payments.ts",
       "bytes": 1009
+    },
+    {
+      "path": "src/lib/receivable-payments.ts",
+      "bytes": 5700
     },
     {
       "path": "src/lib/advance-receipts.ts",
@@ -3831,7 +3839,7 @@
     },
     {
       "path": "src/components/app/financeiro/ReceivableClientSheet.tsx",
-      "bytes": 26153
+      "bytes": 28684
     },
     {
       "path": "src/components/app/financeiro/CollapsibleSection.tsx",
@@ -3840,6 +3848,10 @@
     {
       "path": "src/components/app/financeiro/ReceivableKpiCards.tsx",
       "bytes": 3774
+    },
+    {
+      "path": "src/components/app/financeiro/ReceivableTitlePaymentsSheet.tsx",
+      "bytes": 16668
     },
     {
       "path": "src/components/app/financeiro/FinanceiroShell.tsx",
@@ -8804,6 +8816,30 @@
       "target": "react"
     },
     {
+      "source": "src/hooks/useTitlePayments.ts",
+      "target": "@tanstack/react-query"
+    },
+    {
+      "source": "src/hooks/useTitlePayments.ts",
+      "target": "@/integrations/supabase/client"
+    },
+    {
+      "source": "src/hooks/useTitlePayments.ts",
+      "target": "@/lib/receivable-payments"
+    },
+    {
+      "source": "src/hooks/useTitlePayments.ts",
+      "target": "@/lib/receivables"
+    },
+    {
+      "source": "src/hooks/useTitlePayments.ts",
+      "target": "@/lib/advance-receipts"
+    },
+    {
+      "source": "src/hooks/useTitlePayments.ts",
+      "target": "@/lib/customer-advances"
+    },
+    {
       "source": "src/hooks/useProcessToAgenda.ts",
       "target": "@tanstack/react-query"
     },
@@ -10098,6 +10134,18 @@
     {
       "source": "src/lib/tomador-import-template.ts",
       "target": "xlsx"
+    },
+    {
+      "source": "src/lib/receivable-payments.ts",
+      "target": "@/lib/payment-methods"
+    },
+    {
+      "source": "src/lib/receivable-payments.ts",
+      "target": "@/lib/advance-receipts"
+    },
+    {
+      "source": "src/lib/receivable-payments.ts",
+      "target": "@/lib/receivables"
     },
     {
       "source": "src/lib/advance-receipts.ts",
@@ -31913,6 +31961,10 @@
     },
     {
       "source": "src/components/app/financeiro/ReceivableClientSheet.tsx",
+      "target": "./ReceivableTitlePaymentsSheet"
+    },
+    {
+      "source": "src/components/app/financeiro/ReceivableClientSheet.tsx",
       "target": "@/lib/utils"
     },
     {
@@ -31962,6 +32014,66 @@
     {
       "source": "src/components/app/financeiro/ReceivableKpiCards.tsx",
       "target": "@/lib/utils"
+    },
+    {
+      "source": "src/components/app/financeiro/ReceivableTitlePaymentsSheet.tsx",
+      "target": "react"
+    },
+    {
+      "source": "src/components/app/financeiro/ReceivableTitlePaymentsSheet.tsx",
+      "target": "date-fns"
+    },
+    {
+      "source": "src/components/app/financeiro/ReceivableTitlePaymentsSheet.tsx",
+      "target": "lucide-react"
+    },
+    {
+      "source": "src/components/app/financeiro/ReceivableTitlePaymentsSheet.tsx",
+      "target": "@/components/ui/sheet"
+    },
+    {
+      "source": "src/components/app/financeiro/ReceivableTitlePaymentsSheet.tsx",
+      "target": "@/components/ui/badge"
+    },
+    {
+      "source": "src/components/app/financeiro/ReceivableTitlePaymentsSheet.tsx",
+      "target": "@/components/ui/button"
+    },
+    {
+      "source": "src/components/app/financeiro/ReceivableTitlePaymentsSheet.tsx",
+      "target": "@/components/ui/input"
+    },
+    {
+      "source": "src/components/app/financeiro/ReceivableTitlePaymentsSheet.tsx",
+      "target": "@/components/ui/table"
+    },
+    {
+      "source": "src/components/app/financeiro/ReceivableTitlePaymentsSheet.tsx",
+      "target": "@/lib/utils"
+    },
+    {
+      "source": "src/components/app/financeiro/ReceivableTitlePaymentsSheet.tsx",
+      "target": "@/lib/advance-receipts"
+    },
+    {
+      "source": "src/components/app/financeiro/ReceivableTitlePaymentsSheet.tsx",
+      "target": "@/lib/receivables"
+    },
+    {
+      "source": "src/components/app/financeiro/ReceivableTitlePaymentsSheet.tsx",
+      "target": "@/lib/receivable-payments"
+    },
+    {
+      "source": "src/components/app/financeiro/ReceivableTitlePaymentsSheet.tsx",
+      "target": "@/hooks/useTitlePayments"
+    },
+    {
+      "source": "src/components/app/financeiro/ReceivableTitlePaymentsSheet.tsx",
+      "target": "./AdvanceReceiptInfo"
+    },
+    {
+      "source": "src/components/app/financeiro/ReceivableTitlePaymentsSheet.tsx",
+      "target": "./ReceivableClientSheet"
     },
     {
       "source": "src/components/app/financeiro/FinanceiroShell.tsx",

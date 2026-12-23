@@ -20,7 +20,6 @@ import type { CustomerAdvance, CustomerAdvanceUsage } from "@/lib/customer-advan
 import { formatDateBr, paymentLabel } from "@/lib/customer-advances";
 
 export interface ReportNote extends ReceivableRow {
-  kind?: string;
   label: string;
   unitId?: string | null;
   sale?: any;

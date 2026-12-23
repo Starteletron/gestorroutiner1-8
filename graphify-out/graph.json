@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-23T03:22:16.942645+00:00",
+  "generated_at": "2026-12-23T03:31:59.023738+00:00",
   "files": [
     {
       "path": "last_part.sql",
@@ -2792,6 +2792,10 @@
     {
       "path": "src/components/cliente/FinancialTransactionLinkField.tsx",
       "bytes": 5107
+    },
+    {
+      "path": "src/components/cliente/ContractCustomersPicker.tsx",
+      "bytes": 4310
     },
     {
       "path": "src/components/cliente/ProductImportDialog.tsx",
@@ -21841,6 +21845,30 @@
     },
     {
       "source": "src/components/cliente/FinancialTransactionLinkField.tsx",
+      "target": "@/lib/utils"
+    },
+    {
+      "source": "src/components/cliente/ContractCustomersPicker.tsx",
+      "target": "react"
+    },
+    {
+      "source": "src/components/cliente/ContractCustomersPicker.tsx",
+      "target": "lucide-react"
+    },
+    {
+      "source": "src/components/cliente/ContractCustomersPicker.tsx",
+      "target": "@/components/ui/input"
+    },
+    {
+      "source": "src/components/cliente/ContractCustomersPicker.tsx",
+      "target": "@/components/ui/checkbox"
+    },
+    {
+      "source": "src/components/cliente/ContractCustomersPicker.tsx",
+      "target": "@/components/ui/button"
+    },
+    {
+      "source": "src/components/cliente/ContractCustomersPicker.tsx",
       "target": "@/lib/utils"
     },
     {

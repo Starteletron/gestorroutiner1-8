@@ -134,9 +134,13 @@ export function FiscalEmissaoTab({ companyId }: Props) {
       const token = sessionData?.session?.access_token;
       if (!token) throw new Error("Sessão expirada. Faça login novamente para salvar/validar a chave da Spedy.");
       // Garante que a chave da conta do escritório esteja disponível para a validação/sincronização.
-      await syncOfficeSpedyKeyToFiscalSettings(company?.tenant_id ?? null);
+      try {
+        await syncOfficeSpedyKeyToFiscalSettings(company?.tenant_id ?? null);
+      } catch (syncErr: any) {
+        toast.warning(syncErr?.message || "Não foi possível sincronizar a chave da conta Spedy com as configurações fiscais.");
+      }
       const { data, error } = await supabase.functions.invoke("spedy-company-config", {
-        body: { action, company_id: companyId, ...extra },
+        body: { action, company_id: companyId, environment, ...extra },
         headers: { Authorization: `Bearer ${token}` },
       });
 

@@ -65,11 +65,12 @@ export async function removeOfficeSpedyKey(tenantId: string, environment: SpedyE
  * fiscal_settings antes de validar/sincronizar a empresa na Spedy.
  */
 export async function syncOfficeSpedyKeyToFiscalSettings(tenantId?: string | null) {
-  if (!tenantId) return;
-  try {
-    await (supabase as any).rpc("sync_office_spedy_key_to_fiscal_settings", { p_tenant_id: tenantId });
-  } catch {
-    /* não bloqueia a ação principal */
+  // Sem tenant informado, o banco resolve pelo tenant do usuário logado.
+  const { error } = await (supabase as any).rpc("sync_office_spedy_key_to_fiscal_settings", {
+    p_tenant_id: tenantId ?? null,
+  });
+  if (error) {
+    throw new Error(error.message || "Falha ao sincronizar a chave da conta Spedy com as configurações fiscais.");
   }
 }
 

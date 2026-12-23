@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-23T02:46:24.166051+00:00",
+  "generated_at": "2026-12-23T02:56:57.257669+00:00",
   "files": [
     {
       "path": "last_part.sql",
@@ -4579,7 +4579,7 @@
     },
     {
       "path": "src/components/cliente/pedidos/pedidos-kanban-utils.ts",
-      "bytes": 31435
+      "bytes": 33397
     },
     {
       "path": "src/components/cliente/pedidos/KanbanInvoiceActions.tsx",
@@ -4591,7 +4591,7 @@
     },
     {
       "path": "src/components/cliente/pedidos/PedidosKanbanCard.tsx",
-      "bytes": 10675
+      "bytes": 11726
     },
     {
       "path": "src/components/cliente/pedidos/KanbanInvoiceDialog.tsx",
@@ -4599,7 +4599,7 @@
     },
     {
       "path": "src/components/cliente/pedidos/PedidosKanbanPage.tsx",
-      "bytes": 62413
+      "bytes": 66758
     },
     {
       "path": "src/components/cliente/compras/InboundInvoiceDetailSheet.tsx",

@@ -47,6 +47,13 @@ export interface KanbanOrderGroup {
   parcelas?: number;
   payment_status?: string | null;
   pago?: boolean;
+  /** Contrato comercial vinculado ao serviço. */
+  contract_id?: string | null;
+  contract_number?: string | null;
+  contract_title?: string | null;
+  /** Empresa do contrato — é ela quem emite a nota fiscal do serviço. */
+  issuer_company_id?: string | null;
+  issuer_company_name?: string | null;
 }
 
 export interface KanbanColumnConfig {
@@ -372,6 +379,11 @@ export const buildSaleGroups = (sales: any[], lavajatoBySaleId: Record<string, a
       parcelas: sale.parcelas || 1,
       payment_status: sale.payment_status || null,
       pago: lav?.pago ?? null,
+      contract_id: sale.contract_id || lav?.contract_id || null,
+      contract_number: sale.contract_number || lav?.contract_number || null,
+      contract_title: sale.contract_title || lav?.contract_title || null,
+      issuer_company_id: sale.contract_company_id || lav?.contract_company_id || null,
+      issuer_company_name: sale.contract_company_name || lav?.contract_company_name || null,
     } as KanbanOrderGroup;
   });
 
@@ -434,6 +446,11 @@ export const buildLavajatoGroups = (orders: any[]): KanbanOrderGroup[] =>
       vendedor: null,
       pago: order.pago ?? null,
       payment_status: order.pagamento_status || null,
+      contract_id: order.contract_id || null,
+      contract_number: order.contract_number || null,
+      contract_title: order.contract_title || null,
+      issuer_company_id: order.contract_company_id || null,
+      issuer_company_name: order.contract_company_name || null,
     } as KanbanOrderGroup;
   });
 
@@ -741,7 +758,34 @@ export const unifyBlockReason = (groups: KanbanOrderGroup[]): string | null => {
   if (!groupsSameCustomer(groups)) {
     return "Todos os pedidos selecionados precisam ser do mesmo cliente.";
   }
+  const issuerIds = Array.from(
+    new Set(groups.map((g) => g.issuer_company_id).filter(Boolean) as string[]),
+  );
+  if (issuerIds.length > 1) {
+    return "Os pedidos selecionados têm contratos de empresas diferentes — a nota precisa ser emitida por cada empresa do contrato.";
+  }
   return null;
+};
+
+/**
+ * Empresa emitente da nota fiscal do serviço: quando o serviço tem contrato
+ * comercial vinculado, a nota é emitida pela empresa do contrato.
+ */
+export const groupIssuerCompanyId = (
+  group: KanbanOrderGroup,
+  fallback?: string | null,
+): string | null => group.issuer_company_id || fallback || null;
+
+/** Empresa emitente comum a todos os grupos (ou o fallback quando divergem). */
+export const groupsIssuerCompanyId = (
+  groups: KanbanOrderGroup[],
+  fallback?: string | null,
+): string | null => {
+  const ids = Array.from(
+    new Set(groups.map((g) => g.issuer_company_id).filter(Boolean) as string[]),
+  );
+  if (ids.length === 1) return ids[0];
+  return fallback || null;
 };
 
 /** Converte o grupo do Kanban no formato esperado pelos diálogos fiscais. */

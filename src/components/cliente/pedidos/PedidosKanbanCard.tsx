@@ -173,6 +173,28 @@ const PedidosKanbanCard = ({
         </div>
       )}
 
+      {/* Contrato comercial: a nota fiscal do serviço é emitida pela empresa do contrato */}
+      {group.contract_id && (
+        <div className="mb-1.5">
+          <span
+            className={cn(
+              "inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[10px] font-semibold max-w-full",
+              isDark
+                ? "border-violet-400/30 bg-violet-400/10 text-violet-200"
+                : "border-violet-300 bg-violet-50 text-violet-700",
+            )}
+            title={`Contrato ${group.contract_number || ""}${group.contract_title ? ` · ${group.contract_title}` : ""}${group.issuer_company_name ? ` — NF emitida por ${group.issuer_company_name}` : ""}`}
+          >
+            <FileText className="h-2.5 w-2.5 shrink-0" />
+            <span className="truncate">
+              {group.issuer_company_name
+                ? `NF por ${group.issuer_company_name}`
+                : group.contract_title || group.contract_number || "Contrato"}
+            </span>
+          </span>
+        </div>
+      )}
+
       {/* Corpo: miniatura + produto + cliente */}
       <div className="flex items-start gap-2">
         <div

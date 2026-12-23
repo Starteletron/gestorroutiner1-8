@@ -57,6 +57,7 @@ import {
   groupMonthKey,
   groupOrders,
   groupPrimaryProduct,
+  groupsIssuerCompanyId,
   hasIssuedInvoice,
   isEligibleForBatch,
   isServiceGroup,
@@ -238,6 +239,24 @@ const LavajatoOrderDetail = ({
           <span className={cn("text-base font-bold", theme.textPrimary)}>{formatBRL(group.totalPrice)}</span>
         </div>
 
+        {group.contract_id && (
+          <div
+            className={cn(
+              "rounded-lg border px-3 py-2 text-xs flex flex-wrap items-center gap-2",
+              isDark ? "border-violet-400/30 bg-violet-400/10 text-violet-200" : "border-violet-300 bg-violet-50 text-violet-700",
+            )}
+          >
+            <FileText className="h-3.5 w-3.5 shrink-0" />
+            <span className="font-semibold">
+              Contrato {group.contract_number || ""}
+              {group.contract_title ? ` · ${group.contract_title}` : ""}
+            </span>
+            {group.issuer_company_name && (
+              <span className="opacity-90">— NF emitida por {group.issuer_company_name}</span>
+            )}
+          </div>
+        )}
+
         {group.observacao && (
           <p className={cn("text-xs", theme.textSecondary)}>Observações: {group.observacao}</p>
         )}
@@ -278,6 +297,8 @@ const PedidosKanbanPage = () => {
   const [serviceInvoiceOpen, setServiceInvoiceOpen] = useState(false);
   const [servicePrefill, setServicePrefill] = useState<ServiceInvoicePrefill | undefined>(undefined);
   const [serviceTargetGroups, setServiceTargetGroups] = useState<KanbanOrderGroup[]>([]);
+  /** Empresa emitente da NFS-e (empresa do contrato quando o serviço tem contrato). */
+  const [serviceIssuerCompanyId, setServiceIssuerCompanyId] = useState<string | null>(null);
   const [batchProductOpen, setBatchProductOpen] = useState(false);
   const [batchServiceOpen, setBatchServiceOpen] = useState(false);
   const [pendingServiceBatch, setPendingServiceBatch] = useState(false);
@@ -301,7 +322,7 @@ const PedidosKanbanPage = () => {
 
       const SALES_SELECT = `id, company_id, sale_number, customer_id, customer_name, customer_document,
              total, payment_method, parcelas, status, payment_status, pipeline_stage, notes, created_at, quote_id,
-             tipo_venda, is_service_sale, fiscal_scenario_id,
+             tipo_venda, is_service_sale, fiscal_scenario_id, contract_id,
              spedy_invoice_status, spedy_invoice_number, spedy_invoice_pdf_url,
              nota_fiscal_url, nota_fiscal_numero, nota_fiscal_chave,
              sale_items(id, product_id, service_catalog_id, product_name, quantity, unit_price, discount, total, source_company_id),
@@ -309,7 +330,7 @@ const PedidosKanbanPage = () => {
              pdv_customers:customer_id(nome, telefone, email, cpf_cnpj)`;
 
       const LAVAJATO_SELECT =
-        "id, company_id, numero, status, total, placa, cliente_nome, customer_id, forma_pagamento, forma_pagamento_prevista, pago, pagamento_status, observacoes, comprovante_url, entrada_at, created_at, sale_id, nota_fiscal_numero, nota_fiscal_url, nota_fiscal_chave, lavajato_order_items(id, tipo, nome, quantidade, preco_unitario, total)";
+        "id, company_id, numero, status, total, placa, cliente_nome, customer_id, forma_pagamento, forma_pagamento_prevista, pago, pagamento_status, observacoes, comprovante_url, entrada_at, created_at, sale_id, contract_id, nota_fiscal_numero, nota_fiscal_url, nota_fiscal_chave, lavajato_order_items(id, tipo, nome, quantidade, preco_unitario, total)";
 
       // No mês selecionado as lavagens finalizadas também entram (são as que
       // geram faturamento pendente de nota); em "todos" ficam só as ativas.
@@ -447,14 +468,64 @@ const PedidosKanbanPage = () => {
         if (row.origin_id) canceledInvoiceOrigins.add(String(row.origin_id));
       });
 
+      // Contratos comerciais vinculados: a nota fiscal do serviço é emitida
+      // pela empresa do contrato (não necessariamente a empresa selecionada).
+      const contractIds = Array.from(
+        new Set(
+          [
+            ...sales.map((s: any) => s.contract_id),
+            ...lavajatoActive.map((o: any) => o.contract_id),
+          ].filter(Boolean) as string[],
+        ),
+      );
+      const contractInfoById: Record<string, { company_id: string | null; company_name: string | null; contract_number: string | null; title: string | null }> = {};
+      if (contractIds.length > 0) {
+        const { data: contracts } = await supabase
+          .from("company_commercial_contracts")
+          .select("id, company_id, contract_number, title")
+          .in("id", contractIds);
+        const contractCompanyIds = Array.from(
+          new Set(((contracts || []) as any[]).map((c) => c.company_id).filter(Boolean)),
+        ) as string[];
+        const companyNameById: Record<string, string> = {};
+        if (contractCompanyIds.length > 0) {
+          const { data: companies } = await supabase
+            .from("companies")
+            .select("id, nome_fantasia, razao_social")
+            .in("id", contractCompanyIds);
+          ((companies || []) as any[]).forEach((co) => {
+            companyNameById[co.id] = co.nome_fantasia || co.razao_social || "";
+          });
+        }
+        ((contracts || []) as any[]).forEach((c) => {
+          contractInfoById[c.id] = {
+            company_id: c.company_id || null,
+            company_name: companyNameById[c.company_id] || null,
+            contract_number: c.contract_number || null,
+            title: c.title || null,
+          };
+        });
+      }
+      const withContract = (row: any) => {
+        const info = row?.contract_id ? contractInfoById[row.contract_id] : null;
+        if (!info) return row;
+        return {
+          ...row,
+          contract_number: info.contract_number,
+          contract_title: info.title,
+          contract_company_id: info.company_id,
+          contract_company_name: info.company_name,
+        };
+      };
+
       const salesWithCancel = sales.map((s: any) =>
-        canceledInvoiceOrigins.has(s.id) ? { ...s, invoice_canceled: true } : s,
+        withContract(canceledInvoiceOrigins.has(s.id) ? { ...s, invoice_canceled: true } : s),
       );
       const storeOrdersWithCancel = storeOrders.map((o: any) =>
         canceledInvoiceOrigins.has(o.id) ? { ...o, status: "cancelado" } : o,
       );
       const lavajatoWithCancel = lavajatoActive.map((o: any) =>
-        canceledInvoiceOrigins.has(o.id) ? { ...o, status: "cancelada" } : o,
+        withContract(canceledInvoiceOrigins.has(o.id) ? { ...o, status: "cancelada" } : o),
       );
 
       // Notas canceladas sem pedido comercial carregado (avulsas ou de origem
@@ -811,7 +882,17 @@ const PedidosKanbanPage = () => {
   };
 
   const openServiceEmission = (targets: KanbanOrderGroup[]) => {
+    const issuerIds = Array.from(
+      new Set(targets.map((g) => g.issuer_company_id).filter(Boolean) as string[]),
+    );
+    if (issuerIds.length > 1) {
+      toast.error(
+        "Os pedidos selecionados têm contratos de empresas diferentes — a nota precisa ser emitida por cada empresa do contrato.",
+      );
+      return;
+    }
     setServiceTargetGroups(targets);
+    setServiceIssuerCompanyId(groupsIssuerCompanyId(targets, companyId || null));
     setServicePrefill(buildServicePrefill(targets));
     setServiceInvoiceOpen(true);
   };
@@ -908,6 +989,16 @@ const PedidosKanbanPage = () => {
     if (selectedGroups.length === 0) return;
     const service = selectedServiceGroups;
     const product = selectedProductGroups;
+    // Serviços com contratos de empresas diferentes: cada empresa emite a sua nota.
+    const serviceIssuers = Array.from(
+      new Set(service.map((g) => g.issuer_company_id).filter(Boolean) as string[]),
+    );
+    if (serviceIssuers.length > 1) {
+      toast.error(
+        "Os serviços selecionados têm contratos de empresas diferentes. Selecione apenas os pedidos de uma empresa do contrato por vez.",
+      );
+      return;
+    }
     if (service.length > 0 && product.length > 0) {
       toast.info(
         `Serviço e mercadoria são emitidos separadamente: ${service.length} NFS-e e ${product.length} NF-e.`,
@@ -1368,6 +1459,9 @@ const PedidosKanbanPage = () => {
                       </p>
                       <p className={cn("text-[10px]", theme.textSecondary)}>
                         {groupItemCount(group)} {groupItemCount(group) === 1 ? "item" : "itens"} · {paymentLabel(group.forma_pagamento)} · {deliveryLabel(group.forma_entrega)}
+                        {group.contract_id && group.issuer_company_name
+                          ? ` · NF por ${group.issuer_company_name}`
+                          : ""}
                       </p>
                     </div>
                     <span className={cn("text-sm font-bold shrink-0 sm:order-3", theme.textPrimary)}>
@@ -1464,11 +1558,14 @@ const PedidosKanbanPage = () => {
 
       {/* Emissão de NFS-e (serviços / Lava-Jato) */}
       <EmitServiceInvoiceDialog
-        companyId={companyId || ""}
+        companyId={serviceIssuerCompanyId || companyId || ""}
         open={serviceInvoiceOpen}
         onOpenChange={(v) => {
           setServiceInvoiceOpen(v);
-          if (!v) setServiceTargetGroups([]);
+          if (!v) {
+            setServiceTargetGroups([]);
+            setServiceIssuerCompanyId(null);
+          }
         }}
         prefill={servicePrefill}
         onEmitted={async (result: any) => {
@@ -1529,7 +1626,7 @@ const PedidosKanbanPage = () => {
           }
         }}
         orders={selectedServiceGroups.map(buildInvoiceOrder)}
-        companyId={companyId || ""}
+        companyId={groupsIssuerCompanyId(selectedServiceGroups, companyId || null) || companyId || ""}
         environment={environment}
         onDone={() => {
           void syncServiceBatchStatus();

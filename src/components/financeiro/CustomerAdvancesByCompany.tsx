@@ -1,9 +1,8 @@
-import { Fragment, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { format, startOfMonth, startOfYear, subMonths } from "date-fns";
 import {
   AlertTriangle,
   Building2,
-  ChevronDown,
   ChevronRight,
   Coins,
   Loader2,
@@ -19,6 +18,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import {
@@ -68,7 +68,7 @@ interface ByCompanyProps {
   initialCompanyId?: string;
 }
 
-/** Visão do escritório: adiantamentos agrupados por CLIENTE, com expansão e histórico de utilização. */
+/** Visão do escritório: adiantamentos agrupados por CLIENTE; ao clicar, abre o painel lateral com os créditos. */
 export default function CustomerAdvancesByCompany({ initialCompanyId }: ByCompanyProps) {
   const { companies, loadingCompanies } = useFinanceiroScope();
   const companyIds = useMemo(() => companies.map((c) => c.id), [companies]);
@@ -80,7 +80,7 @@ export default function CustomerAdvancesByCompany({ initialCompanyId }: ByCompan
   const [situation, setSituation] = useState<AdvanceSituationFilter>("todos");
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
-  const [expandedKey, setExpandedKey] = useState<string | null>(null);
+  const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const [detail, setDetail] = useState<CustomerAdvance | null>(null);
   const [canceling, setCanceling] = useState<CustomerAdvance | null>(null);
   const [newCompanyId, setNewCompanyId] = useState<string | null>(null);
@@ -118,25 +118,22 @@ export default function CustomerAdvancesByCompany({ initialCompanyId }: ByCompan
     [groups, companySearch],
   );
 
-  /** Ao abrir com uma empresa escolhida no seletor, expande o primeiro cliente dela. */
+  /** Ao abrir com uma empresa escolhida no seletor, abre o painel lateral do primeiro cliente dela. */
   useEffect(() => {
-    if (!initialCompanyId || expandedKey) return;
+    if (!initialCompanyId || selectedKey) return;
     const first = groups.find((g) => g.companyIds.includes(initialCompanyId));
-    if (first) setExpandedKey(first.key);
-  }, [initialCompanyId, groups, expandedKey]);
+    if (first) setSelectedKey(first.key);
+  }, [initialCompanyId, groups, selectedKey]);
 
-  /** Indicadores respeitam o escopo: cliente expandido (selecionado) ou consolidado dos clientes visíveis. */
+  const selectedGroup = useMemo(() => groups.find((g) => g.key === selectedKey) || null, [groups, selectedKey]);
+
+  /** Indicadores respeitam o escopo: cliente aberto no painel lateral ou consolidado dos clientes visíveis. */
   const scoped = useMemo(() => {
-    const list = expandedKey ? filteredAdvances.filter((a) => {
-      const g = groups.find((x) => x.key === expandedKey);
-      return g ? g.advances.some((ga) => ga.id === a.id) : false;
-    }) : filteredAdvances;
+    const list = selectedGroup ? selectedGroup.advances : filteredAdvances;
     const ids = new Set(list.map((a) => a.id));
     const scopedUsages = usages.filter((u) => ids.has(u.advance_id));
     return summarizeAdvances(list, scopedUsages);
-  }, [filteredAdvances, usages, expandedKey, groups]);
-
-  const expandedGroup = useMemo(() => groups.find((g) => g.key === expandedKey) || null, [groups, expandedKey]);
+  }, [filteredAdvances, usages, selectedGroup]);
 
   const detailUsages = useMemo(
     () => (detail ? usages.filter((u) => u.advance_id === detail.id) : []),
@@ -165,8 +162,6 @@ export default function CustomerAdvancesByCompany({ initialCompanyId }: ByCompan
       setTo(isoDate(today));
     }
   };
-
-  const toggleGroup = (key: string) => setExpandedKey((prev) => (prev === key ? null : key));
 
   const openNewAdvance = () => {
     if (companies.length === 0) {
@@ -205,17 +200,17 @@ export default function CustomerAdvancesByCompany({ initialCompanyId }: ByCompan
       <div className="space-y-1.5">
         <div className="flex flex-wrap items-center gap-2">
           <p className="text-xs text-muted-foreground">
-            Indicadores {expandedGroup ? "do cliente selecionado" : "consolidados dos clientes visíveis"}
+            Indicadores {selectedGroup ? "do cliente selecionado" : "consolidados dos clientes visíveis"}
           </p>
-          {expandedGroup && (
+          {selectedGroup && (
             <Badge variant="secondary" className="gap-1 text-[10px]">
               <Building2 className="h-3 w-3" />
-              {expandedGroup.clienteNome}
+              {selectedGroup.clienteNome}
               <button
                 type="button"
                 className="ml-1 rounded hover:bg-muted"
                 title="Ver consolidado"
-                onClick={() => setExpandedKey(null)}
+                onClick={() => setSelectedKey(null)}
               >
                 <X className="h-3 w-3" />
               </button>
@@ -344,77 +339,56 @@ export default function CustomerAdvancesByCompany({ initialCompanyId }: ByCompan
                   </TableHeader>
                   <TableBody>
                     {rows.map((group) => {
-                      const open = expandedKey === group.key;
+                      const open = selectedKey === group.key;
                       const saldo = group.summary.saldoDisponivel || 0;
                       return (
-                        <Fragment key={group.key}>
-                          <TableRow
-                            className={cn(
-                              "cursor-pointer transition-colors hover:bg-muted/40",
-                              open && "bg-muted/40",
-                            )}
-                            onClick={() => toggleGroup(group.key)}
-                          >
-                            <TableCell className="pr-0">
-                              <button
-                                type="button"
-                                aria-label={`${open ? "Recolher" : "Expandir"} adiantamentos de ${group.clienteNome}`}
-                                className="flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-primary/10 hover:text-primary"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  toggleGroup(group.key);
-                                }}
-                              >
-                                {open ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
-                              </button>
-                            </TableCell>
-                            <TableCell className="font-medium">
-                              <span className="block">{group.clienteNome}</span>
-                              <span className="mt-0.5 block text-xs text-muted-foreground">
-                                {formatDoc(group.clienteDoc)}
-                              </span>
-                            </TableCell>
-                            <TableCell className="text-center tabular-nums">{group.advances.length}</TableCell>
-                            <TableCell className="whitespace-nowrap text-right tabular-nums">
-                              {formatBRL(group.summary.totalRecebido)}
-                            </TableCell>
-                            <TableCell className="whitespace-nowrap text-right tabular-nums text-sky-600 dark:text-sky-400">
-                              {formatBRL(group.summary.totalCompensado)}
-                            </TableCell>
-                            <TableCell
-                              className={cn(
-                                "whitespace-nowrap text-right font-semibold tabular-nums",
-                                saldo > 0 ? "text-emerald-600 dark:text-emerald-400" : "text-muted-foreground",
-                              )}
-                            >
-                              {formatBRL(saldo)}
-                            </TableCell>
-                            <TableCell className="text-center tabular-nums text-emerald-600 dark:text-emerald-400">
-                              {group.summary.comSaldo}
-                            </TableCell>
-                            <TableCell className="text-center tabular-nums text-sky-600 dark:text-sky-400">
-                              {group.summary.compensados}
-                            </TableCell>
-                            <TableCell className="text-center tabular-nums text-muted-foreground">
-                              {group.summary.cancelados}
-                            </TableCell>
-                          </TableRow>
-                          {open && (
-                            <TableRow className="bg-muted/20 hover:bg-muted/20">
-                              <TableCell colSpan={9} className="p-3 sm:p-4">
-                                <CustomerAdvancesCompanyPanel
-                                  advances={group.advances}
-                                  usages={usages}
-                                  accountName={accountName}
-                                  companyName={companyNameById}
-                                  onOpenUsage={(a) => setDetail(a)}
-                                  onCancel={(a) => setCanceling(a)}
-                                  onNew={() => setNewCompanyId(group.companyIds[0] || companies[0]?.id || null)}
-                                />
-                              </TableCell>
-                            </TableRow>
+                        <TableRow
+                          key={group.key}
+                          className={cn(
+                            "cursor-pointer transition-colors hover:bg-muted/40",
+                            open && "bg-muted/40",
                           )}
-                        </Fragment>
+                          onClick={() => setSelectedKey(group.key)}
+                        >
+                          <TableCell className="pr-0">
+                            <span
+                              aria-label={`Abrir adiantamentos de ${group.clienteNome}`}
+                              className="flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-primary/10 hover:text-primary"
+                            >
+                              <ChevronRight className="h-4 w-4" />
+                            </span>
+                          </TableCell>
+                          <TableCell className="font-medium">
+                            <span className="block">{group.clienteNome}</span>
+                            <span className="mt-0.5 block text-xs text-muted-foreground">
+                              {formatDoc(group.clienteDoc)}
+                            </span>
+                          </TableCell>
+                          <TableCell className="text-center tabular-nums">{group.advances.length}</TableCell>
+                          <TableCell className="whitespace-nowrap text-right tabular-nums">
+                            {formatBRL(group.summary.totalRecebido)}
+                          </TableCell>
+                          <TableCell className="whitespace-nowrap text-right tabular-nums text-sky-600 dark:text-sky-400">
+                            {formatBRL(group.summary.totalCompensado)}
+                          </TableCell>
+                          <TableCell
+                            className={cn(
+                              "whitespace-nowrap text-right font-semibold tabular-nums",
+                              saldo > 0 ? "text-emerald-600 dark:text-emerald-400" : "text-muted-foreground",
+                            )}
+                          >
+                            {formatBRL(saldo)}
+                          </TableCell>
+                          <TableCell className="text-center tabular-nums text-emerald-600 dark:text-emerald-400">
+                            {group.summary.comSaldo}
+                          </TableCell>
+                          <TableCell className="text-center tabular-nums text-sky-600 dark:text-sky-400">
+                            {group.summary.compensados}
+                          </TableCell>
+                          <TableCell className="text-center tabular-nums text-muted-foreground">
+                            {group.summary.cancelados}
+                          </TableCell>
+                        </TableRow>
                       );
                     })}
                   </TableBody>
@@ -426,89 +400,104 @@ export default function CustomerAdvancesByCompany({ initialCompanyId }: ByCompan
           {/* Cartões agrupados por cliente — celular */}
           <div className="space-y-2 md:hidden">
             {rows.map((group) => {
-              const open = expandedKey === group.key;
+              const open = selectedKey === group.key;
               const saldo = group.summary.saldoDisponivel || 0;
               return (
-                <div key={group.key} className="rounded-xl border border-border bg-card shadow-sm">
-                  <button
-                    type="button"
-                    onClick={() => toggleGroup(group.key)}
-                    className="w-full p-3 text-left transition-colors active:bg-muted/50"
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0">
-                        <p className="truncate text-sm font-semibold text-foreground">{group.clienteNome}</p>
-                        <p className="text-[11px] text-muted-foreground">{formatDoc(group.clienteDoc)}</p>
-                      </div>
-                      {open ? (
-                        <ChevronDown className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
-                      ) : (
-                        <ChevronRight className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
-                      )}
-                    </div>
-                    <div className="mt-2 grid grid-cols-3 gap-2 rounded-lg bg-muted/40 p-2 text-[11px]">
-                      <div>
-                        <p className="text-muted-foreground">Recebido</p>
-                        <p className="font-medium tabular-nums">{formatBRL(group.summary.totalRecebido)}</p>
-                      </div>
-                      <div>
-                        <p className="text-muted-foreground">Compensado</p>
-                        <p className="font-medium tabular-nums text-sky-600 dark:text-sky-400">
-                          {formatBRL(group.summary.totalCompensado)}
-                        </p>
-                      </div>
-                      <div>
-                        <p className="text-muted-foreground">Saldo</p>
-                        <p
-                          className={cn(
-                            "font-semibold tabular-nums",
-                            saldo > 0 ? "text-emerald-600 dark:text-emerald-400" : "text-muted-foreground",
-                          )}
-                        >
-                          {formatBRL(saldo)}
-                        </p>
-                      </div>
-                    </div>
-                    <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[10px] text-muted-foreground">
-                      <Badge variant="secondary" className="text-[10px]">
-                        {group.advances.length} {group.advances.length === 1 ? "adiantamento" : "adiantamentos"}
-                      </Badge>
-                      {group.summary.comSaldo > 0 && (
-                        <Badge className="bg-emerald-600 text-[10px] text-white hover:bg-emerald-600/90">
-                          {group.summary.comSaldo} ativo(s)
-                        </Badge>
-                      )}
-                      {group.summary.compensados > 0 && (
-                        <Badge variant="outline" className="text-[10px]">
-                          {group.summary.compensados} quitado(s)
-                        </Badge>
-                      )}
-                      {group.summary.cancelados > 0 && (
-                        <Badge variant="outline" className="text-[10px]">
-                          {group.summary.cancelados} cancelado(s)
-                        </Badge>
-                      )}
-                    </div>
-                  </button>
-                  {open && (
-                    <div className="border-t border-border p-3">
-                      <CustomerAdvancesCompanyPanel
-                        advances={group.advances}
-                        usages={usages}
-                        accountName={accountName}
-                        companyName={companyNameById}
-                        onOpenUsage={(a) => setDetail(a)}
-                        onCancel={(a) => setCanceling(a)}
-                        onNew={() => setNewCompanyId(group.companyIds[0] || companies[0]?.id || null)}
-                      />
-                    </div>
+                <button
+                  key={group.key}
+                  type="button"
+                  onClick={() => setSelectedKey(group.key)}
+                  className={cn(
+                    "w-full rounded-xl border border-border bg-card p-3 text-left shadow-sm transition-colors active:bg-muted/50",
+                    open && "border-primary/50",
                   )}
-                </div>
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-semibold text-foreground">{group.clienteNome}</p>
+                      <p className="text-[11px] text-muted-foreground">{formatDoc(group.clienteDoc)}</p>
+                    </div>
+                    <ChevronRight className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
+                  </div>
+                  <div className="mt-2 grid grid-cols-3 gap-2 rounded-lg bg-muted/40 p-2 text-[11px]">
+                    <div>
+                      <p className="text-muted-foreground">Recebido</p>
+                      <p className="font-medium tabular-nums">{formatBRL(group.summary.totalRecebido)}</p>
+                    </div>
+                    <div>
+                      <p className="text-muted-foreground">Compensado</p>
+                      <p className="font-medium tabular-nums text-sky-600 dark:text-sky-400">
+                        {formatBRL(group.summary.totalCompensado)}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-muted-foreground">Saldo</p>
+                      <p
+                        className={cn(
+                          "font-semibold tabular-nums",
+                          saldo > 0 ? "text-emerald-600 dark:text-emerald-400" : "text-muted-foreground",
+                        )}
+                      >
+                        {formatBRL(saldo)}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[10px] text-muted-foreground">
+                    <Badge variant="secondary" className="text-[10px]">
+                      {group.advances.length} {group.advances.length === 1 ? "adiantamento" : "adiantamentos"}
+                    </Badge>
+                    {group.summary.comSaldo > 0 && (
+                      <Badge className="bg-emerald-600 text-[10px] text-white hover:bg-emerald-600/90">
+                        {group.summary.comSaldo} ativo(s)
+                      </Badge>
+                    )}
+                    {group.summary.compensados > 0 && (
+                      <Badge variant="outline" className="text-[10px]">
+                        {group.summary.compensados} quitado(s)
+                      </Badge>
+                    )}
+                    {group.summary.cancelados > 0 && (
+                      <Badge variant="outline" className="text-[10px]">
+                        {group.summary.cancelados} cancelado(s)
+                      </Badge>
+                    )}
+                  </div>
+                </button>
               );
             })}
           </div>
         </>
       )}
+
+      {/* Painel lateral do cliente: adiantamentos individuais */}
+      <Sheet open={!!selectedGroup} onOpenChange={(open) => !open && setSelectedKey(null)}>
+        <SheetContent side="right" className="flex w-full flex-col gap-0 overflow-y-auto p-0 sm:max-w-5xl">
+          <SheetHeader className="space-y-1 border-b border-border p-4 text-left">
+            <SheetTitle className="flex items-center gap-2 text-base">
+              <Building2 className="h-4 w-4 text-primary" />
+              {selectedGroup?.clienteNome || "Adiantamentos do cliente"}
+            </SheetTitle>
+            <SheetDescription className="text-xs">
+              {selectedGroup
+                ? `${formatDoc(selectedGroup.clienteDoc)} • ${selectedGroup.advances.length} adiantamento(s) • Saldo disponível ${formatBRL(selectedGroup.summary.saldoDisponivel)}`
+                : ""}
+            </SheetDescription>
+          </SheetHeader>
+          {selectedGroup && (
+            <div className="p-4">
+              <CustomerAdvancesCompanyPanel
+                advances={selectedGroup.advances}
+                usages={usages}
+                accountName={accountName}
+                companyName={companyNameById}
+                onOpenUsage={(a) => setDetail(a)}
+                onCancel={(a) => setCanceling(a)}
+                onNew={() => setNewCompanyId(selectedGroup.companyIds[0] || companies[0]?.id || null)}
+              />
+            </div>
+          )}
+        </SheetContent>
+      </Sheet>
 
       {/* Histórico de utilização do adiantamento */}
       <CustomerAdvanceUsagesSheet

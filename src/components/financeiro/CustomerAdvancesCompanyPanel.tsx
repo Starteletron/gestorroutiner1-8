@@ -72,7 +72,7 @@ export default function CustomerAdvancesCompanyPanel({
       {advances.length === 0 ? (
         <div className="flex flex-col items-center gap-1 rounded-xl border border-dashed border-border py-8 text-center">
           <Coins className="h-6 w-6 text-muted-foreground/50" />
-          <p className="text-sm font-medium text-foreground">Nenhum adiantamento nesta empresa</p>
+          <p className="text-sm font-medium text-foreground">Nenhum adiantamento para este cliente</p>
           <p className="text-xs text-muted-foreground">
             Clique em “Novo adiantamento” para registrar o primeiro recebimento antecipado.
           </p>

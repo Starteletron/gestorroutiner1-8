@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-23T12:21:27.788698+00:00",
+  "generated_at": "2026-12-23T12:33:53.456199+00:00",
   "files": [
     {
       "path": "last_part.sql",
@@ -1231,7 +1231,7 @@
     },
     {
       "path": "src/hooks/useOfficeSpedyCredentials.ts",
-      "bytes": 2712
+      "bytes": 3463
     },
     {
       "path": "src/hooks/useSiteSubmoduleConfig.ts",
@@ -4115,7 +4115,7 @@
     },
     {
       "path": "src/components/app/empresas/FiscalEmissaoTab.tsx",
-      "bytes": 31630
+      "bytes": 31850
     },
     {
       "path": "src/components/app/empresas/ParcelamentosTab.tsx",
@@ -6168,6 +6168,10 @@
     {
       "path": "supabase/migrations/20260328150927_31d7dbd9-b034-438a-b12a-2ab7844903d1.sql",
       "bytes": 3850
+    },
+    {
+      "path": "supabase/migrations/20270107000000_sync_office_spedy_key_to_fiscal_settings.sql",
+      "bytes": 7622
     },
     {
       "path": "supabase/migrations/20260304172244_ff7d387c-d1c5-4dfd-bc14-85a6f59d302d.sql",

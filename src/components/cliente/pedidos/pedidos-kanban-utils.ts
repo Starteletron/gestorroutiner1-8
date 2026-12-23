@@ -1,13 +1,4 @@
-import {
-  Clock,
-  CheckCircle2,
-  FileText,
-  Package,
-  Truck,
-  PackageCheck,
-  XCircle,
-  type LucideIcon,
-} from "lucide-react";
+import { Clock, FileText, XCircle, type LucideIcon } from "lucide-react";
 
 export type KanbanStatus =
   | "pendente"
@@ -67,53 +58,27 @@ export interface KanbanColumnConfig {
 }
 
 /**
- * Colunas do Kanban com rótulos contextuais: empresas sem o módulo Lava-Jato
- * não veem menções a lavagem/veículos.
+ * Colunas do Kanban focadas exclusivamente no fluxo fiscal de faturamento:
+ * Pendentes (sem nota autorizada), NF Emitida e Cancelados.
  */
-export const getKanbanColumns = (hasLavajato: boolean): KanbanColumnConfig[] => [
-  { key: "pendente", label: "Pendentes", hint: "Aguardando confirmação/pagamento", icon: Clock, color: "#f59e0b" },
-  { key: "confirmado", label: "Confirmados", hint: "Pagamento confirmado, pronto para faturamento", icon: CheckCircle2, color: "#3b82f6" },
-  { key: "nf_emitida", label: "NF Emitida", hint: "Nota fiscal emitida", icon: FileText, color: "#10b981" },
-  hasLavajato
-    ? {
-        key: "em_preparacao",
-        label: "Em Preparação / Em Lavagem",
-        hint: "Separação no armazém ou lavagem em andamento",
-        icon: Package,
-        color: "#8b5cf6",
-      }
-    : {
-        key: "em_preparacao",
-        label: "Em Preparação",
-        hint: "Separação e conferência de mercadorias no armazém",
-        icon: Package,
-        color: "#8b5cf6",
-      },
-  {
-    key: "enviado",
-    label: "Prontos / A Caminho",
-    hint: hasLavajato
-      ? "Em transporte ou aguardando retirada"
-      : "Pronto para envio ou aguardando retirada",
-    icon: Truck,
-    color: "#06b6d4",
-  },
-  { key: "entregue", label: "Entregues / Concluídos", hint: "Concluído", icon: PackageCheck, color: "#059669" },
-  {
-    key: "cancelado",
-    label: "Cancelados",
-    hint: hasLavajato ? "Pedidos, vendas ou lavagens canceladas" : "Pedidos ou vendas canceladas",
-    icon: XCircle,
-    color: "#ef4444",
-  },
+export const getKanbanColumns = (_hasLavajato = false): KanbanColumnConfig[] => [
+  { key: "pendente", label: "Pendentes", hint: "Aguardando emissão de nota fiscal", icon: Clock, color: "#f59e0b" },
+  { key: "nf_emitida", label: "NF Emitida", hint: "Nota fiscal emitida e autorizada", icon: FileText, color: "#10b981" },
+  { key: "cancelado", label: "Cancelados", hint: "Pedidos ou notas canceladas", icon: XCircle, color: "#ef4444" },
 ];
 
-/** Lista padrão (empresa com Lava-Jato) — mantida para compatibilidade. */
-export const KANBAN_COLUMNS: KanbanColumnConfig[] = getKanbanColumns(true);
+/** Lista padrão das colunas do Kanban. */
+export const KANBAN_COLUMNS: KanbanColumnConfig[] = getKanbanColumns(false);
 
-export const getColumnConfig = (status: KanbanStatus, hasLavajato = true): KanbanColumnConfig => {
+/** Etapas legadas que passam a ser agrupadas em "Pendentes". */
+const LEGACY_PENDING_STATUSES: KanbanStatus[] = ["confirmado", "em_preparacao", "enviado", "entregue"];
+
+export const getColumnConfig = (status: KanbanStatus, hasLavajato = false): KanbanColumnConfig => {
   const columns = getKanbanColumns(hasLavajato);
-  return columns.find((c) => c.key === status) ?? columns[0];
+  const found = columns.find((c) => c.key === status);
+  if (found) return found;
+  if (LEGACY_PENDING_STATUSES.includes(status)) return columns[0];
+  return columns[0];
 };
 
 const STATUS_PRIORITY: Record<KanbanStatus, number> = {
@@ -126,38 +91,30 @@ const STATUS_PRIORITY: Record<KanbanStatus, number> = {
   cancelado: 6,
 };
 
-const VALID_STATUSES: KanbanStatus[] = [
-  "pendente",
-  "confirmado",
-  "nf_emitida",
-  "em_preparacao",
-  "enviado",
-  "entregue",
-  "cancelado",
-];
-
-const isKanbanStatus = (value: unknown): value is KanbanStatus =>
-  VALID_STATUSES.includes(String(value || "").toLowerCase() as KanbanStatus);
-
-/** Normaliza o status de pedidos da loja online (store_orders). */
+/**
+ * Normaliza o status de pedidos da loja online (store_orders).
+ * Fluxo fiscal: só existe "nf_emitida" quando há nota; cancelados à parte;
+ * todo o restante (inclusive pagos/concluídos sem nota) fica em "pendente".
+ */
 export const normalizeStatus = (status?: string | null): KanbanStatus => {
   const s = String(status || "").toLowerCase();
   if (s === "cancelada" || s === "cancelado" || s === "cancelled" || s === "canceled") return "cancelado";
   if (s === "nf_emitida" || s === "nf_emitida_manual") return "nf_emitida";
-  if (s === "processando") return "em_preparacao";
-  if (s === "nf_rejeitada") return "confirmado";
-  if (isKanbanStatus(s)) return s;
   return "pendente";
 };
 
-/** Normaliza o status operacional das ordens do Lava-Jato. */
+/** Normaliza o status de um pedido da loja considerando a nota fiscal anexada. */
+const normalizeStoreOrderStatus = (order: any): KanbanStatus => {
+  const base = normalizeStatus(order?.status);
+  if (base === "cancelado") return "cancelado";
+  if (order?.nota_fiscal_numero || order?.nota_fiscal_url) return "nf_emitida";
+  return base;
+};
+
+/** Normaliza o status operacional das ordens do Lava-Jato (fluxo fiscal). */
 export const normalizeLavajatoStatus = (status?: string | null): KanbanStatus => {
   const s = String(status || "").toLowerCase();
   if (s === "cancelada" || s === "cancelado") return "cancelado";
-  if (s === "finalizada" || s === "finalizado") return "entregue";
-  if (s === "aguardando_retirada" || s === "pronta") return "enviado";
-  if (s === "em_lavagem" || s === "pausada" || s === "em_execucao") return "em_preparacao";
-  if (s === "aguardando" || s === "aberto" || s === "aguardando_inicio") return "pendente";
   return "pendente";
 };
 
@@ -174,49 +131,40 @@ const hasAuthorizedInvoice = (sale: any): boolean => {
   return false;
 };
 
-/** Normaliza o status de vendas (PDV, balcão e Lava-Jato). */
+/**
+ * Normaliza o status de vendas (PDV, balcão e Lava-Jato) para o fluxo fiscal:
+ * 1) cancelada (venda ou nota) → "cancelado";
+ * 2) nota autorizada → "nf_emitida";
+ * 3) qualquer venda ativa sem nota (mesmo paga/concluída) → "pendente".
+ */
 export const normalizeSaleStatus = (sale: any, lavajatoStatus?: string | null): KanbanStatus => {
   const raw = String(sale?.status || "").toLowerCase();
   if (raw === "cancelada" || raw === "cancelado") return "cancelado";
   // Nota fiscal cancelada leva o pedido para a coluna "Cancelados",
   // mesmo que a venda continue marcada como emitida/concluída.
   if (sale?.invoice_canceled || isCanceledInvoiceStatus(sale?.spedy_invoice_status)) return "cancelado";
-  if (isKanbanStatus(sale?.pipeline_stage)) return sale.pipeline_stage as KanbanStatus;
+  const stage = String(sale?.pipeline_stage || "").toLowerCase();
+  if (stage === "cancelado" || stage === "cancelada") return "cancelado";
   if (hasAuthorizedInvoice(sale)) return "nf_emitida";
-  if (lavajatoStatus) {
-    const lav = normalizeLavajatoStatus(lavajatoStatus);
-    if (lav === "em_preparacao" || lav === "enviado") return lav;
-  }
-  const pay = String(sale?.payment_status || "").toLowerCase();
-  if (pay === "pendente" || pay === "parcial" || raw === "aberta" || raw === "pendente") return "pendente";
-  if (raw === "concluida" || raw === "concluído" || raw === "paga") return "entregue";
-  return "confirmado";
+  if (stage === "nf_emitida") return "nf_emitida";
+  if (lavajatoStatus && normalizeLavajatoStatus(lavajatoStatus) === "cancelado") return "cancelado";
+  return "pendente";
 };
 
+/** Ação rápida do cartão: em "Pendentes" a única ação é emitir a nota fiscal. */
 export const NEXT_STATUS: Partial<Record<KanbanStatus, { status: KanbanStatus; label: string }>> = {
-  pendente: { status: "confirmado", label: "Confirmar" },
-  confirmado: { status: "em_preparacao", label: "Preparar pedido" },
-  nf_emitida: { status: "em_preparacao", label: "Preparar pedido" },
-  em_preparacao: { status: "enviado", label: "Enviar" },
-  enviado: { status: "entregue", label: "Entregar" },
+  pendente: { status: "nf_emitida", label: "Emitir NF" },
 };
 
 /**
- * Próxima etapa do cartão com rótulo contextual. Empresas sem Lava-Jato nunca
- * exibem "Lavar"; empresas com Lava-Jato usam "Lavar" apenas em ordens de lavagem.
+ * Próxima etapa do cartão. Em "Pendentes" retorna "Emitir NF" (abre o diálogo
+ * fiscal); nas demais colunas não há avanço manual.
  */
 export const getNextStatus = (
   status: KanbanStatus,
-  hasLavajato = true,
-  isLavajatoOrder = false,
-): { status: KanbanStatus; label: string } | undefined => {
-  const next = NEXT_STATUS[status];
-  if (!next) return undefined;
-  if (status === "confirmado" || status === "nf_emitida") {
-    return { ...next, label: hasLavajato && isLavajatoOrder ? "Lavar" : "Preparar pedido" };
-  }
-  return next;
-};
+  _hasLavajato = true,
+  _isLavajatoOrder = false,
+): { status: KanbanStatus; label: string } | undefined => NEXT_STATUS[status];
 
 export const PAYMENT_LABELS: Record<string, string> = {
   pix: "PIX",
@@ -286,9 +234,15 @@ export const groupOrders = (orders: any[]): KanbanOrderGroup[] => {
       if (order.order_number && (!lastGroup.order_number || order.order_number < lastGroup.order_number)) {
         lastGroup.order_number = order.order_number;
       }
-      const nextStatus = normalizeStatus(order.status);
+      const nextStatus = normalizeStoreOrderStatus(order);
       if (STATUS_PRIORITY[nextStatus] > STATUS_PRIORITY[lastGroup.status]) {
         lastGroup.status = nextStatus;
+      }
+      if (order.nota_fiscal_numero && !lastGroup.nota_fiscal_numero) {
+        lastGroup.nota_fiscal_numero = order.nota_fiscal_numero;
+      }
+      if (order.nota_fiscal_url && !lastGroup.nota_fiscal_url) {
+        lastGroup.nota_fiscal_url = order.nota_fiscal_url;
       }
       continue;
     }
@@ -310,7 +264,7 @@ export const groupOrders = (orders: any[]): KanbanOrderGroup[] => {
       customer_id: order.customer_id || null,
       items: [order],
       totalPrice: toNumber(order.preco_total),
-      status: normalizeStatus(order.status),
+      status: normalizeStoreOrderStatus(order),
       forma_pagamento: order.forma_pagamento || null,
       forma_entrega: order.forma_entrega || null,
       observacao: order.observacao || null,
@@ -465,9 +419,11 @@ export const buildLavajatoGroups = (orders: any[]): KanbanOrderGroup[] =>
             ],
       totalPrice: toNumber(order.total),
       status:
-        order.nota_fiscal_numero && normalizeLavajatoStatus(order.status) === "pendente"
-          ? "nf_emitida"
-          : normalizeLavajatoStatus(order.status),
+        normalizeLavajatoStatus(order.status) === "cancelado"
+          ? "cancelado"
+          : order.nota_fiscal_numero || order.nota_fiscal_url
+            ? "nf_emitida"
+            : "pendente",
       forma_pagamento: order.forma_pagamento || order.forma_pagamento_prevista || null,
       forma_entrega: "retirada",
       observacao: order.observacoes || null,
@@ -686,9 +642,9 @@ export const isServiceGroup = (group: KanbanOrderGroup): boolean => {
   return items.length > 0 && items.every((it: any) => it.service_catalog_id || !it.product_id);
 };
 
-/** Elegível para emissão em lote: em aberto/confirmado e ainda sem nota. */
+/** Elegível para emissão em lote: pendente de nota fiscal. */
 export const isEligibleForBatch = (group: KanbanOrderGroup): boolean =>
-  !hasIssuedInvoice(group) && (group.status === "pendente" || group.status === "confirmado");
+  !hasIssuedInvoice(group) && group.status === "pendente";
 
 /** Identidade do cliente para permitir unificação em uma única nota. */
 export const groupCustomerKey = (group: KanbanOrderGroup): string => {

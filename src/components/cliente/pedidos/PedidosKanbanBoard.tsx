@@ -129,6 +129,11 @@ const KanbanColumn = ({
               Solte um pedido aqui para emitir a nota fiscal
             </p>
           )}
+          {status === "pendente" && (
+            <p className={cn("text-[10px] mt-1 font-medium", isDark ? "text-amber-300" : "text-amber-700")}>
+              Sem nota fiscal autorizada
+            </p>
+          )}
           <p className={cn("text-[11px] font-semibold mt-1", theme.textPrimary)}>{formatBRL(total)}</p>
         </div>
         {onToggleCollapse && (
@@ -209,7 +214,10 @@ const PedidosKanbanBoard = ({
       cancelado: [],
     };
     groups.forEach((group) => {
-      map[group.status].push(group);
+      // Fluxo fiscal: qualquer etapa legada sem nota cai em "Pendentes".
+      const bucket: KanbanStatus =
+        group.status === "nf_emitida" || group.status === "cancelado" ? group.status : "pendente";
+      map[bucket].push(group);
     });
     return map;
   }, [groups]);
@@ -233,6 +241,7 @@ const PedidosKanbanBoard = ({
     const isLavajatoOrder = group.origem === "lavajato" || group.tipo_venda === "lava-jato";
     const next = getNextStatus(group.status, hasLavajato, isLavajatoOrder);
     if (!next) return;
+    // "Emitir NF": o pai intercepta e abre o diálogo fiscal (NF-e ou NFS-e).
     onMove(group, next.status);
   };
 

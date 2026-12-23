@@ -611,8 +611,6 @@ const PedidosKanbanPage = () => {
       if (group.origem === "sale" && group.sale_id) {
         const patch: Record<string, any> = { pipeline_stage: status };
         if (status === "cancelado") patch.status = "cancelada";
-        else if (status === "entregue") patch.status = "concluida";
-        else if (status === "pendente") patch.payment_status = "pendente";
         const { error } = await supabase.from("sales").update(patch as any).eq("id", group.sale_id);
         if (error) throw error;
         if (group.lavajato_order_id) {
@@ -778,7 +776,28 @@ const PedidosKanbanPage = () => {
       toast.info("Esta nota fiscal cancelada não possui pedido comercial vinculado para movimentar.");
       return;
     }
-    if (status === group.status) return;
+    // Etapas legadas (confirmado, em preparação, enviado, entregue) contam como "pendente".
+    const currentStatus: KanbanStatus =
+      group.status === "nf_emitida" || group.status === "cancelado" ? group.status : "pendente";
+    if (status === currentStatus) return;
+
+    // Pedido/nota cancelada não volta para o fluxo ativo.
+    if (group.status === "cancelado") {
+      toast.info("Pedidos e notas canceladas não podem ser reabertos pelo Kanban.");
+      return;
+    }
+
+    // Fluxo fiscal: pedido com nota autorizada não volta para "Pendentes".
+    if (status === "pendente" && hasIssuedInvoice(group)) {
+      toast.info("Este pedido já possui nota fiscal autorizada. Para voltar a pendente, cancele a nota.");
+      return;
+    }
+
+    // Cancelamento de pedido com nota autorizada deve passar pelo cancelamento fiscal.
+    if (status === "cancelado" && hasIssuedInvoice(group)) {
+      toast.info("Para cancelar, use o selo da nota fiscal no cartão e cancele a nota na SEFAZ.");
+      return;
+    }
 
     // Arrastar para "NF Emitida" sem nota autorizada → abre a emissão fiscal
     if (status === "nf_emitida" && !hasIssuedInvoice(group)) {
@@ -808,8 +827,17 @@ const PedidosKanbanPage = () => {
 
   const handleToggleSelectionMode = () => {
     setSelectionMode((prev) => {
-      if (prev) setSelectedKeys([]);
-      return !prev;
+      if (prev) {
+        setSelectedKeys([]);
+        return false;
+      }
+      // Ao entrar no modo lote, já seleciona os pedidos pendentes de nota.
+      const pending = filteredGroups.filter(isEligibleForBatch).map((g) => g.key);
+      setSelectedKeys(pending);
+      if (pending.length === 0) {
+        toast.info("Nenhum pedido pendente de nota fiscal no filtro atual.");
+      }
+      return true;
     });
   };
 

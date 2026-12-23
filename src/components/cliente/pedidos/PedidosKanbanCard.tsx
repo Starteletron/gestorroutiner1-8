@@ -70,7 +70,11 @@ const PedidosKanbanCard = ({
   const product = firstItem?.product_id ? productsMap[firstItem.product_id] : null;
   const thumb = product?.image_url || product?.thumbnail || null;
   const isLavajato = group.origem === "lavajato" || group.tipo_venda === "lava-jato";
-  const next = getNextStatus(group.status, hasLavajato, isLavajato);
+  // Fluxo fiscal: etapas legadas sem nota são tratadas como "pendente".
+  const effectiveStatus =
+    group.status === "nf_emitida" || group.status === "cancelado" ? group.status : "pendente";
+  const next = getNextStatus(effectiveStatus, hasLavajato, isLavajato);
+  const isEmitAction = next?.status === "nf_emitida";
   const itemCount = groupItemCount(group);
   const badge = originBadge(group, hasLavajato);
   const BadgeIcon = badge.icon;
@@ -231,7 +235,7 @@ const PedidosKanbanCard = ({
         </div>
       </div>
 
-      {/* Ação rápida: avançar etapa */}
+      {/* Ação rápida: emitir nota fiscal (fluxo fiscal) */}
       {canWrite && next && (
         <button
           type="button"
@@ -241,14 +245,17 @@ const PedidosKanbanCard = ({
           }}
           onPointerDown={(e) => e.stopPropagation()}
           className={cn(
-            "mt-2 w-full flex items-center justify-center gap-1 rounded-md border px-2 py-2 sm:py-1 text-[11px] font-medium transition-colors",
-            isDark
-              ? "border-white/10 bg-white/5 text-white/80 hover:bg-white/10"
-              : "border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100",
+            "mt-2 w-full flex items-center justify-center gap-1 rounded-md border px-2 py-2 sm:py-1.5 text-[11px] font-semibold transition-colors",
+            isEmitAction
+              ? "border-emerald-600 bg-emerald-600 text-white hover:bg-emerald-700"
+              : isDark
+                ? "border-white/10 bg-white/5 text-white/80 hover:bg-white/10"
+                : "border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100",
           )}
         >
+          {isEmitAction && <FileText className="h-3 w-3" />}
           {next.label}
-          <ArrowRight className="h-3 w-3" />
+          {!isEmitAction && <ArrowRight className="h-3 w-3" />}
         </button>
       )}
 

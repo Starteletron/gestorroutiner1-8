@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-23T14:24:35.959525+00:00",
+  "generated_at": "2026-12-23T14:37:11.365212+00:00",
   "files": [
     {
       "path": "last_part.sql",
@@ -4607,7 +4607,7 @@
     },
     {
       "path": "src/components/cliente/pedidos/pedidos-kanban-utils.ts",
-      "bytes": 41997
+      "bytes": 42334
     },
     {
       "path": "src/components/cliente/pedidos/KanbanInvoiceActions.tsx",
@@ -4627,7 +4627,7 @@
     },
     {
       "path": "src/components/cliente/pedidos/PedidosKanbanPage.tsx",
-      "bytes": 84324
+      "bytes": 85116
     },
     {
       "path": "src/components/cliente/compras/InboundInvoiceDetailSheet.tsx",
@@ -7756,6 +7756,10 @@
     {
       "path": "supabase/migrations/20260109125352_c5a83409-8c4c-47eb-a106-339f79e36645.sql",
       "bytes": 1003
+    },
+    {
+      "path": "supabase/migrations/20270112000000_canceled_invoice_returns_all_linked_orders.sql",
+      "bytes": 5329
     },
     {
       "path": "supabase/migrations/20260820180858_a565103f-36cc-474b-b588-d27623660396.sql",

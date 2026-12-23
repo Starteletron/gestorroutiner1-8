@@ -667,9 +667,12 @@ export const isServiceGroup = (group: KanbanOrderGroup): boolean => {
   return items.length > 0 && items.every((it: any) => it.service_catalog_id || !it.product_id);
 };
 
-/** Elegível para emissão em lote: pendente de nota fiscal. */
+/** Elegível para emissão em lote: qualquer pedido em aberto (não cancelado) sem nota fiscal autorizada. */
 export const isEligibleForBatch = (group: KanbanOrderGroup): boolean =>
-  !hasIssuedInvoice(group) && group.status === "pendente";
+  group.origem !== "fiscal_invoice" &&
+  group.status !== "cancelado" &&
+  !group.invoice_canceled &&
+  !hasIssuedInvoice(group);
 
 /** Identidade do cliente para permitir unificação em uma única nota. */
 export const groupCustomerKey = (group: KanbanOrderGroup): string => {

@@ -63,7 +63,7 @@ const PedidosKanbanCard = ({
   const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({
     id: `card:${group.key}`,
     data: { group },
-    disabled: !canWrite || selectionMode,
+    disabled: !canWrite || selectionMode || selected,
   });
 
   const firstItem = group.items[0];
@@ -104,8 +104,8 @@ const PedidosKanbanCard = ({
         selected && (isDark ? "ring-2 ring-emerald-400/70" : "ring-2 ring-emerald-500/70"),
       )}
     >
-      {/* Checkbox de seleção em lote */}
-      {selectionMode && eligible && (
+      {/* Checkbox de seleção para emissão em lote — sempre visível em pedidos elegíveis */}
+      {canWrite && eligible && (
         <button
           type="button"
           onClick={(e) => {
@@ -114,13 +114,18 @@ const PedidosKanbanCard = ({
           }}
           onPointerDown={(e) => e.stopPropagation()}
           title={selected ? "Desmarcar pedido" : "Selecionar pedido para emissão em lote"}
+          aria-pressed={selected}
           className={cn(
-            "absolute -top-2 -left-2 z-10 h-5 w-5 rounded-md border flex items-center justify-center transition-colors",
+            "absolute -top-2 -left-2 z-10 h-5 w-5 rounded-md border flex items-center justify-center transition-all",
             selected
-              ? "bg-emerald-600 border-emerald-600 text-white"
-              : isDark
-                ? "bg-slate-900 border-white/30 text-transparent hover:border-emerald-400"
-                : "bg-white border-slate-300 text-transparent hover:border-emerald-500",
+              ? "bg-emerald-600 border-emerald-600 text-white shadow-sm"
+              : selectionMode
+                ? isDark
+                  ? "bg-slate-900 border-white/30 text-transparent hover:border-emerald-400"
+                  : "bg-white border-slate-300 text-transparent hover:border-emerald-500"
+                : isDark
+                  ? "bg-slate-900/90 border-white/20 text-transparent opacity-70 hover:opacity-100 hover:border-emerald-400"
+                  : "bg-white/90 border-slate-300 text-transparent opacity-70 hover:opacity-100 hover:border-emerald-500",
           )}
         >
           <Check className="h-3 w-3" />

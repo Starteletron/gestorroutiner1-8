@@ -872,9 +872,25 @@ const PedidosKanbanPage = () => {
       toast.info("Este pedido já possui nota fiscal ou não está em aberto.");
       return;
     }
+    setSelectionMode(true);
     setSelectedKeys((prev) =>
       prev.includes(group.key) ? prev.filter((k) => k !== group.key) : [...prev, group.key],
     );
+  };
+
+  const eligibleFilteredGroups = useMemo(
+    () => filteredGroups.filter(isEligibleForBatch),
+    [filteredGroups],
+  );
+
+  const handleSelectAllEligible = () => {
+    const keys = eligibleFilteredGroups.map((g) => g.key);
+    if (keys.length === 0) {
+      toast.info("Nenhum pedido pendente de nota fiscal no filtro atual.");
+      return;
+    }
+    setSelectionMode(true);
+    setSelectedKeys(keys);
   };
 
   const handleToggleSelectionMode = () => {
@@ -883,10 +899,8 @@ const PedidosKanbanPage = () => {
         setSelectedKeys([]);
         return false;
       }
-      // Ao entrar no modo lote, já seleciona os pedidos pendentes de nota.
-      const pending = filteredGroups.filter(isEligibleForBatch).map((g) => g.key);
-      setSelectedKeys(pending);
-      if (pending.length === 0) {
+      setSelectedKeys([]);
+      if (eligibleFilteredGroups.length === 0) {
         toast.info("Nenhum pedido pendente de nota fiscal no filtro atual.");
       }
       return true;
@@ -1175,8 +1189,27 @@ const PedidosKanbanPage = () => {
             )}
           >
             <CheckSquare className="h-3.5 w-3.5" />
-            {selectionMode ? "Sair da seleção" : "Emitir NF em Lote"}
+            {selectionMode
+              ? selectedGroups.length > 0
+                ? `Sair da seleção (${selectedGroups.length})`
+                : "Sair da seleção"
+              : "Emitir NF em Lote"}
           </Button>
+
+          {selectionMode && (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={handleSelectAllEligible}
+              disabled={eligibleFilteredGroups.length === 0}
+              title="Marcar todos os pedidos sem nota fiscal do filtro atual"
+              className="h-10 sm:h-8 text-xs gap-1.5 flex-1 sm:flex-none"
+            >
+              <CheckSquare className="h-3.5 w-3.5" />
+              Selecionar todos ({eligibleFilteredGroups.length})
+            </Button>
+          )}
 
           <div
             className={cn(
@@ -1254,16 +1287,45 @@ const PedidosKanbanPage = () => {
               const product = firstItem?.product_id ? productsMap[firstItem.product_id] : null;
               const thumb = product?.image_url || product?.thumbnail || null;
               const isLavajatoGroup = group.origem === "lavajato" || group.tipo_venda === "lava-jato";
+              const eligible = isEligibleForBatch(group);
+              const isSelected = selectedKeys.includes(group.key);
               return (
-                <button
+                <div
                   key={group.key}
-                  type="button"
-                  onClick={() => handleOpen(group)}
                   className={cn(
-                    "w-full text-left flex flex-col gap-2 px-3 py-3 transition-colors sm:flex-row sm:items-center sm:gap-3 sm:py-2.5",
+                    "w-full flex items-center gap-2 px-3 transition-colors",
                     isDark ? "hover:bg-white/5" : "hover:bg-slate-50",
+                    isSelected && (isDark ? "bg-emerald-500/10" : "bg-emerald-50"),
                   )}
                 >
+                  {canEditOrders && eligible && (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        toggleSelect(group);
+                      }}
+                      title={isSelected ? "Desmarcar pedido" : "Selecionar pedido para emissão em lote"}
+                      aria-pressed={isSelected}
+                      className={cn(
+                        "h-5 w-5 shrink-0 rounded-md border flex items-center justify-center transition-colors",
+                        isSelected
+                          ? "bg-emerald-600 border-emerald-600 text-white"
+                          : isDark
+                            ? "bg-slate-900 border-white/30 text-transparent hover:border-emerald-400"
+                            : "bg-white border-slate-300 text-transparent hover:border-emerald-500",
+                      )}
+                    >
+                      <Check className="h-3 w-3" />
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => handleOpen(group)}
+                    className={cn(
+                      "flex-1 min-w-0 text-left flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:gap-3 sm:py-2.5",
+                    )}
+                  >
                   {/* Linha superior no mobile: origem, nº, status e valor */}
                   <div className="flex items-center gap-2 w-full sm:contents">
                     <div
@@ -1321,7 +1383,8 @@ const PedidosKanbanPage = () => {
                   <span className={cn("text-[10px] sm:hidden", theme.textSecondary)}>
                     {format(new Date(group.date), "dd/MM/yyyy HH:mm", { locale: ptBR })}
                   </span>
-                </button>
+                  </button>
+                </div>
               );
             })
           )}

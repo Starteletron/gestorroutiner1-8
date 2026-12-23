@@ -65,6 +65,8 @@ export interface SaleReceivableExecution {
 export interface SaleReceivable {
   id: string;
   company_id: string;
+  /** Filial de origem da venda (quando a venda foi lançada pela filial). */
+  branch_id: string | null;
   customer_id: string | null;
   cliente: string;
   created_at: string;
@@ -106,7 +108,7 @@ export const useSaleReceivables = (companyIds: string[]) => {
     queryFn: async (): Promise<SaleReceivable[]> => {
       const { data: sales, error } = await db
         .from("sales")
-        .select("id, company_id, customer_id, customer_name, customer_document, total, subtotal, discount, amount_paid, payment_status, payment_method, due_date, created_at, is_service_sale, notes, sale_number, tipo_venda, contract_id, contract_execution_id")
+        .select("id, company_id, branch_id, customer_id, customer_name, customer_document, total, subtotal, discount, amount_paid, payment_status, payment_method, due_date, created_at, is_service_sale, notes, sale_number, tipo_venda, contract_id, contract_execution_id")
         .in("company_id", companyIds)
         .in("payment_status", ["pendente", "parcial"])
         .neq("status", "cancelada")
@@ -175,6 +177,7 @@ export const useSaleReceivables = (companyIds: string[]) => {
           return {
             id: s.id,
             company_id: s.company_id,
+            branch_id: s.branch_id || null,
             customer_id: s.customer_id,
             cliente: s.customer_name || "Sem cliente identificado",
             created_at: s.created_at,

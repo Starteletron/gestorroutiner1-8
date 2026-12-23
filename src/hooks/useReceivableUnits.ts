@@ -24,9 +24,9 @@ export const unitKindLabel = (unit: Pick<ReceivableUnit, "isMatriz">) => (unit.i
 
 /**
  * Unidades vinculadas à empresa do contexto (matriz + filiais cadastradas).
- * Reaproveita o relacionamento companies.matriz_id / get_company_branches e
- * respeita as regras de acesso do banco: a leitura em `companies` passa pela RLS,
- * então só aparecem as unidades que o usuário pode consultar.
+ * As filiais vêm da RPC `get_company_branches` (SECURITY DEFINER), que devolve
+ * id, razão social, nome fantasia, CNPJ e status sem depender da RLS de `companies`.
+ * Assim o seletor enxerga a filial mesmo quando o usuário só está vinculado à matriz.
  */
 export function useReceivableUnits(companyId: string) {
   const { data, isLoading } = useQuery({
@@ -36,48 +36,74 @@ export function useReceivableUnits(companyId: string) {
     queryFn: async (): Promise<{ units: ReceivableUnit[]; matrizId: string }> => {
       const db = supabase as any;
 
-      const { data: current, error: currentError } = await db
-        .from("companies")
-        .select("id, matriz_id, razao_social, nome_fantasia, cnpj, status")
-        .eq("id", companyId)
-        .maybeSingle();
-      if (currentError) throw currentError;
+      // Empresa do contexto (matriz ou filial). Se a RLS bloquear, seguimos com os dados da RPC.
+      let current: any = null;
+      try {
+        const { data: row } = await db
+          .from("companies")
+          .select("id, matriz_id, razao_social, nome_fantasia, cnpj, status")
+          .eq("id", companyId)
+          .maybeSingle();
+        current = row || null;
+      } catch {
+        current = null;
+      }
 
       const matrizId = current?.matriz_id || companyId;
 
-      let branchIds: string[] = [];
+      // Filiais retornadas pela RPC (não passam pela RLS de companies).
+      let branchRows: any[] = [];
       try {
-        const { data: branchRows, error: branchError } = await db.rpc("get_company_branches", {
-          p_company_id: matrizId,
-        });
-        if (!branchError) branchIds = ((branchRows || []) as any[]).map((b) => String(b.id)).filter(Boolean);
+        const { data: rows, error } = await db.rpc("get_company_branches", { p_company_id: matrizId });
+        if (!error) branchRows = (rows || []) as any[];
       } catch {
-        branchIds = [];
+        branchRows = [];
       }
 
-      const ids = Array.from(new Set([companyId, matrizId, ...branchIds].filter(Boolean)));
-
-      const { data: rows, error } = await db
-        .from("companies")
-        .select("id, razao_social, nome_fantasia, cnpj, matriz_id, status")
-        .in("id", ids);
-      if (error) throw error;
-
-      const toUnit = (c: any): ReceivableUnit => ({
+      const toUnit = (c: any, isMatriz: boolean): ReceivableUnit => ({
         id: String(c.id),
         name: c.nome_fantasia || c.razao_social || "Empresa",
         cnpj: c.cnpj ? formatCnpj(c.cnpj) : null,
-        isMatriz: !c.matriz_id,
+        isMatriz,
       });
 
-      let units: ReceivableUnit[] = ((rows || []) as any[])
-        .filter((c) => c.status !== "inativo")
-        .map(toUnit);
+      const map = new Map<string, ReceivableUnit>();
 
-      // Se a RLS não devolver nada (ex.: usuário vinculado só à filial), mantém a empresa do contexto.
-      if (units.length === 0 && current) units = [toUnit(current)];
+      if (current) map.set(String(current.id), toUnit(current, !current.matriz_id));
 
-      units.sort((a, b) => {
+      // Contexto é uma filial: tenta incluir a matriz (pode vir bloqueada pela RLS).
+      if (current?.matriz_id) {
+        try {
+          const { data: matrizRow } = await db
+            .from("companies")
+            .select("id, matriz_id, razao_social, nome_fantasia, cnpj, status")
+            .eq("id", current.matriz_id)
+            .maybeSingle();
+          if (matrizRow && matrizRow.status !== "inativo") {
+            map.set(String(matrizRow.id), toUnit(matrizRow, true));
+          }
+        } catch {
+          /* matriz fora do acesso do usuário */
+        }
+      }
+
+      branchRows
+        .filter((b) => b && b.id && b.status !== "inativo")
+        .forEach((b) => {
+          const id = String(b.id);
+          if (!map.has(id)) map.set(id, toUnit(b, false));
+        });
+
+      // Se nada veio (RLS + RPC sem retorno), mantém a empresa do contexto como unidade única.
+      if (map.size === 0) {
+        if (current) {
+          map.set(String(current.id), toUnit(current, !current.matriz_id));
+        } else {
+          map.set(String(companyId), { id: String(companyId), name: "Unidade atual", cnpj: null, isMatriz: true });
+        }
+      }
+
+      const units = [...map.values()].sort((a, b) => {
         if (a.isMatriz !== b.isMatriz) return a.isMatriz ? -1 : 1;
         return a.name.localeCompare(b.name, "pt-BR");
       });

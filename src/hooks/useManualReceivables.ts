@@ -157,7 +157,7 @@ export const useReceivedReceipts = (companyIds: string[], de: string, ate: strin
             .order("data_pagamento", { ascending: false }).order("id", { ascending: true }).range(from, to)),
       ]);
       const [sales, customers] = await Promise.all([
-        readByIds("sales", "id, company_id, customer_name, sale_number, contract_id, is_service_sale", unique(salePayments.map((p) => p.sale_id))),
+        readByIds("sales", "id, company_id, branch_id, customer_name, sale_number, contract_id, is_service_sale", unique(salePayments.map((p) => p.sale_id))),
         readByIds("pdv_customers", "id, nome", unique(manual.map((t) => t.customer_id))),
       ]);
       const saleItems: any[] = [];
@@ -188,7 +188,7 @@ export const useReceivedReceipts = (companyIds: string[], de: string, ate: strin
         ...salePayments.map((p) => {
           const sale = sales.find((s) => s.id === p.sale_id);
           return {
-            id: p.id, kind: "sale" as const, company_id: p.company_id,
+            id: p.id, kind: "sale" as const, company_id: sale?.branch_id || p.company_id,
             cliente: sale?.customer_name || "Sem cliente identificado",
             descricao: `${sale?.is_service_sale ? "Serviço" : "Venda"} a prazo${sale?.sale_number ? ` #${sale.sale_number}` : ""}`,
             valor: money(p.valor), data: p.data_pagamento, forma: p.forma_pagamento,

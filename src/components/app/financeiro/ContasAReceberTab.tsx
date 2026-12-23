@@ -119,21 +119,32 @@ const ContasAReceberTab = ({ companyId }: Props) => {
       ? `${selectedUnit.isMatriz ? "Matriz" : "Filial"} — ${selectedUnit.name}`
       : "";
 
-  // Escopo das consultas ao banco: uma unidade específica ou o consolidado autorizado.
+  // Unidade efetiva (quando o seletor ainda não carregou, usa a empresa do contexto).
+  const activeUnitId = unitValue || companyId;
+
+  // IDs de todo o grupo empresarial (matriz + filiais) para as consultas ao banco.
+  // A separação por unidade é feita em memória pelo unitId efetivo de cada registro,
+  // porque notas da filial podem estar gravadas com o company_id da matriz.
+  const groupIds = useMemo(() => {
+    const ids = units.length ? units.map((u) => u.id) : [companyId];
+    return Array.from(new Set([companyId, ...ids].filter(Boolean)));
+  }, [units, companyId]);
+
+  // Títulos lançados à mão não têm filial de origem: valem pelo company_id.
   const scopedCompanyIds = useMemo(() => {
     if (!companyId) return [];
-    if (isAllUnits) return units.length ? units.map((u) => u.id) : [companyId];
-    return [unitValue || companyId];
-  }, [companyId, isAllUnits, units, unitValue]);
+    if (isAllUnits) return groupIds;
+    return [activeUnitId];
+  }, [companyId, isAllUnits, groupIds, activeUnitId]);
 
   const { data, isLoading: loadingExpeditions } = useQuery({
-    queryKey: ["expedition-receivables", scopedCompanyIds.join(",")],
+    queryKey: ["expedition-receivables", groupIds.join(",")],
     queryFn: async () => {
-      if (scopedCompanyIds.length === 0) return { expeditions: [], payments: [] };
+      if (groupIds.length === 0) return { expeditions: [], payments: [] };
       const { data: expeditions, error } = await supabase
         .from("warehouse_expeditions")
         .select("*")
-        .in("company_id", scopedCompanyIds)
+        .in("company_id", groupIds)
         .neq("status", "cancelado")
         .order("data_venda", { ascending: false });
       if (error) throw error;
@@ -150,10 +161,10 @@ const ContasAReceberTab = ({ companyId }: Props) => {
       }
       return { expeditions: expeditions || [], payments };
     },
-    enabled: scopedCompanyIds.length > 0,
+    enabled: groupIds.length > 0,
   });
 
-  const { data: saleReceivables = [], isLoading: loadingSales, error: salesError } = useSaleReceivables(scopedCompanyIds);
+  const { data: saleReceivables = [], isLoading: loadingSales, error: salesError } = useSaleReceivables(groupIds);
   const { data: manualReceivables = [], isLoading: loadingManual, error: manualError } = useManualReceivables(scopedCompanyIds);
   const isLoading = loadingUnits || loadingExpeditions || loadingSales || loadingManual;
   const loadError = salesError || manualError;
@@ -171,16 +182,17 @@ const ContasAReceberTab = ({ companyId }: Props) => {
   }, [de, ate, today, periodError]);
 
   const { data: receipts = [], isLoading: loadingReceipts } = useReceivedReceipts(
-    receiptRange ? scopedCompanyIds : [], receiptRange?.de || "", receiptRange?.ate || "",
+    receiptRange ? groupIds : [], receiptRange?.de || "", receiptRange?.ate || "",
   );
   // Utilizações de adiantamento entram no histórico como modalidade própria (não são nova entrada de caixa).
   const { data: advanceReceipts = [], isLoading: loadingAdvances } = useReceivableAdvanceUsages(
-    receiptRange ? scopedCompanyIds : [], receiptRange?.de || "", receiptRange?.ate || "",
+    receiptRange ? groupIds : [], receiptRange?.de || "", receiptRange?.ate || "",
   );
-  const allReceipts = useMemo(
-    () => [...(receipts as ReceivedReceipt[]), ...advanceReceipts],
-    [receipts, advanceReceipts],
-  );
+  const allReceipts = useMemo(() => {
+    const list = [...(receipts as ReceivedReceipt[]), ...advanceReceipts];
+    if (isAllUnits) return list;
+    return list.filter((r) => r.company_id === activeUnitId);
+  }, [receipts, advanceReceipts, isAllUnits, activeUnitId]);
 
   const allNotes = useMemo<Note[]>(() => {
     const paid: Record<string, number> = {};
@@ -194,7 +206,7 @@ const ContasAReceberTab = ({ companyId }: Props) => {
         return {
           id: exp.id, kind: "nf" as const, cliente: extractClient(exp), total, pago,
           saldo: Number((total - pago).toFixed(2)), due: null, date: dayBr(exp.data_venda), contractId: null,
-          unitId: exp.company_id || null,
+          unitId: exp.source_branch_id || exp.issuer_company_id || exp.company_id || null,
           label: `NF ${exp.numero_nota || "s/n"}`, searchText: `NF ${exp.numero_nota || ""}`,
         };
       })
@@ -202,7 +214,7 @@ const ContasAReceberTab = ({ companyId }: Props) => {
     const vendas: Note[] = (saleReceivables as SaleReceivable[]).map((s) => ({
       id: s.id, kind: "sale" as const, cliente: s.cliente, total: s.total, pago: s.pago, saldo: s.saldo,
       due: s.due_date, date: dayBr(s.created_at), contractId: s.contract_id,
-      unitId: s.company_id || null,
+      unitId: s.branch_id || s.company_id || null,
       label: `${s.is_service_sale ? "Serviço" : "Venda"} a prazo${s.sale_number ? ` #${s.sale_number}` : ""}${s.order_numero ? ` · OS ${s.order_numero}` : ""}`,
       searchText: [s.sale_number, s.order_numero, s.order_placa, s.contract?.contract_number, s.contract?.title, s.customer_document, s.notes, ...(s.items || []).map((i) => i.product_name)].filter(Boolean).join(" "),
       sale: s,
@@ -215,8 +227,11 @@ const ContasAReceberTab = ({ companyId }: Props) => {
       searchText: [t.descricao, t.descricao_servico, t.numero_nota, t.contract?.contract_number, t.contract?.title, t.customer_document, t.observacao].filter(Boolean).join(" "),
       title: t,
     }));
-    return [...titulos, ...vendas, ...expedicoes];
-  }, [data, saleReceivables, manualReceivables]);
+    const list = [...titulos, ...vendas, ...expedicoes];
+    // Unidade específica: só entram os títulos cuja origem real é aquela unidade.
+    if (isAllUnits) return list;
+    return list.filter((n) => n.unitId === activeUnitId);
+  }, [data, saleReceivables, manualReceivables, isAllUnits, activeUnitId]);
 
   const contracts = useMemo(() => {
     const map = new Map<string, string>();

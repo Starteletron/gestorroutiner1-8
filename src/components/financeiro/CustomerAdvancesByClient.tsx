@@ -2,13 +2,13 @@ import { useEffect, useMemo, useState } from "react";
 import { format, startOfMonth, startOfYear, subMonths } from "date-fns";
 import {
   AlertTriangle,
-  Building2,
   ChevronRight,
   Coins,
   Loader2,
   Plus,
   Search,
   TrendingDown,
+  User,
   Users,
   Wallet,
   X,
@@ -18,7 +18,6 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import {
@@ -41,9 +40,12 @@ import {
 } from "@/components/ui/dialog";
 import { useFinanceiroScope } from "@/hooks/useFinanceiroScope";
 import {
+  useBankAccounts,
   useBankAccountsMulti,
   useCancelCustomerAdvance,
+  useCustomerAdvances,
   useCustomerAdvancesMulti,
+  type BankAccountOption,
 } from "@/hooks/useCustomerAdvances";
 import { useAdvanceUsageContext } from "@/hooks/useAdvanceUsageContext";
 import {
@@ -55,37 +57,131 @@ import {
   summarizeAdvances,
   type AdvanceSituationFilter,
   type CustomerAdvance,
+  type CustomerAdvanceUsage,
+  type CustomerAdvancesGroup,
 } from "@/lib/customer-advances";
 import { cn } from "@/lib/utils";
 import NewCustomerAdvanceDialog from "./NewCustomerAdvanceDialog";
-import CustomerAdvancesCompanyPanel from "./CustomerAdvancesCompanyPanel";
+import CustomerAdvanceClientSheet from "./CustomerAdvanceClientSheet";
 import CustomerAdvanceUsagesSheet from "./CustomerAdvanceUsagesSheet";
 
 const isoDate = (d: Date) => format(d, "yyyy-MM-dd");
 
-interface ByCompanyProps {
-  /** Empresa já escolhida no seletor do Financeiro: abre o grupo dela automaticamente. */
+interface CompanyOption {
+  id: string;
+  nome: string;
+}
+
+interface ClientRef {
+  id: string | null;
+  nome: string;
+  doc: string;
+}
+
+const clientRefOf = (group: CustomerAdvancesGroup): ClientRef => ({
+  id: group.advances.find((a) => a.customer_id)?.customer_id || null,
+  nome: group.clienteNome,
+  doc: group.clienteDoc || "",
+});
+
+interface Props {
+  /** Empresa fixa (área do cliente). Quando ausente, usa o escopo do Financeiro (escritório). */
+  companyId?: string;
+  companyName?: string;
+  /** Empresa escolhida no seletor do Financeiro: abre o painel lateral do primeiro cliente dela. */
   initialCompanyId?: string;
 }
 
-/** Visão do escritório: adiantamentos agrupados por CLIENTE; ao clicar, abre o painel lateral com os créditos. */
-export default function CustomerAdvancesByCompany({ initialCompanyId }: ByCompanyProps) {
-  const { companies, loadingCompanies } = useFinanceiroScope();
-  const companyIds = useMemo(() => companies.map((c) => c.id), [companies]);
+/**
+ * Listagem de adiantamentos agrupada por CLIENTE (uma linha por cliente), usada tanto na área do
+ * cliente quanto no Financeiro do escritório. Ao clicar no cliente, abre a gaveta lateral com os créditos.
+ */
+export default function CustomerAdvancesByClient({ companyId, companyName, initialCompanyId }: Props) {
+  if (companyId) return <ClientAdvancesView companyId={companyId} companyName={companyName} />;
+  return <OfficeAdvancesView initialCompanyId={initialCompanyId} />;
+}
+
+function ClientAdvancesView({ companyId, companyName }: { companyId: string; companyName?: string }) {
+  const { advances, usages, isLoading, isError, error } = useCustomerAdvances(companyId);
+  const { data: accounts = [] } = useBankAccounts(companyId);
+  const companies = useMemo<CompanyOption[]>(
+    () => (companyId ? [{ id: companyId, nome: companyName || "Empresa" }] : []),
+    [companyId, companyName],
+  );
+  return (
+    <AdvancesByClientView
+      advances={advances}
+      usages={usages}
+      accounts={accounts}
+      companies={companies}
+      isLoading={isLoading}
+      isError={isError}
+      error={error}
+      fixedCompanyId={companyId || undefined}
+    />
+  );
+}
+
+function OfficeAdvancesView({ initialCompanyId }: { initialCompanyId?: string }) {
+  const { companies: scopeCompanies, loadingCompanies } = useFinanceiroScope();
+  const companyIds = useMemo(() => scopeCompanies.map((c) => c.id), [scopeCompanies]);
   const { advances, usages, isLoading, isError, error } = useCustomerAdvancesMulti(companyIds);
   const { data: accounts = [] } = useBankAccountsMulti(companyIds);
+  const companies = useMemo<CompanyOption[]>(
+    () => scopeCompanies.map((c) => ({ id: c.id, nome: c.nome_fantasia || c.razao_social })),
+    [scopeCompanies],
+  );
+  return (
+    <AdvancesByClientView
+      advances={advances}
+      usages={usages}
+      accounts={accounts}
+      companies={companies}
+      isLoading={loadingCompanies || isLoading}
+      isError={isError}
+      error={error}
+      initialCompanyId={initialCompanyId}
+    />
+  );
+}
+
+interface ViewProps {
+  advances: CustomerAdvance[];
+  usages: CustomerAdvanceUsage[];
+  accounts: BankAccountOption[];
+  companies: CompanyOption[];
+  isLoading: boolean;
+  isError: boolean;
+  error: unknown;
+  initialCompanyId?: string;
+  /** Quando definido, o novo adiantamento é lançado direto nesta empresa (área do cliente). */
+  fixedCompanyId?: string;
+}
+
+function AdvancesByClientView({
+  advances,
+  usages,
+  accounts,
+  companies,
+  isLoading,
+  isError,
+  error,
+  initialCompanyId,
+  fixedCompanyId,
+}: ViewProps) {
   const cancelAdvance = useCancelCustomerAdvance();
 
-  const [companySearch, setCompanySearch] = useState("");
+  const [search, setSearch] = useState("");
   const [situation, setSituation] = useState<AdvanceSituationFilter>("todos");
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const [detail, setDetail] = useState<CustomerAdvance | null>(null);
   const [canceling, setCanceling] = useState<CustomerAdvance | null>(null);
-  const [newCompanyId, setNewCompanyId] = useState<string | null>(null);
-  const [pickCompanyOpen, setPickCompanyOpen] = useState(false);
+  const [newTarget, setNewTarget] = useState<{ companyId: string; customer: ClientRef | null } | null>(null);
+  const [pickOpen, setPickOpen] = useState(false);
   const [pickCompanyId, setPickCompanyId] = useState("");
+  const [pendingCustomer, setPendingCustomer] = useState<ClientRef | null>(null);
 
   const accountName = useMemo(() => {
     const map = new Map<string, string>();
@@ -95,7 +191,7 @@ export default function CustomerAdvancesByCompany({ initialCompanyId }: ByCompan
 
   const companyNameById = useMemo(() => {
     const map = new Map<string, string>();
-    companies.forEach((c) => map.set(c.id, c.nome_fantasia || c.razao_social));
+    companies.forEach((c) => map.set(c.id, c.nome));
     return map;
   }, [companies]);
 
@@ -113,12 +209,9 @@ export default function CustomerAdvancesByCompany({ initialCompanyId }: ByCompan
   /** Agrupamento principal: um registro por CLIENTE (customer_key), com todos os seus adiantamentos. */
   const groups = useMemo(() => groupAdvancesByCustomer(filteredAdvances, usages), [filteredAdvances, usages]);
 
-  const rows = useMemo(
-    () => groups.filter((g) => customerGroupMatchesSearch(g, companySearch)),
-    [groups, companySearch],
-  );
+  const rows = useMemo(() => groups.filter((g) => customerGroupMatchesSearch(g, search)), [groups, search]);
 
-  /** Ao abrir com uma empresa escolhida no seletor, abre o painel lateral do primeiro cliente dela. */
+  /** Ao abrir com uma empresa escolhida no seletor, abre a gaveta do primeiro cliente dela. */
   useEffect(() => {
     if (!initialCompanyId || selectedKey) return;
     const first = groups.find((g) => g.companyIds.includes(initialCompanyId));
@@ -127,7 +220,7 @@ export default function CustomerAdvancesByCompany({ initialCompanyId }: ByCompan
 
   const selectedGroup = useMemo(() => groups.find((g) => g.key === selectedKey) || null, [groups, selectedKey]);
 
-  /** Indicadores respeitam o escopo: cliente aberto no painel lateral ou consolidado dos clientes visíveis. */
+  /** Indicadores respeitam o escopo: cliente aberto na gaveta ou consolidado dos clientes visíveis. */
   const scoped = useMemo(() => {
     const list = selectedGroup ? selectedGroup.advances : filteredAdvances;
     const ids = new Set(list.map((a) => a.id));
@@ -141,9 +234,9 @@ export default function CustomerAdvancesByCompany({ initialCompanyId }: ByCompan
   );
   const usageContext = useAdvanceUsageContext(detailUsages);
 
-  const hasFilter = !!(companySearch.trim() || situation !== "todos" || from || to);
+  const hasFilter = !!(search.trim() || situation !== "todos" || from || to);
   const clearFilters = () => {
-    setCompanySearch("");
+    setSearch("");
     setSituation("todos");
     setFrom("");
     setTo("");
@@ -163,17 +256,22 @@ export default function CustomerAdvancesByCompany({ initialCompanyId }: ByCompan
     }
   };
 
-  const openNewAdvance = () => {
+  const openNewAdvance = (customer: ClientRef | null = null) => {
+    if (fixedCompanyId) {
+      setNewTarget({ companyId: fixedCompanyId, customer });
+      return;
+    }
     if (companies.length === 0) {
       toast.error("Nenhuma empresa disponível para lançar adiantamentos.");
       return;
     }
     if (companies.length === 1) {
-      setNewCompanyId(companies[0].id);
+      setNewTarget({ companyId: companies[0].id, customer });
       return;
     }
+    setPendingCustomer(customer);
     setPickCompanyId(initialCompanyId || companies[0].id);
-    setPickCompanyOpen(true);
+    setPickOpen(true);
   };
 
   const confirmCancel = async () => {
@@ -204,7 +302,7 @@ export default function CustomerAdvancesByCompany({ initialCompanyId }: ByCompan
           </p>
           {selectedGroup && (
             <Badge variant="secondary" className="gap-1 text-[10px]">
-              <Building2 className="h-3 w-3" />
+              <User className="h-3 w-3" />
               {selectedGroup.clienteNome}
               <button
                 type="button"
@@ -244,8 +342,8 @@ export default function CustomerAdvancesByCompany({ initialCompanyId }: ByCompan
             <div className="relative flex-1">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <Input
-                value={companySearch}
-                onChange={(e) => setCompanySearch(e.target.value)}
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
                 placeholder="Buscar por cliente, CPF/CNPJ ou identificação do adiantamento…"
                 className="pl-9"
               />
@@ -261,7 +359,7 @@ export default function CustomerAdvancesByCompany({ initialCompanyId }: ByCompan
                 <SelectItem value="cancelado">Cancelados</SelectItem>
               </SelectContent>
             </Select>
-            <Button onClick={openNewAdvance} className="shrink-0 gap-1.5">
+            <Button onClick={() => openNewAdvance(null)} className="shrink-0 gap-1.5">
               <Plus className="h-4 w-4" /> Novo adiantamento
             </Button>
           </div>
@@ -294,7 +392,7 @@ export default function CustomerAdvancesByCompany({ initialCompanyId }: ByCompan
       </Card>
 
       {/* Listagem principal agrupada por cliente */}
-      {loadingCompanies || isLoading ? (
+      {isLoading ? (
         <div className="flex items-center justify-center py-16">
           <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
         </div>
@@ -344,10 +442,7 @@ export default function CustomerAdvancesByCompany({ initialCompanyId }: ByCompan
                       return (
                         <TableRow
                           key={group.key}
-                          className={cn(
-                            "cursor-pointer transition-colors hover:bg-muted/40",
-                            open && "bg-muted/40",
-                          )}
+                          className={cn("cursor-pointer transition-colors hover:bg-muted/40", open && "bg-muted/40")}
                           onClick={() => setSelectedKey(group.key)}
                         >
                           <TableCell className="pr-0">
@@ -469,35 +564,17 @@ export default function CustomerAdvancesByCompany({ initialCompanyId }: ByCompan
         </>
       )}
 
-      {/* Painel lateral do cliente: adiantamentos individuais */}
-      <Sheet open={!!selectedGroup} onOpenChange={(open) => !open && setSelectedKey(null)}>
-        <SheetContent side="right" className="flex w-full flex-col gap-0 overflow-y-auto p-0 sm:max-w-5xl">
-          <SheetHeader className="space-y-1 border-b border-border p-4 text-left">
-            <SheetTitle className="flex items-center gap-2 text-base">
-              <Building2 className="h-4 w-4 text-primary" />
-              {selectedGroup?.clienteNome || "Adiantamentos do cliente"}
-            </SheetTitle>
-            <SheetDescription className="text-xs">
-              {selectedGroup
-                ? `${formatDoc(selectedGroup.clienteDoc)} • ${selectedGroup.advances.length} adiantamento(s) • Saldo disponível ${formatBRL(selectedGroup.summary.saldoDisponivel)}`
-                : ""}
-            </SheetDescription>
-          </SheetHeader>
-          {selectedGroup && (
-            <div className="p-4">
-              <CustomerAdvancesCompanyPanel
-                advances={selectedGroup.advances}
-                usages={usages}
-                accountName={accountName}
-                companyName={companyNameById}
-                onOpenUsage={(a) => setDetail(a)}
-                onCancel={(a) => setCanceling(a)}
-                onNew={() => setNewCompanyId(selectedGroup.companyIds[0] || companies[0]?.id || null)}
-              />
-            </div>
-          )}
-        </SheetContent>
-      </Sheet>
+      {/* Gaveta lateral do cliente: adiantamentos individuais */}
+      <CustomerAdvanceClientSheet
+        group={selectedGroup}
+        usages={usages}
+        accountName={accountName}
+        companyName={companyNameById}
+        onOpenChange={(open) => !open && setSelectedKey(null)}
+        onOpenUsage={(a) => setDetail(a)}
+        onCancel={(a) => setCanceling(a)}
+        onNew={() => selectedGroup && openNewAdvance(clientRefOf(selectedGroup))}
+      />
 
       {/* Histórico de utilização do adiantamento */}
       <CustomerAdvanceUsagesSheet
@@ -511,17 +588,19 @@ export default function CustomerAdvancesByCompany({ initialCompanyId }: ByCompan
         onOpenChange={(open) => !open && setDetail(null)}
       />
 
-      {newCompanyId && (
+      {newTarget && (
         <NewCustomerAdvanceDialog
-          open={!!newCompanyId}
-          onOpenChange={(open) => !open && setNewCompanyId(null)}
-          companyId={newCompanyId}
-          companyName={companyNameById.get(newCompanyId)}
+          key={`${newTarget.companyId}-${newTarget.customer?.nome || ""}`}
+          open
+          onOpenChange={(open) => !open && setNewTarget(null)}
+          companyId={newTarget.companyId}
+          companyName={companyNameById.get(newTarget.companyId)}
+          initialCustomer={newTarget.customer}
         />
       )}
 
-      {/* Escolha da empresa ao lançar um novo adiantamento */}
-      <Dialog open={pickCompanyOpen} onOpenChange={setPickCompanyOpen}>
+      {/* Escolha da empresa ao lançar um novo adiantamento (escritório com várias empresas) */}
+      <Dialog open={pickOpen} onOpenChange={setPickOpen}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>Novo adiantamento</DialogTitle>
@@ -534,20 +613,20 @@ export default function CustomerAdvancesByCompany({ initialCompanyId }: ByCompan
             <SelectContent>
               {companies.map((c) => (
                 <SelectItem key={c.id} value={c.id}>
-                  {c.nome_fantasia || c.razao_social}
+                  {c.nome}
                 </SelectItem>
               ))}
             </SelectContent>
           </Select>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setPickCompanyOpen(false)}>
+            <Button variant="outline" onClick={() => setPickOpen(false)}>
               Cancelar
             </Button>
             <Button
               disabled={!pickCompanyId}
               onClick={() => {
-                setPickCompanyOpen(false);
-                setNewCompanyId(pickCompanyId);
+                setPickOpen(false);
+                setNewTarget({ companyId: pickCompanyId, customer: pendingCustomer });
               }}
             >
               Continuar

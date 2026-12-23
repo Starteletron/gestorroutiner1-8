@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import { Loader2, Search, UserCheck, X } from "lucide-react";
 import { toast } from "sonner";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -28,6 +28,8 @@ interface Props {
   onOpenChange: (open: boolean) => void;
   companyId: string;
   companyName?: string;
+  /** Cliente já selecionado (ex.: aberto pela gaveta lateral do cliente). */
+  initialCustomer?: PickedCustomer | null;
 }
 
 interface PickedCustomer {
@@ -38,14 +40,21 @@ interface PickedCustomer {
 
 const NO_ACCOUNT = "__none__";
 
-export default function NewCustomerAdvanceDialog({ open, onOpenChange, companyId, companyName }: Props) {
+export default function NewCustomerAdvanceDialog({
+  open,
+  onOpenChange,
+  companyId,
+  companyName,
+  initialCustomer,
+}: Props) {
+  const uid = useId();
   const { data: customers = [], isLoading: loadingCustomers } = usePdvCustomers(companyId);
   const { data: accounts = [] } = useBankAccounts(companyId);
   const create = useCreateCustomerAdvance();
 
-  const [picked, setPicked] = useState<PickedCustomer | null>(null);
-  const [search, setSearch] = useState("");
-  const [docAvulso, setDocAvulso] = useState("");
+  const [picked, setPicked] = useState<PickedCustomer | null>(initialCustomer || null);
+  const [search, setSearch] = useState(initialCustomer?.nome || "");
+  const [docAvulso, setDocAvulso] = useState(initialCustomer?.doc || "");
   const [showList, setShowList] = useState(false);
   const [valor, setValor] = useState("");
   const [data, setData] = useState(todayIso());
@@ -70,9 +79,9 @@ export default function NewCustomerAdvanceDialog({ open, onOpenChange, companyId
   }, [customers, search]);
 
   const reset = () => {
-    setPicked(null);
-    setSearch("");
-    setDocAvulso("");
+    setPicked(initialCustomer || null);
+    setSearch(initialCustomer?.nome || "");
+    setDocAvulso(initialCustomer?.doc || "");
     setShowList(false);
     setValor("");
     setData(todayIso());
@@ -139,7 +148,7 @@ export default function NewCustomerAdvanceDialog({ open, onOpenChange, companyId
         <div className="space-y-4">
           {/* Cliente */}
           <div className="space-y-1.5">
-            <Label htmlFor="adv-cliente">Cliente *</Label>
+            <Label htmlFor={`${uid}-cliente`}>Cliente *</Label>
             {picked ? (
               <div className="flex items-center justify-between gap-2 rounded-lg border border-border bg-muted/40 px-3 py-2">
                 <div className="min-w-0">
@@ -168,7 +177,7 @@ export default function NewCustomerAdvanceDialog({ open, onOpenChange, companyId
               <div className="relative">
                 <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                 <Input
-                  id="adv-cliente"
+                  id={`${uid}-cliente`}
                   value={search}
                   onChange={(e) => {
                     setSearch(e.target.value);
@@ -212,22 +221,22 @@ export default function NewCustomerAdvanceDialog({ open, onOpenChange, companyId
             {!picked && (
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 <div className="space-y-1">
-                  <Label htmlFor="adv-nome" className="text-xs text-muted-foreground">
+                  <Label htmlFor={`${uid}-nome`} className="text-xs text-muted-foreground">
                     Nome do cliente avulso
                   </Label>
                   <Input
-                    id="adv-nome"
+                    id={`${uid}-nome`}
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
                     placeholder="Ex.: Agropecuária Silva Ltda"
                   />
                 </div>
                 <div className="space-y-1">
-                  <Label htmlFor="adv-doc" className="text-xs text-muted-foreground">
+                  <Label htmlFor={`${uid}-doc`} className="text-xs text-muted-foreground">
                     CPF/CNPJ (opcional)
                   </Label>
                   <Input
-                    id="adv-doc"
+                    id={`${uid}-doc`}
                     value={docAvulso}
                     onChange={(e) => setDocAvulso(e.target.value)}
                     placeholder="00.000.000/0000-00"
@@ -240,9 +249,9 @@ export default function NewCustomerAdvanceDialog({ open, onOpenChange, companyId
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div className="space-y-1.5">
-              <Label htmlFor="adv-valor">Valor do adiantamento (R$) *</Label>
+              <Label htmlFor={`${uid}-valor`}>Valor do adiantamento (R$) *</Label>
               <Input
-                id="adv-valor"
+                id={`${uid}-valor`}
                 inputMode="decimal"
                 value={valor}
                 onChange={(e) => setValor(e.target.value)}
@@ -251,8 +260,8 @@ export default function NewCustomerAdvanceDialog({ open, onOpenChange, companyId
               {touched && valorError && <p className="text-xs text-destructive">{valorError}</p>}
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="adv-data">Data do recebimento *</Label>
-              <Input id="adv-data" type="date" value={data} onChange={(e) => setData(e.target.value)} />
+              <Label htmlFor={`${uid}-data`}>Data do recebimento *</Label>
+              <Input id={`${uid}-data`} type="date" value={data} onChange={(e) => setData(e.target.value)} />
               {touched && dataError && <p className="text-xs text-destructive">{dataError}</p>}
             </div>
           </div>
@@ -293,9 +302,9 @@ export default function NewCustomerAdvanceDialog({ open, onOpenChange, companyId
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor="adv-obs">Observações</Label>
+            <Label htmlFor={`${uid}-obs`}>Observações</Label>
             <Textarea
-              id="adv-obs"
+              id={`${uid}-obs`}
               value={observacao}
               onChange={(e) => setObservacao(e.target.value)}
               placeholder="Detalhes comerciais, contrato, referência do pagamento…"

@@ -507,9 +507,22 @@ const PedidosKanbanPage = () => {
       // como emitido, o cartão precisa ir para a coluna "Cancelados".
       const canceledInvoices = (canceledInvoicesRes.data || []) as any[];
       const canceledInvoiceOrigins = new Set<string>();
+      const canceledInvoiceNumbers = new Set<string>();
       canceledInvoices.forEach((row: any) => {
         if (row.origin_id) canceledInvoiceOrigins.add(String(row.origin_id));
+        const num = String(row.invoice_number || "").trim();
+        if (num) canceledInvoiceNumbers.add(num);
       });
+      // Pedido vinculado a uma nota cancelada: pelo origin_id ou pelo número da
+      // nota (emissão unificada — vários pedidos na mesma nota).
+      const isCanceledInvoiceOrder = (row: any): boolean => {
+        if (!row) return false;
+        if (row.id && canceledInvoiceOrigins.has(String(row.id))) return true;
+        const nums = [row.spedy_invoice_number, row.nota_fiscal_numero]
+          .map((n: any) => String(n || "").trim())
+          .filter(Boolean);
+        return nums.some((n) => canceledInvoiceNumbers.has(n));
+      };
 
       // Contratos comerciais vinculados: a nota fiscal do serviço é emitida
       // pela empresa do contrato (não necessariamente a empresa selecionada).
@@ -667,17 +680,21 @@ const PedidosKanbanPage = () => {
       // Nota cancelada devolve o pedido para "Pendentes" (pode ser faturado de novo).
       // A nota cancelada em si vira um cartão próprio na coluna "Cancelados".
       const salesWithCancel = sales.map((s: any) =>
-        withContract(canceledInvoiceOrigins.has(s.id) ? { ...s, invoice_canceled: true } : s),
+        withContract(
+          isCanceledInvoiceOrder(s)
+            ? { ...s, invoice_canceled: true, spedy_invoice_status: "canceled" }
+            : s,
+        ),
       );
       const storeOrdersWithCancel = storeOrders.map((o: any) =>
-        canceledInvoiceOrigins.has(o.id)
-          ? { ...o, status: "pendente", nota_fiscal_numero: null, nota_fiscal_url: null }
+        isCanceledInvoiceOrder(o)
+          ? { ...o, status: "pendente", invoice_canceled: true, spedy_invoice_status: "canceled" }
           : o,
       );
       const lavajatoWithCancel = lavajatoActive.map((o: any) =>
         withContract(
-          canceledInvoiceOrigins.has(o.id)
-            ? { ...o, status: "aguardando", nota_fiscal_numero: null, nota_fiscal_url: null }
+          isCanceledInvoiceOrder(o)
+            ? { ...o, status: "aguardando", invoice_canceled: true, spedy_invoice_status: "canceled" }
             : o,
         ),
       );

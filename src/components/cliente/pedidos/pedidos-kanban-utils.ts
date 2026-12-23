@@ -130,6 +130,8 @@ export const normalizeStatus = (status?: string | null): KanbanStatus => {
 const normalizeStoreOrderStatus = (order: any): KanbanStatus => {
   const base = normalizeStatus(order?.status);
   if (base === "cancelado") return "cancelado";
+  // Nota cancelada/rejeitada devolve o pedido para "Pendentes".
+  if (order?.invoice_canceled === true) return "pendente";
   if (order?.nota_fiscal_numero || order?.nota_fiscal_url) return "nf_emitida";
   return base;
 };
@@ -525,9 +527,11 @@ export const buildLavajatoGroups = (orders: any[]): KanbanOrderGroup[] =>
       status:
         normalizeLavajatoStatus(order.status) === "cancelado"
           ? "cancelado"
-          : order.nota_fiscal_numero || order.nota_fiscal_url
-            ? "nf_emitida"
-            : "pendente",
+          : order.invoice_canceled === true
+            ? "pendente"
+            : order.nota_fiscal_numero || order.nota_fiscal_url
+              ? "nf_emitida"
+              : "pendente",
       forma_pagamento: order.forma_pagamento || order.forma_pagamento_prevista || null,
       forma_entrega: "retirada",
       observacao: order.observacoes || null,
@@ -535,6 +539,8 @@ export const buildLavajatoGroups = (orders: any[]): KanbanOrderGroup[] =>
       nota_fiscal_url: order.nota_fiscal_url || null,
       nota_fiscal_numero: order.nota_fiscal_numero || null,
       nota_fiscal_chave: order.nota_fiscal_chave || null,
+      spedy_invoice_status: order.invoice_canceled === true ? "canceled" : null,
+      invoice_canceled: order.invoice_canceled === true,
       vendedor: null,
       pago: order.pago ?? null,
       payment_status: order.pagamento_status || null,

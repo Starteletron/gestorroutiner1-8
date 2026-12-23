@@ -7510,6 +7510,8 @@ export type Database = {
           deductions_amount: number | null
           description: string | null
           destination: string | null
+          draft_payload: Json | null
+          environment: string
           financial_record_id: string | null
           freight_modality: string | null
           icms_amount: number | null
@@ -7582,6 +7584,8 @@ export type Database = {
           deductions_amount?: number | null
           description?: string | null
           destination?: string | null
+          draft_payload?: Json | null
+          environment?: string
           financial_record_id?: string | null
           freight_modality?: string | null
           icms_amount?: number | null
@@ -7653,6 +7657,8 @@ export type Database = {
           deductions_amount?: number | null
           description?: string | null
           destination?: string | null
+          draft_payload?: Json | null
+          environment?: string
           financial_record_id?: string | null
           freight_modality?: string | null
           icms_amount?: number | null
@@ -20734,6 +20740,10 @@ export type Database = {
           p_veiculo_placa?: string
         }
         Returns: Json
+      }
+      sync_office_spedy_key_to_fiscal_settings: {
+        Args: { p_tenant_id?: string }
+        Returns: undefined
       }
       sync_subscription_receivables: {
         Args: { p_company_id?: string }

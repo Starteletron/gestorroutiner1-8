@@ -7,6 +7,7 @@ import {
   ChevronRight,
   Coins,
   Loader2,
+  Plus,
   Search,
   TrendingDown,
   Users,
@@ -30,6 +31,14 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { useFinanceiroScope } from "@/hooks/useFinanceiroScope";
 import {
   useBankAccountsMulti,
@@ -38,12 +47,12 @@ import {
 } from "@/hooks/useCustomerAdvances";
 import { useAdvanceUsageContext } from "@/hooks/useAdvanceUsageContext";
 import {
-  companyMatchesAdvanceSearch,
+  customerGroupMatchesSearch,
   formatBRL,
   formatDoc,
+  groupAdvancesByCustomer,
   situationOfAdvance,
   summarizeAdvances,
-  summarizeAdvancesByCompany,
   type AdvanceSituationFilter,
   type CustomerAdvance,
 } from "@/lib/customer-advances";
@@ -55,11 +64,11 @@ import CustomerAdvanceUsagesSheet from "./CustomerAdvanceUsagesSheet";
 const isoDate = (d: Date) => format(d, "yyyy-MM-dd");
 
 interface ByCompanyProps {
-  /** Empresa já escolhida no seletor do Financeiro: abre a linha dela automaticamente. */
+  /** Empresa já escolhida no seletor do Financeiro: abre o grupo dela automaticamente. */
   initialCompanyId?: string;
 }
 
-/** Visão do escritório: adiantamentos agrupados por empresa, com expansão e histórico de utilização. */
+/** Visão do escritório: adiantamentos agrupados por CLIENTE, com expansão e histórico de utilização. */
 export default function CustomerAdvancesByCompany({ initialCompanyId }: ByCompanyProps) {
   const { companies, loadingCompanies } = useFinanceiroScope();
   const companyIds = useMemo(() => companies.map((c) => c.id), [companies]);
@@ -71,14 +80,12 @@ export default function CustomerAdvancesByCompany({ initialCompanyId }: ByCompan
   const [situation, setSituation] = useState<AdvanceSituationFilter>("todos");
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
-  const [expandedId, setExpandedId] = useState<string | null>(initialCompanyId || null);
+  const [expandedKey, setExpandedKey] = useState<string | null>(null);
   const [detail, setDetail] = useState<CustomerAdvance | null>(null);
   const [canceling, setCanceling] = useState<CustomerAdvance | null>(null);
   const [newCompanyId, setNewCompanyId] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (initialCompanyId) setExpandedId(initialCompanyId);
-  }, [initialCompanyId]);
+  const [pickCompanyOpen, setPickCompanyOpen] = useState(false);
+  const [pickCompanyId, setPickCompanyId] = useState("");
 
   const accountName = useMemo(() => {
     const map = new Map<string, string>();
@@ -103,46 +110,33 @@ export default function CustomerAdvancesByCompany({ initialCompanyId }: ByCompan
     });
   }, [advances, usages, situation, from, to]);
 
-  const advancesByCompany = useMemo(() => {
-    const map = new Map<string, CustomerAdvance[]>();
-    filteredAdvances.forEach((a) => {
-      const list = map.get(a.company_id) || [];
-      list.push(a);
-      map.set(a.company_id, list);
-    });
-    return map;
-  }, [filteredAdvances]);
+  /** Agrupamento principal: um registro por CLIENTE (customer_key), com todos os seus adiantamentos. */
+  const groups = useMemo(() => groupAdvancesByCustomer(filteredAdvances, usages), [filteredAdvances, usages]);
 
-  const summaries = useMemo(() => summarizeAdvancesByCompany(filteredAdvances, usages), [filteredAdvances, usages]);
+  const rows = useMemo(
+    () => groups.filter((g) => customerGroupMatchesSearch(g, companySearch)),
+    [groups, companySearch],
+  );
 
-  /** Empresas da listagem principal: uma linha por empresa, com os adiantamentos que passam nos filtros. */
-  const rows = useMemo(() => {
-    const list = companies
-      .map((c) => ({ company: c, advances: advancesByCompany.get(c.id) || [], summary: summaries.get(c.id) }))
-      .filter((r) => r.advances.length > 0)
-      .filter((r) => companyMatchesAdvanceSearch(r.company, r.advances, companySearch));
-    return list.sort((a, b) => {
-      const sa = a.summary?.saldoDisponivel || 0;
-      const sb = b.summary?.saldoDisponivel || 0;
-      if (sb !== sa) return sb - sa;
-      return (a.company.nome_fantasia || a.company.razao_social).localeCompare(
-        b.company.nome_fantasia || b.company.razao_social,
-      );
-    });
-  }, [companies, advancesByCompany, summaries, companySearch]);
+  /** Ao abrir com uma empresa escolhida no seletor, expande o primeiro cliente dela. */
+  useEffect(() => {
+    if (!initialCompanyId || expandedKey) return;
+    const first = groups.find((g) => g.companyIds.includes(initialCompanyId));
+    if (first) setExpandedKey(first.key);
+  }, [initialCompanyId, groups, expandedKey]);
 
-  /** Indicadores respeitam o escopo: empresa expandida (selecionada) ou consolidado das empresas visíveis. */
+  /** Indicadores respeitam o escopo: cliente expandido (selecionado) ou consolidado dos clientes visíveis. */
   const scoped = useMemo(() => {
-    const list = expandedId ? filteredAdvances.filter((a) => a.company_id === expandedId) : filteredAdvances;
+    const list = expandedKey ? filteredAdvances.filter((a) => {
+      const g = groups.find((x) => x.key === expandedKey);
+      return g ? g.advances.some((ga) => ga.id === a.id) : false;
+    }) : filteredAdvances;
     const ids = new Set(list.map((a) => a.id));
     const scopedUsages = usages.filter((u) => ids.has(u.advance_id));
     return summarizeAdvances(list, scopedUsages);
-  }, [filteredAdvances, usages, expandedId]);
+  }, [filteredAdvances, usages, expandedKey, groups]);
 
-  const expandedCompany = useMemo(
-    () => companies.find((c) => c.id === expandedId) || null,
-    [companies, expandedId],
-  );
+  const expandedGroup = useMemo(() => groups.find((g) => g.key === expandedKey) || null, [groups, expandedKey]);
 
   const detailUsages = useMemo(
     () => (detail ? usages.filter((u) => u.advance_id === detail.id) : []),
@@ -172,7 +166,20 @@ export default function CustomerAdvancesByCompany({ initialCompanyId }: ByCompan
     }
   };
 
-  const toggleCompany = (id: string) => setExpandedId((prev) => (prev === id ? null : id));
+  const toggleGroup = (key: string) => setExpandedKey((prev) => (prev === key ? null : key));
+
+  const openNewAdvance = () => {
+    if (companies.length === 0) {
+      toast.error("Nenhuma empresa disponível para lançar adiantamentos.");
+      return;
+    }
+    if (companies.length === 1) {
+      setNewCompanyId(companies[0].id);
+      return;
+    }
+    setPickCompanyId(initialCompanyId || companies[0].id);
+    setPickCompanyOpen(true);
+  };
 
   const confirmCancel = async () => {
     if (!canceling) return;
@@ -194,21 +201,21 @@ export default function CustomerAdvancesByCompany({ initialCompanyId }: ByCompan
 
   return (
     <div className="space-y-4">
-      {/* Indicadores (escopo: empresa selecionada ou consolidado) */}
+      {/* Indicadores (escopo: cliente selecionado ou consolidado) */}
       <div className="space-y-1.5">
         <div className="flex flex-wrap items-center gap-2">
           <p className="text-xs text-muted-foreground">
-            Indicadores {expandedCompany ? "da empresa selecionada" : "consolidados das empresas visíveis"}
+            Indicadores {expandedGroup ? "do cliente selecionado" : "consolidados dos clientes visíveis"}
           </p>
-          {expandedCompany && (
+          {expandedGroup && (
             <Badge variant="secondary" className="gap-1 text-[10px]">
               <Building2 className="h-3 w-3" />
-              {expandedCompany.nome_fantasia || expandedCompany.razao_social}
+              {expandedGroup.clienteNome}
               <button
                 type="button"
                 className="ml-1 rounded hover:bg-muted"
                 title="Ver consolidado"
-                onClick={() => setExpandedId(null)}
+                onClick={() => setExpandedKey(null)}
               >
                 <X className="h-3 w-3" />
               </button>
@@ -244,7 +251,7 @@ export default function CustomerAdvancesByCompany({ initialCompanyId }: ByCompan
               <Input
                 value={companySearch}
                 onChange={(e) => setCompanySearch(e.target.value)}
-                placeholder="Buscar por empresa, CPF/CNPJ ou identificação do adiantamento…"
+                placeholder="Buscar por cliente, CPF/CNPJ ou identificação do adiantamento…"
                 className="pl-9"
               />
             </div>
@@ -253,12 +260,15 @@ export default function CustomerAdvancesByCompany({ initialCompanyId }: ByCompan
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="todos">Todas as situações</SelectItem>
+                <SelectItem value="todos">Todos</SelectItem>
                 <SelectItem value="com_saldo">Com saldo disponível</SelectItem>
                 <SelectItem value="compensado">Totalmente compensados</SelectItem>
                 <SelectItem value="cancelado">Cancelados</SelectItem>
               </SelectContent>
             </Select>
+            <Button onClick={openNewAdvance} className="shrink-0 gap-1.5">
+              <Plus className="h-4 w-4" /> Novo adiantamento
+            </Button>
           </div>
 
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:flex-wrap">
@@ -288,7 +298,7 @@ export default function CustomerAdvancesByCompany({ initialCompanyId }: ByCompan
         </CardContent>
       </Card>
 
-      {/* Listagem principal agrupada por empresa */}
+      {/* Listagem principal agrupada por cliente */}
       {loadingCompanies || isLoading ? (
         <div className="flex items-center justify-center py-16">
           <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
@@ -304,17 +314,17 @@ export default function CustomerAdvancesByCompany({ initialCompanyId }: ByCompan
         <div className="flex flex-col items-center gap-1 rounded-xl border border-dashed border-border bg-card p-8 text-center">
           <Coins className="h-7 w-7 text-muted-foreground/50" />
           <p className="text-sm font-medium text-foreground">
-            {advances.length === 0 ? "Nenhum adiantamento registrado" : "Nenhuma empresa encontrada com os filtros"}
+            {advances.length === 0 ? "Nenhum adiantamento registrado" : "Nenhum cliente encontrado com os filtros"}
           </p>
           <p className="text-xs text-muted-foreground">
             {advances.length === 0
-              ? "Selecione uma empresa para registrar o primeiro recebimento antecipado."
+              ? "Clique em “Novo adiantamento” para registrar o primeiro recebimento antecipado."
               : "Ajuste a busca, a situação ou o período."}
           </p>
         </div>
       ) : (
         <>
-          {/* Tabela agrupada — desktop / tablet */}
+          {/* Tabela agrupada por cliente — desktop / tablet */}
           <Card className="hidden overflow-hidden border-border/70 md:block">
             <CardContent className="p-0">
               <div className="overflow-x-auto">
@@ -322,7 +332,7 @@ export default function CustomerAdvancesByCompany({ initialCompanyId }: ByCompan
                   <TableHeader>
                     <TableRow>
                       <TableHead className="w-10"></TableHead>
-                      <TableHead>Empresa</TableHead>
+                      <TableHead>Cliente</TableHead>
                       <TableHead className="text-center">Adiant.</TableHead>
                       <TableHead className="text-right">Total recebido</TableHead>
                       <TableHead className="text-right">Compensado</TableHead>
@@ -333,43 +343,43 @@ export default function CustomerAdvancesByCompany({ initialCompanyId }: ByCompan
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {rows.map(({ company, advances: list, summary }) => {
-                      const open = expandedId === company.id;
-                      const saldo = summary?.saldoDisponivel || 0;
+                    {rows.map((group) => {
+                      const open = expandedKey === group.key;
+                      const saldo = group.summary.saldoDisponivel || 0;
                       return (
-                        <Fragment key={company.id}>
+                        <Fragment key={group.key}>
                           <TableRow
                             className={cn(
                               "cursor-pointer transition-colors hover:bg-muted/40",
                               open && "bg-muted/40",
                             )}
-                            onClick={() => toggleCompany(company.id)}
+                            onClick={() => toggleGroup(group.key)}
                           >
                             <TableCell className="pr-0">
                               <button
                                 type="button"
-                                aria-label={`${open ? "Recolher" : "Expandir"} adiantamentos de ${company.nome_fantasia || company.razao_social}`}
+                                aria-label={`${open ? "Recolher" : "Expandir"} adiantamentos de ${group.clienteNome}`}
                                 className="flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-primary/10 hover:text-primary"
                                 onClick={(e) => {
                                   e.stopPropagation();
-                                  toggleCompany(company.id);
+                                  toggleGroup(group.key);
                                 }}
                               >
                                 {open ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
                               </button>
                             </TableCell>
                             <TableCell className="font-medium">
-                              <span className="block">{company.nome_fantasia || company.razao_social}</span>
+                              <span className="block">{group.clienteNome}</span>
                               <span className="mt-0.5 block text-xs text-muted-foreground">
-                                {formatDoc(company.cnpj)}
+                                {formatDoc(group.clienteDoc)}
                               </span>
                             </TableCell>
-                            <TableCell className="text-center tabular-nums">{list.length}</TableCell>
+                            <TableCell className="text-center tabular-nums">{group.advances.length}</TableCell>
                             <TableCell className="whitespace-nowrap text-right tabular-nums">
-                              {formatBRL(summary?.totalRecebido || 0)}
+                              {formatBRL(group.summary.totalRecebido)}
                             </TableCell>
                             <TableCell className="whitespace-nowrap text-right tabular-nums text-sky-600 dark:text-sky-400">
-                              {formatBRL(summary?.totalCompensado || 0)}
+                              {formatBRL(group.summary.totalCompensado)}
                             </TableCell>
                             <TableCell
                               className={cn(
@@ -380,25 +390,26 @@ export default function CustomerAdvancesByCompany({ initialCompanyId }: ByCompan
                               {formatBRL(saldo)}
                             </TableCell>
                             <TableCell className="text-center tabular-nums text-emerald-600 dark:text-emerald-400">
-                              {summary?.comSaldo || 0}
+                              {group.summary.comSaldo}
                             </TableCell>
                             <TableCell className="text-center tabular-nums text-sky-600 dark:text-sky-400">
-                              {summary?.compensados || 0}
+                              {group.summary.compensados}
                             </TableCell>
                             <TableCell className="text-center tabular-nums text-muted-foreground">
-                              {summary?.cancelados || 0}
+                              {group.summary.cancelados}
                             </TableCell>
                           </TableRow>
                           {open && (
                             <TableRow className="bg-muted/20 hover:bg-muted/20">
                               <TableCell colSpan={9} className="p-3 sm:p-4">
                                 <CustomerAdvancesCompanyPanel
-                                  advances={list}
+                                  advances={group.advances}
                                   usages={usages}
                                   accountName={accountName}
+                                  companyName={companyNameById}
                                   onOpenUsage={(a) => setDetail(a)}
                                   onCancel={(a) => setCanceling(a)}
-                                  onNew={() => setNewCompanyId(company.id)}
+                                  onNew={() => setNewCompanyId(group.companyIds[0] || companies[0]?.id || null)}
                                 />
                               </TableCell>
                             </TableRow>
@@ -412,24 +423,22 @@ export default function CustomerAdvancesByCompany({ initialCompanyId }: ByCompan
             </CardContent>
           </Card>
 
-          {/* Cartões agrupados — celular */}
+          {/* Cartões agrupados por cliente — celular */}
           <div className="space-y-2 md:hidden">
-            {rows.map(({ company, advances: list, summary }) => {
-              const open = expandedId === company.id;
-              const saldo = summary?.saldoDisponivel || 0;
+            {rows.map((group) => {
+              const open = expandedKey === group.key;
+              const saldo = group.summary.saldoDisponivel || 0;
               return (
-                <div key={company.id} className="rounded-xl border border-border bg-card shadow-sm">
+                <div key={group.key} className="rounded-xl border border-border bg-card shadow-sm">
                   <button
                     type="button"
-                    onClick={() => toggleCompany(company.id)}
+                    onClick={() => toggleGroup(group.key)}
                     className="w-full p-3 text-left transition-colors active:bg-muted/50"
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
-                        <p className="truncate text-sm font-semibold text-foreground">
-                          {company.nome_fantasia || company.razao_social}
-                        </p>
-                        <p className="text-[11px] text-muted-foreground">{formatDoc(company.cnpj)}</p>
+                        <p className="truncate text-sm font-semibold text-foreground">{group.clienteNome}</p>
+                        <p className="text-[11px] text-muted-foreground">{formatDoc(group.clienteDoc)}</p>
                       </div>
                       {open ? (
                         <ChevronDown className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
@@ -440,12 +449,12 @@ export default function CustomerAdvancesByCompany({ initialCompanyId }: ByCompan
                     <div className="mt-2 grid grid-cols-3 gap-2 rounded-lg bg-muted/40 p-2 text-[11px]">
                       <div>
                         <p className="text-muted-foreground">Recebido</p>
-                        <p className="font-medium tabular-nums">{formatBRL(summary?.totalRecebido || 0)}</p>
+                        <p className="font-medium tabular-nums">{formatBRL(group.summary.totalRecebido)}</p>
                       </div>
                       <div>
                         <p className="text-muted-foreground">Compensado</p>
                         <p className="font-medium tabular-nums text-sky-600 dark:text-sky-400">
-                          {formatBRL(summary?.totalCompensado || 0)}
+                          {formatBRL(group.summary.totalCompensado)}
                         </p>
                       </div>
                       <div>
@@ -462,21 +471,21 @@ export default function CustomerAdvancesByCompany({ initialCompanyId }: ByCompan
                     </div>
                     <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[10px] text-muted-foreground">
                       <Badge variant="secondary" className="text-[10px]">
-                        {list.length} {list.length === 1 ? "adiantamento" : "adiantamentos"}
+                        {group.advances.length} {group.advances.length === 1 ? "adiantamento" : "adiantamentos"}
                       </Badge>
-                      {(summary?.comSaldo || 0) > 0 && (
+                      {group.summary.comSaldo > 0 && (
                         <Badge className="bg-emerald-600 text-[10px] text-white hover:bg-emerald-600/90">
-                          {summary?.comSaldo} ativo(s)
+                          {group.summary.comSaldo} ativo(s)
                         </Badge>
                       )}
-                      {(summary?.compensados || 0) > 0 && (
+                      {group.summary.compensados > 0 && (
                         <Badge variant="outline" className="text-[10px]">
-                          {summary?.compensados} quitado(s)
+                          {group.summary.compensados} quitado(s)
                         </Badge>
                       )}
-                      {(summary?.cancelados || 0) > 0 && (
+                      {group.summary.cancelados > 0 && (
                         <Badge variant="outline" className="text-[10px]">
-                          {summary?.cancelados} cancelado(s)
+                          {group.summary.cancelados} cancelado(s)
                         </Badge>
                       )}
                     </div>
@@ -484,12 +493,13 @@ export default function CustomerAdvancesByCompany({ initialCompanyId }: ByCompan
                   {open && (
                     <div className="border-t border-border p-3">
                       <CustomerAdvancesCompanyPanel
-                        advances={list}
+                        advances={group.advances}
                         usages={usages}
                         accountName={accountName}
+                        companyName={companyNameById}
                         onOpenUsage={(a) => setDetail(a)}
                         onCancel={(a) => setCanceling(a)}
-                        onNew={() => setNewCompanyId(company.id)}
+                        onNew={() => setNewCompanyId(group.companyIds[0] || companies[0]?.id || null)}
                       />
                     </div>
                   )}
@@ -520,6 +530,42 @@ export default function CustomerAdvancesByCompany({ initialCompanyId }: ByCompan
           companyName={companyNameById.get(newCompanyId)}
         />
       )}
+
+      {/* Escolha da empresa ao lançar um novo adiantamento */}
+      <Dialog open={pickCompanyOpen} onOpenChange={setPickCompanyOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Novo adiantamento</DialogTitle>
+            <DialogDescription>Selecione a empresa em que o recebimento antecipado será registrado.</DialogDescription>
+          </DialogHeader>
+          <Select value={pickCompanyId} onValueChange={setPickCompanyId}>
+            <SelectTrigger>
+              <SelectValue placeholder="Selecione a empresa" />
+            </SelectTrigger>
+            <SelectContent>
+              {companies.map((c) => (
+                <SelectItem key={c.id} value={c.id}>
+                  {c.nome_fantasia || c.razao_social}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setPickCompanyOpen(false)}>
+              Cancelar
+            </Button>
+            <Button
+              disabled={!pickCompanyId}
+              onClick={() => {
+                setPickCompanyOpen(false);
+                setNewCompanyId(pickCompanyId);
+              }}
+            >
+              Continuar
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <AlertDialog open={!!canceling} onOpenChange={(open) => !open && setCanceling(null)}>
         <AlertDialogContent>

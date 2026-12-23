@@ -11,7 +11,6 @@ import {
   consumedOfAdvance,
   formatBRL,
   formatDateBr,
-  formatDoc,
   matchesAdvanceFilter,
   paymentLabel,
   situationOfAdvance,
@@ -24,16 +23,19 @@ interface Props {
   advances: CustomerAdvance[];
   usages: CustomerAdvanceUsage[];
   accountName: Map<string, string>;
+  /** Nome das empresas por id — identifica a empresa/unidade de origem de cada adiantamento. */
+  companyName?: Map<string, string>;
   onOpenUsage: (advance: CustomerAdvance) => void;
   onCancel: (advance: CustomerAdvance) => void;
   onNew: () => void;
 }
 
-/** Painel expandido da empresa: todos os adiantamentos individuais, com busca própria. */
+/** Painel expandido do cliente: todos os adiantamentos individuais, com busca própria. */
 export default function CustomerAdvancesCompanyPanel({
   advances,
   usages,
   accountName,
+  companyName,
   onOpenUsage,
   onCancel,
   onNew,
@@ -107,10 +109,10 @@ export default function CustomerAdvancesCompanyPanel({
                     <TableRow key={a.id} className={cn(canceled && "opacity-70")}>
                       <TableCell className="max-w-[220px]">
                         <p className={cn("truncate text-sm font-medium text-foreground", canceled && "line-through")}>
-                          {a.cliente_nome}
+                          {advanceCode(a.id)}
                         </p>
-                        <p className="text-[11px] text-muted-foreground">
-                          {advanceCode(a.id)} • {formatDoc(a.cliente_doc)}
+                        <p className="truncate text-[11px] text-muted-foreground">
+                          {companyName?.get(a.company_id) || a.cliente_nome}
                         </p>
                       </TableCell>
                       <TableCell className="whitespace-nowrap text-xs">{formatDateBr(a.data_recebimento)}</TableCell>
@@ -200,10 +202,10 @@ export default function CustomerAdvancesCompanyPanel({
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
                       <p className={cn("truncate text-sm font-semibold text-foreground", canceled && "line-through")}>
-                        {a.cliente_nome}
+                        {advanceCode(a.id)}
                       </p>
-                      <p className="text-[11px] text-muted-foreground">
-                        {advanceCode(a.id)} • {formatDoc(a.cliente_doc)}
+                      <p className="truncate text-[11px] text-muted-foreground">
+                        {companyName?.get(a.company_id) || a.cliente_nome}
                       </p>
                     </div>
                     <Badge

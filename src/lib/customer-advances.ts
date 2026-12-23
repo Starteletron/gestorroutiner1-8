@@ -231,6 +231,103 @@ export const summarizeAdvancesByCompany = (
   return map;
 };
 
+export interface CustomerAdvancesGroupSummary extends AdvancesSummary {
+  totalAdiantamentos: number;
+  comSaldo: number;
+  compensados: number;
+  cancelados: number;
+  totalCompensacoes: number;
+  ultimoRecebimento: string | null;
+}
+
+export interface CustomerAdvancesGroup {
+  /** Chave de agrupamento do cliente (doc:... ou nome:...). */
+  key: string;
+  customerKey: string;
+  clienteNome: string;
+  clienteDoc: string | null;
+  companyIds: string[];
+  advances: CustomerAdvance[];
+  summary: CustomerAdvancesGroupSummary;
+}
+
+/**
+ * Agrupa os adiantamentos por CLIENTE (customer_key), preservando cada crédito individualmente.
+ * Os totais de cada grupo são calculados somente sobre os adiantamentos daquele cliente.
+ */
+export const groupAdvancesByCustomer = (
+  advances: CustomerAdvance[],
+  usages: CustomerAdvanceUsage[],
+): CustomerAdvancesGroup[] => {
+  const byCustomer = new Map<string, CustomerAdvance[]>();
+  advances.forEach((a) => {
+    const key = a.customer_key || buildCustomerKey(a.cliente_doc, a.cliente_nome);
+    const list = byCustomer.get(key) || [];
+    list.push(a);
+    byCustomer.set(key, list);
+  });
+
+  const groups: CustomerAdvancesGroup[] = [];
+  byCustomer.forEach((list, key) => {
+    const ids = new Set(list.map((a) => a.id));
+    const groupUsages = usages.filter((u) => ids.has(u.advance_id));
+    const base = summarizeAdvances(list, groupUsages);
+    let comSaldo = 0;
+    let compensados = 0;
+    let cancelados = 0;
+    let ultimo: string | null = null;
+    list.forEach((a) => {
+      const sit = situationOfAdvance(a, groupUsages);
+      if (sit === "com_saldo") comSaldo += 1;
+      else if (sit === "compensado") compensados += 1;
+      else cancelados += 1;
+      const d = String(a.data_recebimento || "").slice(0, 10);
+      if (d && (!ultimo || d > ultimo)) ultimo = d;
+    });
+    const first = list[0];
+    const companyIds = [...new Set(list.map((a) => a.company_id))];
+    groups.push({
+      key,
+      customerKey: key,
+      clienteNome: first?.cliente_nome || "Cliente sem nome",
+      clienteDoc: first?.cliente_doc || null,
+      companyIds,
+      advances: list,
+      summary: {
+        ...base,
+        totalAdiantamentos: list.length,
+        comSaldo,
+        compensados,
+        cancelados,
+        totalCompensacoes: groupUsages.filter((u) => u.status === "ativo").length,
+        ultimoRecebimento: ultimo,
+      },
+    });
+  });
+
+  return groups.sort((a, b) => {
+    const sa = a.summary.saldoDisponivel || 0;
+    const sb = b.summary.saldoDisponivel || 0;
+    if (sb !== sa) return sb - sa;
+    return a.clienteNome.localeCompare(b.clienteNome);
+  });
+};
+
+/** Pesquisa da listagem principal: nome do cliente, CPF/CNPJ ou identificação de algum adiantamento dele. */
+export const customerGroupMatchesSearch = (group: CustomerAdvancesGroup, term: string) => {
+  const q = term.trim().toLowerCase();
+  if (!q) return true;
+  if ((group.clienteNome || "").toLowerCase().includes(q)) return true;
+  if ((group.clienteDoc || "").toLowerCase().includes(q)) return true;
+  const digits = onlyDigits(q);
+  if (digits.length >= 3 && onlyDigits(group.clienteDoc).includes(digits)) return true;
+  return group.advances.some((a) => {
+    const code = advanceCode(a.id).toLowerCase();
+    if (code.includes(q) || a.id.toLowerCase().startsWith(q)) return true;
+    return false;
+  });
+};
+
 export const matchesAdvanceSearch = (advance: CustomerAdvance, term: string) => {
   const q = term.trim().toLowerCase();
   if (!q) return true;

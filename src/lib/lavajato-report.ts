@@ -2,6 +2,7 @@ import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import * as XLSX from "xlsx";
 import { formatOrderNumber, elapsedSeconds, formatDuration, LAVAJATO_STATUS, type LavaJatoOrder } from "@/hooks/useLavaJato";
+import { computeLavaJatoAnalytics } from "@/lib/lavajato-analytics";
 
 const brl = (v: number) => Number(v || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const dt = (s?: string | null) => (s ? new Date(s).toLocaleString("pt-BR") : "");
@@ -84,6 +85,14 @@ function summary(ctx: ReportContext) {
   };
 }
 
+/** Síntese analítica do relatório: tipos de veículo e ranking de lavadores. */
+function analyticsOf(ctx: ReportContext) {
+  const dates = ctx.orders.map((o) => new Date(o.entrada_at).getTime()).filter((t) => !Number.isNaN(t));
+  const from = ctx.de ? new Date(`${ctx.de}T00:00:00`) : dates.length ? new Date(Math.min(...dates)) : new Date(0);
+  const to = ctx.ate ? new Date(`${ctx.ate}T23:59:59`) : dates.length ? new Date(Math.max(...dates)) : new Date();
+  return computeLavaJatoAnalytics({ orders: ctx.orders, from, to });
+}
+
 const periodo = (ctx: ReportContext) =>
   ctx.de || ctx.ate ? `${ctx.de ? fmtDate(ctx.de) : "início"} a ${ctx.ate ? fmtDate(ctx.ate) : "hoje"}` : "Todo o período";
 
@@ -98,6 +107,7 @@ export function exportLavaJatoExcel(ctx: ReportContext) {
   ws["!cols"] = Object.keys(rows[0] || { Ordem: "" }).map((k) => ({ wch: Math.max(12, k.length + 2, k === "Serviços" || k === "Observações" || k === "Forma de pagamento" ? 40 : 0) }));
   XLSX.utils.book_append_sheet(wb, ws, "Veículos lavados");
 
+  const a = analyticsOf(ctx);
   const resumo = [
     ["Relatório de veículos lavados"],
     ["Empresa", ctx.empresa || ""],
@@ -111,6 +121,12 @@ export function exportLavaJatoExcel(ctx: ReportContext) {
     [],
     ["Forma de pagamento", "Valor"],
     ...s.byMethod.map(([k, v]) => [k, v]),
+    [],
+    ["Tipos de veículo", "Lavagens", "%", "Ticket médio"],
+    ...a.veiculos.map((v) => [v.label, v.count, `${v.pct.toFixed(1)}%`, v.ticketMedio]),
+    [],
+    ["Ranking de lavadores", "Veículos", "Faturamento", "Comissões"],
+    ...a.lavadores.slice(0, 10).map((w) => [w.nome, w.lavagens, w.faturamento, w.comissao]),
   ];
   const ws2 = XLSX.utils.aoa_to_sheet(resumo);
   ws2["!cols"] = [{ wch: 28 }, { wch: 22 }];
@@ -140,6 +156,28 @@ export function exportLavaJatoPdf(ctx: ReportContext) {
       s.byMethod.map(([k, v]) => `${k}: ${brl(v)}`).join("  |  ") || "—",
     ]],
   });
+
+  const a = analyticsOf(ctx);
+  if (a.veiculos.length > 0) {
+    autoTable(doc, {
+      startY: (doc as any).lastAutoTable.finalY + 5,
+      theme: "grid",
+      styles: { fontSize: 8 },
+      headStyles: { fillColor: [30, 58, 95] },
+      head: [["Tipo de veículo", "Lavagens", "%", "Ticket médio"]],
+      body: a.veiculos.map((v) => [v.label, String(v.count), `${v.pct.toFixed(1)}%`, brl(v.ticketMedio)]),
+    });
+  }
+  if (a.lavadores.length > 0) {
+    autoTable(doc, {
+      startY: (doc as any).lastAutoTable.finalY + 5,
+      theme: "grid",
+      styles: { fontSize: 8 },
+      headStyles: { fillColor: [30, 58, 95] },
+      head: [["Ranking de lavadores", "Veículos", "Faturamento", "Comissões"]],
+      body: a.lavadores.slice(0, 10).map((w) => [w.nome, String(w.lavagens), brl(w.faturamento), brl(w.comissao)]),
+    });
+  }
 
   autoTable(doc, {
     startY: (doc as any).lastAutoTable.finalY + 5,

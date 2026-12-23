@@ -134,6 +134,8 @@ import LojaMeusPedidos from "./pages/loja/LojaMeusPedidos";
 import StoreWrapper from "./components/loja/StoreWrapper";
 import FoodStore from "./pages/food/FoodStore";
 import LavaJatoApp from "./pages/lavajato/app/LavaJatoApp";
+import LavaJatoGestao from "./pages/lavajato/LavaJatoGestao";
+import LavaJatoDashboardAnalytics from "./pages/lavajato/LavaJatoDashboardAnalytics";
 import LavaJatoErrorBoundary from "./components/lavajato/LavaJatoErrorBoundary";
 
 import FoodOrderTracking from "./pages/food/FoodOrderTracking";
@@ -310,6 +312,9 @@ const App = () => {
                           <Route path="rescisao" element={<ClienteRescisao />} />
                           <Route path="servicos" element={<ClienteServicos />} />
                           <Route path="contratos" element={<ClienteContratos />} />
+                          <Route path="lavajato" element={<LavaJatoGestao />} />
+                          <Route path="lavajato/gestao" element={<LavaJatoGestao />} />
+                          <Route path="lavajato/dashboard" element={<LavaJatoDashboardAnalytics />} />
 
 
                           <Route path="site" element={<ClienteSite />} />

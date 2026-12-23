@@ -411,6 +411,10 @@ const ClientLayout = () => {
       items.push({ icon: FileSignature, title: "Contratos", path: "/cliente/contratos" });
     }
 
+    if (canAccess("site") || canAccess("site_lavajato") || canAccess("servicos")) {
+      items.push({ icon: Droplets, title: "Lava-Jato", path: "/cliente/lavajato" });
+    }
+
 
     if (canAccess("site")) {
       items.push({ icon: Globe, title: t.mySite, path: "/cliente/site" });
@@ -495,6 +499,7 @@ const ClientLayout = () => {
     if (path.startsWith("/cliente/relatorio-gerencial")) return canAccess("relatorio_gerencial");
     if (path.startsWith("/cliente/servicos")) return canAccess("servicos");
     if (path.startsWith("/cliente/contratos")) return canAccess("contratos");
+    if (path.startsWith("/cliente/lavajato")) return canAccess("site") || canAccess("site_lavajato") || canAccess("servicos");
 
     if (path.startsWith("/cliente/pedidos")) return canAccess("gestao_pedidos") || canAccessFinanceiro;
     if (path.startsWith("/cliente/site")) return canAccess("site");

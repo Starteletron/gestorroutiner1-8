@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-24T22:18:45.100345+00:00",
+  "generated_at": "2026-12-24T22:23:28.164595+00:00",
   "files": [
     {
       "path": "last_part.sql",
@@ -3755,7 +3755,7 @@
     },
     {
       "path": "src/components/app/dp/PayrollPaymentSheet.tsx",
-      "bytes": 11996
+      "bytes": 12177
     },
     {
       "path": "src/components/app/dp/PayrollCalcDialog.tsx",
@@ -4415,7 +4415,7 @@
     },
     {
       "path": "src/components/app/dp/payroll/usePayrollEmployeeDetail.ts",
-      "bytes": 5351
+      "bytes": 6369
     },
     {
       "path": "src/components/app/dp/payroll/PayrollDiariasTab.tsx",
@@ -6680,6 +6680,10 @@
     {
       "path": "supabase/migrations/20260113182221_374adbab-3f28-40a8-9a1e-f0b38573961c.sql",
       "bytes": 856
+    },
+    {
+      "path": "supabase/migrations/20270115000000_rh_weekly_payments_grants.sql",
+      "bytes": 793
     },
     {
       "path": "supabase/migrations/20260701130017_e8bb74d8-bcca-44e6-8b09-78975d0ab04a.sql",

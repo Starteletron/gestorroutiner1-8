@@ -31,6 +31,14 @@ export interface PayrollEmployeeDetail {
 
 const PAGE = 500;
 
+/** Primeiro dia do mês seguinte a "YYYY-MM" (ex.: "2026-02" -> "2026-03-01"). */
+function nextMonthStart(ym: string): string {
+  const [y, m] = ym.split("-").map(Number);
+  const year = m === 12 ? y + 1 : y;
+  const month = m === 12 ? 1 : m + 1;
+  return `${year}-${String(month).padStart(2, "0")}-01`;
+}
+
 async function fetchEntries(companyId: string, employeeId: string, start: string, end: string) {
   const rows: PayrollEntryRow[] = [];
   for (let offset = 0; ; offset += PAGE) {
@@ -80,6 +88,8 @@ async function fetchPayments(companyId: string, entryIds: string[]) {
 }
 
 async function fetchWeekly(companyId: string, employeeId: string, start: string, end: string) {
+  // week_start é DATE: usa intervalo [primeiro dia do mês inicial, primeiro dia do mês seguinte)
+  // para nunca montar datas inválidas como "2026-02-31".
   const { data, error } = await (supabase as any)
     .from("rh_weekly_payments")
     .select(
@@ -88,7 +98,7 @@ async function fetchWeekly(companyId: string, employeeId: string, start: string,
     .eq("company_id", companyId)
     .eq("employee_id", employeeId)
     .gte("week_start", `${start}-01`)
-    .lte("week_start", `${end}-31`)
+    .lt("week_start", nextMonthStart(end))
     .order("week_start", { ascending: false });
   if (error) throw error;
   return (data || []) as PayrollWeeklyRow[];
@@ -132,6 +142,16 @@ async function fetchProfiles(ids: string[]) {
   return map;
 }
 
+/** Executa uma consulta opcional sem derrubar o painel inteiro se ela falhar. */
+async function optional<T>(label: string, fn: () => Promise<T>, fallback: T): Promise<T> {
+  try {
+    return await fn();
+  } catch (err) {
+    console.warn(`[payroll-detail] falha ao carregar ${label}:`, err);
+    return fallback;
+  }
+}
+
 export const usePayrollEmployeeDetail = (
   companyId: string,
   employeeId: string,
@@ -142,17 +162,20 @@ export const usePayrollEmployeeDetail = (
   useQuery({
     queryKey: ["payroll-payment-detail", companyId, employeeId, start, end],
     enabled,
+    retry: 1,
     queryFn: async (): Promise<PayrollEmployeeDetail> => {
       const entries = await fetchEntries(companyId, employeeId, start, end);
       const entryIds = entries.map((e) => e.id);
       const [payments, weekly, bonuses, bankAccounts] = await Promise.all([
-        entryIds.length ? fetchPayments(companyId, entryIds) : Promise.resolve([]),
-        fetchWeekly(companyId, employeeId, start, end),
-        fetchBonuses(companyId, employeeId, start, end),
-        fetchBankAccounts(companyId),
+        optional("pagamentos", () => (entryIds.length ? fetchPayments(companyId, entryIds) : Promise.resolve([])), []),
+        optional("pagamentos semanais", () => fetchWeekly(companyId, employeeId, start, end), []),
+        optional("benefícios", () => fetchBonuses(companyId, employeeId, start, end), []),
+        optional("contas bancárias", () => fetchBankAccounts(companyId), []),
       ]);
-      const profiles = await fetchProfiles(
-        payments.map((p) => String(p.created_by || "")).filter(Boolean),
+      const profiles = await optional(
+        "responsáveis",
+        () => fetchProfiles(payments.map((p) => String(p.created_by || "")).filter(Boolean)),
+        {},
       );
       return { entries, payments, weekly, bonuses, bankAccounts, profiles };
     },

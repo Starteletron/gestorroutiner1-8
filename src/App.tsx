@@ -123,6 +123,7 @@ import ClienteContratos from "./pages/cliente/ClienteContratos";
 import ClienteSite from "./pages/cliente/ClienteSite";
 import ClienteFuncionarios from "./pages/cliente/ClienteFuncionarios";
 import ClienteFuncionarioDetalhe from "./pages/cliente/ClienteFuncionarioDetalhe";
+import ClienteRhSalarios from "./pages/cliente/ClienteRhSalarios";
 import ClienteVendedores from "./pages/cliente/ClienteVendedores";
 import ClienteDemandas from "./pages/cliente/ClienteDemandas";
 import ClienteGestaoPedidos from "./pages/cliente/ClienteGestaoPedidos";
@@ -323,6 +324,7 @@ const App = () => {
                           <Route path="site/:submoduleKey" element={<ClienteSite />} />
                           <Route path="funcionarios" element={<ClienteFuncionarios />} />
                           <Route path="funcionarios/:id" element={<ClienteFuncionarioDetalhe />} />
+                          <Route path="salarios" element={<ClienteRhSalarios />} />
                           <Route path="vendedores" element={<ClienteVendedores />} />
                           <Route path="demandas" element={<ClienteDemandas />} />
                           <Route path="pedidos" element={<ClienteGestaoPedidos />} />

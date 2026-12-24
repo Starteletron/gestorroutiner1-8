@@ -430,7 +430,11 @@ const ClientLayout = () => {
     // RH / Funcionários access
     if (isRH || canAccess("rh") || canAccess("funcionarios")) {
       items.push({ icon: Users, title: t.employeesTitle, path: "/cliente/funcionarios" });
-      
+
+      if (canAccess("rh_salarios") || isRH) {
+        items.push({ icon: Wallet, title: "Salários · Diárias e Comissões", path: "/cliente/salarios" });
+      }
+
       if (canAccess("rh_colaboradores")) {
         // Option to keep items organized or as sub-items if supported
       }
@@ -506,6 +510,7 @@ const ClientLayout = () => {
     if (path.startsWith("/cliente/site")) return canAccess("site");
     if (path.startsWith("/cliente/solicitacoes")) return canAccess("solicitacoes");
     if (path.startsWith("/cliente/funcionarios")) return isRH || canAccess("rh") || canAccess("funcionarios");
+    if (path.startsWith("/cliente/salarios")) return isRH || canAccess("rh") || canAccess("rh_salarios") || canAccess("funcionarios");
     if (path.startsWith("/cliente/vendedores")) return canAccess("vendedores_gestao");
     if (path.startsWith("/cliente/demandas")) return canAccess("demandas");
     if (path.startsWith("/cliente/filiais")) return !!hasFiliais && canAccess("filiais");

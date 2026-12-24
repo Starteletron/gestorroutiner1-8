@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-24T22:23:28.164595+00:00",
+  "generated_at": "2026-12-24T22:33:31.295346+00:00",
   "files": [
     {
       "path": "last_part.sql",
@@ -111,7 +111,7 @@
     },
     {
       "path": "src/App.tsx",
-      "bytes": 25203
+      "bytes": 26044
     },
     {
       "path": "src/main.tsx",
@@ -2254,6 +2254,34 @@
       "bytes": 4168
     },
     {
+      "path": "src/pages/cliente/rh/RhFuncionarios.tsx",
+      "bytes": 696
+    },
+    {
+      "path": "src/pages/cliente/rh/RhSalarios.tsx",
+      "bytes": 1511
+    },
+    {
+      "path": "src/pages/cliente/rh/RhFolhaRecibos.tsx",
+      "bytes": 629
+    },
+    {
+      "path": "src/pages/cliente/rh/RhContratos.tsx",
+      "bytes": 571
+    },
+    {
+      "path": "src/pages/cliente/rh/RhDashboard.tsx",
+      "bytes": 5600
+    },
+    {
+      "path": "src/pages/cliente/rh/RhAdiantamentos.tsx",
+      "bytes": 912
+    },
+    {
+      "path": "src/pages/cliente/rh/RhMetas.tsx",
+      "bytes": 550
+    },
+    {
       "path": "src/pages/cliente/financeiro/ClienteFinanceiroPlanejamento.tsx",
       "bytes": 601
     },
@@ -2807,7 +2835,7 @@
     },
     {
       "path": "src/components/cliente/ClientLayout.tsx",
-      "bytes": 70549
+      "bytes": 78962
     },
     {
       "path": "src/components/cliente/ClientTaxPendenciesTab.tsx",
@@ -4616,6 +4644,14 @@
     {
       "path": "src/components/cliente/purchases/PurchaseClassificationPanel.tsx",
       "bytes": 24222
+    },
+    {
+      "path": "src/components/cliente/rh/RhPageHeader.tsx",
+      "bytes": 2292
+    },
+    {
+      "path": "src/components/cliente/rh/RhSubnav.ts",
+      "bytes": 2053
     },
     {
       "path": "src/components/cliente/demandas/DemandDetailSheet.tsx",
@@ -8677,15 +8713,35 @@
     },
     {
       "source": "src/App.tsx",
-      "target": "./pages/cliente/ClienteFuncionarios"
-    },
-    {
-      "source": "src/App.tsx",
       "target": "./pages/cliente/ClienteFuncionarioDetalhe"
     },
     {
       "source": "src/App.tsx",
-      "target": "./pages/cliente/ClienteRhSalarios"
+      "target": "./pages/cliente/rh/RhDashboard"
+    },
+    {
+      "source": "src/App.tsx",
+      "target": "./pages/cliente/rh/RhFuncionarios"
+    },
+    {
+      "source": "src/App.tsx",
+      "target": "./pages/cliente/rh/RhSalarios"
+    },
+    {
+      "source": "src/App.tsx",
+      "target": "./pages/cliente/rh/RhMetas"
+    },
+    {
+      "source": "src/App.tsx",
+      "target": "./pages/cliente/rh/RhAdiantamentos"
+    },
+    {
+      "source": "src/App.tsx",
+      "target": "./pages/cliente/rh/RhContratos"
+    },
+    {
+      "source": "src/App.tsx",
+      "target": "./pages/cliente/rh/RhFolhaRecibos"
     },
     {
       "source": "src/App.tsx",
@@ -16804,6 +16860,138 @@
       "target": "@/components/ui/reorderable-tabs-list"
     },
     {
+      "source": "src/pages/cliente/rh/RhFuncionarios.tsx",
+      "target": "@/contexts/ClientContext"
+    },
+    {
+      "source": "src/pages/cliente/rh/RhFuncionarios.tsx",
+      "target": "@/components/cliente/rh/RhPageHeader"
+    },
+    {
+      "source": "src/pages/cliente/rh/RhFuncionarios.tsx",
+      "target": "@/components/app/dp/EmployeesList"
+    },
+    {
+      "source": "src/pages/cliente/rh/RhSalarios.tsx",
+      "target": "react"
+    },
+    {
+      "source": "src/pages/cliente/rh/RhSalarios.tsx",
+      "target": "@/contexts/ClientContext"
+    },
+    {
+      "source": "src/pages/cliente/rh/RhSalarios.tsx",
+      "target": "@/components/cliente/rh/RhPageHeader"
+    },
+    {
+      "source": "src/pages/cliente/rh/RhSalarios.tsx",
+      "target": "@/components/app/dp/PayrollTab"
+    },
+    {
+      "source": "src/pages/cliente/rh/RhSalarios.tsx",
+      "target": "@/components/cliente/RhWeeklyPayrollTab"
+    },
+    {
+      "source": "src/pages/cliente/rh/RhSalarios.tsx",
+      "target": "@/components/ui/tabs"
+    },
+    {
+      "source": "src/pages/cliente/rh/RhSalarios.tsx",
+      "target": "lucide-react"
+    },
+    {
+      "source": "src/pages/cliente/rh/RhFolhaRecibos.tsx",
+      "target": "@/contexts/ClientContext"
+    },
+    {
+      "source": "src/pages/cliente/rh/RhFolhaRecibos.tsx",
+      "target": "@/components/cliente/rh/RhPageHeader"
+    },
+    {
+      "source": "src/pages/cliente/rh/RhFolhaRecibos.tsx",
+      "target": "@/components/cliente/PayrollReceiptsTab"
+    },
+    {
+      "source": "src/pages/cliente/rh/RhContratos.tsx",
+      "target": "@/contexts/ClientContext"
+    },
+    {
+      "source": "src/pages/cliente/rh/RhContratos.tsx",
+      "target": "@/components/cliente/rh/RhPageHeader"
+    },
+    {
+      "source": "src/pages/cliente/rh/RhContratos.tsx",
+      "target": "@/components/app/dp/ContractsTab"
+    },
+    {
+      "source": "src/pages/cliente/rh/RhDashboard.tsx",
+      "target": "react-router-dom"
+    },
+    {
+      "source": "src/pages/cliente/rh/RhDashboard.tsx",
+      "target": "@tanstack/react-query"
+    },
+    {
+      "source": "src/pages/cliente/rh/RhDashboard.tsx",
+      "target": "date-fns"
+    },
+    {
+      "source": "src/pages/cliente/rh/RhDashboard.tsx",
+      "target": "@/integrations/supabase/client"
+    },
+    {
+      "source": "src/pages/cliente/rh/RhDashboard.tsx",
+      "target": "@/contexts/ClientContext"
+    },
+    {
+      "source": "src/pages/cliente/rh/RhDashboard.tsx",
+      "target": "@/components/cliente/rh/RhPageHeader"
+    },
+    {
+      "source": "src/pages/cliente/rh/RhDashboard.tsx",
+      "target": "@/components/cliente/rh/RhSubnav"
+    },
+    {
+      "source": "src/pages/cliente/rh/RhDashboard.tsx",
+      "target": "@/components/ui/card"
+    },
+    {
+      "source": "src/pages/cliente/rh/RhDashboard.tsx",
+      "target": "lucide-react"
+    },
+    {
+      "source": "src/pages/cliente/rh/RhAdiantamentos.tsx",
+      "target": "react"
+    },
+    {
+      "source": "src/pages/cliente/rh/RhAdiantamentos.tsx",
+      "target": "date-fns"
+    },
+    {
+      "source": "src/pages/cliente/rh/RhAdiantamentos.tsx",
+      "target": "@/contexts/ClientContext"
+    },
+    {
+      "source": "src/pages/cliente/rh/RhAdiantamentos.tsx",
+      "target": "@/components/cliente/rh/RhPageHeader"
+    },
+    {
+      "source": "src/pages/cliente/rh/RhAdiantamentos.tsx",
+      "target": "@/components/cliente/EmployeeAdvancesPanel"
+    },
+    {
+      "source": "src/pages/cliente/rh/RhMetas.tsx",
+      "target": "@/contexts/ClientContext"
+    },
+    {
+      "source": "src/pages/cliente/rh/RhMetas.tsx",
+      "target": "@/components/cliente/rh/RhPageHeader"
+    },
+    {
+      "source": "src/pages/cliente/rh/RhMetas.tsx",
+      "target": "@/components/cliente/EmployeeGoalsTab"
+    },
+    {
       "source": "src/pages/cliente/financeiro/ClienteFinanceiroPlanejamento.tsx",
       "target": "@/components/cliente/financeiro/ClienteFinanceiroShell"
     },
@@ -21806,6 +21994,10 @@
     {
       "source": "src/components/cliente/ClientLayout.tsx",
       "target": "@/hooks/useLavaJatoApp"
+    },
+    {
+      "source": "src/components/cliente/ClientLayout.tsx",
+      "target": "@/components/cliente/rh/RhSubnav"
     },
     {
       "source": "src/components/cliente/ClientLayout.tsx",
@@ -40946,6 +41138,22 @@
     {
       "source": "src/components/cliente/purchases/PurchaseClassificationPanel.tsx",
       "target": "@/lib/purchase-classification"
+    },
+    {
+      "source": "src/components/cliente/rh/RhPageHeader.tsx",
+      "target": "@tanstack/react-query"
+    },
+    {
+      "source": "src/components/cliente/rh/RhPageHeader.tsx",
+      "target": "@/integrations/supabase/client"
+    },
+    {
+      "source": "src/components/cliente/rh/RhPageHeader.tsx",
+      "target": "lucide-react"
+    },
+    {
+      "source": "src/components/cliente/rh/RhSubnav.ts",
+      "target": "lucide-react"
     },
     {
       "source": "src/components/cliente/demandas/DemandDetailSheet.tsx",

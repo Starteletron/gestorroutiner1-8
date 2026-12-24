@@ -1,0 +1,159 @@
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import type { PayrollEntryRow, PayrollPaymentRow, PayrollWeeklyRow } from "./types";
+
+export interface PayrollBonusRow {
+  id: string;
+  competencia: string | null;
+  descricao: string | null;
+  valor: number;
+  tipo: string | null;
+  observacao: string | null;
+  created_at: string;
+}
+
+export interface BankAccountRow {
+  id: string;
+  banco: string;
+  conta: string;
+  agencia: string | null;
+  tipo_conta: string | null;
+}
+
+export interface PayrollEmployeeDetail {
+  entries: PayrollEntryRow[];
+  payments: PayrollPaymentRow[];
+  weekly: PayrollWeeklyRow[];
+  bonuses: PayrollBonusRow[];
+  bankAccounts: BankAccountRow[];
+  profiles: Record<string, string>;
+}
+
+const PAGE = 500;
+
+async function fetchEntries(companyId: string, employeeId: string, start: string, end: string) {
+  const rows: PayrollEntryRow[] = [];
+  for (let offset = 0; ; offset += PAGE) {
+    const { data, error } = await supabase
+      .from("payroll_entries")
+      .select("*")
+      .eq("company_id", companyId)
+      .eq("employee_id", employeeId)
+      .gte("ano_mes", start)
+      .lte("ano_mes", end)
+      .order("ano_mes", { ascending: false })
+      .order("id")
+      .range(offset, offset + PAGE - 1);
+    if (error) throw error;
+    rows.push(...((data || []) as unknown as PayrollEntryRow[]));
+    if (!data || data.length < PAGE) break;
+  }
+  return rows;
+}
+
+async function fetchPayments(companyId: string, entryIds: string[]) {
+  const rows: PayrollPaymentRow[] = [];
+  for (let i = 0; i < entryIds.length; i += 100) {
+    const chunk = entryIds.slice(i, i + 100);
+    for (let offset = 0; ; offset += PAGE) {
+      const { data, error } = await supabase
+        .from("company_financial_transactions")
+        .select(
+          "id,payroll_entry_id,valor,status,data_pagamento,forma_pagamento,observacao,comprovante_url,bank_account_id,created_by",
+        )
+        .eq("company_id", companyId)
+        .in("payroll_entry_id", chunk)
+        .eq("status", "pago")
+        .order("data_pagamento", { ascending: false })
+        .order("id")
+        .range(offset, offset + PAGE - 1);
+      if (error) throw error;
+      rows.push(...((data || []) as unknown as PayrollPaymentRow[]));
+      if (!data || data.length < PAGE) break;
+    }
+  }
+  rows.sort(
+    (a, b) =>
+      (b.data_pagamento || "").localeCompare(a.data_pagamento || "") || a.id.localeCompare(b.id),
+  );
+  return rows;
+}
+
+async function fetchWeekly(companyId: string, employeeId: string, start: string, end: string) {
+  const { data, error } = await (supabase as any)
+    .from("rh_weekly_payments")
+    .select(
+      "id,week_start,week_end,diaria_days,diaria_amount,commission_amount,extra_amount,discount_amount,total_amount,status,paid_at,payment_method,notes",
+    )
+    .eq("company_id", companyId)
+    .eq("employee_id", employeeId)
+    .gte("week_start", `${start}-01`)
+    .lte("week_start", `${end}-31`)
+    .order("week_start", { ascending: false });
+  if (error) throw error;
+  return (data || []) as PayrollWeeklyRow[];
+}
+
+async function fetchBonuses(companyId: string, employeeId: string, start: string, end: string) {
+  const { data, error } = await supabase
+    .from("employee_bonuses")
+    .select("id,competencia,descricao,valor,tipo,observacao,created_at")
+    .eq("company_id", companyId)
+    .eq("employee_id", employeeId)
+    .gte("competencia", start)
+    .lte("competencia", end)
+    .order("competencia", { ascending: false });
+  if (error) throw error;
+  return (data || []) as unknown as PayrollBonusRow[];
+}
+
+async function fetchBankAccounts(companyId: string) {
+  const { data, error } = await supabase
+    .from("company_bank_accounts")
+    .select("id,banco,conta,agencia,tipo_conta")
+    .eq("company_id", companyId)
+    .order("banco");
+  if (error) throw error;
+  return (data || []) as unknown as BankAccountRow[];
+}
+
+async function fetchProfiles(ids: string[]) {
+  const unique = Array.from(new Set(ids.filter(Boolean)));
+  if (!unique.length) return {};
+  const { data, error } = await supabase
+    .from("profiles")
+    .select("id,full_name,display_name")
+    .in("id", unique);
+  if (error) throw error;
+  const map: Record<string, string> = {};
+  (data || []).forEach((p: any) => {
+    map[String(p.id)] = p.display_name || p.full_name || "Usuário";
+  });
+  return map;
+}
+
+export const usePayrollEmployeeDetail = (
+  companyId: string,
+  employeeId: string,
+  start: string,
+  end: string,
+  enabled: boolean,
+) =>
+  useQuery({
+    queryKey: ["payroll-payment-detail", companyId, employeeId, start, end],
+    enabled,
+    queryFn: async (): Promise<PayrollEmployeeDetail> => {
+      const entries = await fetchEntries(companyId, employeeId, start, end);
+      const entryIds = entries.map((e) => e.id);
+      const [payments, weekly, bonuses, bankAccounts] = await Promise.all([
+        entryIds.length ? fetchPayments(companyId, entryIds) : Promise.resolve([]),
+        fetchWeekly(companyId, employeeId, start, end),
+        fetchBonuses(companyId, employeeId, start, end),
+        fetchBankAccounts(companyId),
+      ]);
+      const profiles = await fetchProfiles(
+        payments.map((p) => String(p.created_by || "")).filter(Boolean),
+      );
+      return { entries, payments, weekly, bonuses, bankAccounts, profiles };
+    },
+  });

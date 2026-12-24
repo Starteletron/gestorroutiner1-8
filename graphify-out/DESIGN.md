@@ -1,6 +1,6 @@
 # Design system
 
-Generated: 2026-12-23T18:07:43.897538+00:00
+Generated: 2026-12-24T19:13:09.719248+00:00
 
 ## Tokens
 - --background: 214 32% 93% (src/index.css)
@@ -521,6 +521,7 @@ Generated: 2026-12-23T18:07:43.897538+00:00
 - src/components/cliente/PurchaseReceivingDialog.tsx
 - src/components/cliente/PurchaseReceivingTab.tsx
 - src/components/cliente/QuickRequestDialog.tsx
+- src/components/cliente/RhWeeklyPayrollTab.tsx
 - src/components/cliente/SaleEditDialog.tsx
 - src/components/cliente/SerialEditDialog.tsx
 - src/components/cliente/SidebarEmployeesList.tsx

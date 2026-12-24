@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-23T18:07:43.897538+00:00",
+  "generated_at": "2026-12-24T19:13:09.719248+00:00",
   "files": [
     {
       "path": "last_part.sql",
@@ -111,7 +111,7 @@
     },
     {
       "path": "src/App.tsx",
-      "bytes": 25052
+      "bytes": 25203
     },
     {
       "path": "src/main.tsx",
@@ -1318,6 +1318,10 @@
       "bytes": 4626
     },
     {
+      "path": "src/hooks/useRhWeeklyPayroll.ts",
+      "bytes": 4228
+    },
+    {
       "path": "src/hooks/use-viabilidade.ts",
       "bytes": 4958
     },
@@ -1544,6 +1548,10 @@
     {
       "path": "src/lib/category-icons.ts",
       "bytes": 2378
+    },
+    {
+      "path": "src/lib/rh-payroll.ts",
+      "bytes": 10316
     },
     {
       "path": "src/lib/lavajato-vehicle-types.vitest.ts",
@@ -1900,6 +1908,10 @@
     {
       "path": "src/pages/cliente/ClienteGestaoPedidos.tsx",
       "bytes": 4125
+    },
+    {
+      "path": "src/pages/cliente/ClienteRhSalarios.tsx",
+      "bytes": 1812
     },
     {
       "path": "src/pages/cliente/ClientePerfil.tsx",
@@ -2795,7 +2807,7 @@
     },
     {
       "path": "src/components/cliente/ClientLayout.tsx",
-      "bytes": 70255
+      "bytes": 70549
     },
     {
       "path": "src/components/cliente/ClientTaxPendenciesTab.tsx",
@@ -2828,6 +2840,10 @@
     {
       "path": "src/components/cliente/ContractCustomersPicker.tsx",
       "bytes": 6248
+    },
+    {
+      "path": "src/components/cliente/RhWeeklyPayrollTab.tsx",
+      "bytes": 25362
     },
     {
       "path": "src/components/cliente/ProductImportDialog.tsx",
@@ -6454,6 +6470,10 @@
       "bytes": 946
     },
     {
+      "path": "supabase/migrations/20270114000000_rh_weekly_payments.sql",
+      "bytes": 2874
+    },
+    {
       "path": "supabase/migrations/20260225124246_8300f4d2-8161-4fcf-bede-edd4ec357991.sql",
       "bytes": 351
     },
@@ -8629,6 +8649,10 @@
     },
     {
       "source": "src/App.tsx",
+      "target": "./pages/cliente/ClienteRhSalarios"
+    },
+    {
+      "source": "src/App.tsx",
       "target": "./pages/cliente/ClienteVendedores"
     },
     {
@@ -9888,6 +9912,18 @@
       "target": "@/lib/installment-status"
     },
     {
+      "source": "src/hooks/useRhWeeklyPayroll.ts",
+      "target": "@tanstack/react-query"
+    },
+    {
+      "source": "src/hooks/useRhWeeklyPayroll.ts",
+      "target": "@/integrations/supabase/client"
+    },
+    {
+      "source": "src/hooks/useRhWeeklyPayroll.ts",
+      "target": "@/lib/rh-payroll"
+    },
+    {
       "source": "src/hooks/use-viabilidade.ts",
       "target": "react"
     },
@@ -10350,6 +10386,10 @@
     {
       "source": "src/lib/category-icons.ts",
       "target": "lucide-react"
+    },
+    {
+      "source": "src/lib/rh-payroll.ts",
+      "target": "date-fns"
     },
     {
       "source": "src/lib/lavajato-vehicle-types.vitest.ts",
@@ -11258,6 +11298,30 @@
     {
       "source": "src/pages/cliente/ClienteGestaoPedidos.tsx",
       "target": "@/components/ui/reorderable-tabs-list"
+    },
+    {
+      "source": "src/pages/cliente/ClienteRhSalarios.tsx",
+      "target": "@/contexts/ClientContext"
+    },
+    {
+      "source": "src/pages/cliente/ClienteRhSalarios.tsx",
+      "target": "@/hooks/useClientThemeClasses"
+    },
+    {
+      "source": "src/pages/cliente/ClienteRhSalarios.tsx",
+      "target": "@/components/cliente/RhWeeklyPayrollTab"
+    },
+    {
+      "source": "src/pages/cliente/ClienteRhSalarios.tsx",
+      "target": "@/components/ui/card"
+    },
+    {
+      "source": "src/pages/cliente/ClienteRhSalarios.tsx",
+      "target": "lucide-react"
+    },
+    {
+      "source": "src/pages/cliente/ClienteRhSalarios.tsx",
+      "target": "@/lib/utils"
     },
     {
       "source": "src/pages/cliente/ClientePerfil.tsx",
@@ -22090,6 +22154,78 @@
     {
       "source": "src/components/cliente/ContractCustomersPicker.tsx",
       "target": "@/lib/utils"
+    },
+    {
+      "source": "src/components/cliente/RhWeeklyPayrollTab.tsx",
+      "target": "react"
+    },
+    {
+      "source": "src/components/cliente/RhWeeklyPayrollTab.tsx",
+      "target": "@tanstack/react-query"
+    },
+    {
+      "source": "src/components/cliente/RhWeeklyPayrollTab.tsx",
+      "target": "@/integrations/supabase/client"
+    },
+    {
+      "source": "src/components/cliente/RhWeeklyPayrollTab.tsx",
+      "target": "@/contexts/AuthContext"
+    },
+    {
+      "source": "src/components/cliente/RhWeeklyPayrollTab.tsx",
+      "target": "@/hooks/useClientThemeClasses"
+    },
+    {
+      "source": "src/components/cliente/RhWeeklyPayrollTab.tsx",
+      "target": "@/hooks/useRhWeeklyPayroll"
+    },
+    {
+      "source": "src/components/cliente/RhWeeklyPayrollTab.tsx",
+      "target": "@/lib/rh-payroll"
+    },
+    {
+      "source": "src/components/cliente/RhWeeklyPayrollTab.tsx",
+      "target": "@/components/ui/card"
+    },
+    {
+      "source": "src/components/cliente/RhWeeklyPayrollTab.tsx",
+      "target": "@/components/ui/button"
+    },
+    {
+      "source": "src/components/cliente/RhWeeklyPayrollTab.tsx",
+      "target": "@/components/ui/input"
+    },
+    {
+      "source": "src/components/cliente/RhWeeklyPayrollTab.tsx",
+      "target": "@/components/ui/badge"
+    },
+    {
+      "source": "src/components/cliente/RhWeeklyPayrollTab.tsx",
+      "target": "@/components/ui/label"
+    },
+    {
+      "source": "src/components/cliente/RhWeeklyPayrollTab.tsx",
+      "target": "@/components/ui/select"
+    },
+    {
+      "source": "src/components/cliente/RhWeeklyPayrollTab.tsx",
+      "target": "@/components/ui/dialog"
+    },
+    {
+      "source": "src/components/cliente/RhWeeklyPayrollTab.tsx",
+      "target": "@/components/ui/table"
+    },
+    {
+      "source": "src/components/cliente/RhWeeklyPayrollTab.tsx",
+      "target": "lucide-react"
+    },
+    {
+      "source": "src/components/cliente/RhWeeklyPayrollTab.tsx",
+      "target": "@/lib/utils"
+    },
+    {
+      "source": "src/components/cliente/RhWeeklyPayrollTab.tsx",
+      "target": "sonner"
     },
     {
       "source": "src/components/cliente/ProductImportDialog.tsx",

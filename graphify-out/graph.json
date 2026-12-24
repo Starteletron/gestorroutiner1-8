@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-24T19:13:09.719248+00:00",
+  "generated_at": "2026-12-24T22:18:45.100345+00:00",
   "files": [
     {
       "path": "last_part.sql",
@@ -3747,7 +3747,7 @@
     },
     {
       "path": "src/components/app/dp/PayrollTab.tsx",
-      "bytes": 25574
+      "bytes": 16252
     },
     {
       "path": "src/components/app/dp/DecimoColaboradoresDialog.tsx",
@@ -3755,7 +3755,7 @@
     },
     {
       "path": "src/components/app/dp/PayrollPaymentSheet.tsx",
-      "bytes": 14601
+      "bytes": 11996
     },
     {
       "path": "src/components/app/dp/PayrollCalcDialog.tsx",
@@ -4412,6 +4412,38 @@
     {
       "path": "src/components/app/fiscal/simulador/SimuladorImpostos.tsx",
       "bytes": 4812
+    },
+    {
+      "path": "src/components/app/dp/payroll/usePayrollEmployeeDetail.ts",
+      "bytes": 5351
+    },
+    {
+      "path": "src/components/app/dp/payroll/PayrollDiariasTab.tsx",
+      "bytes": 4977
+    },
+    {
+      "path": "src/components/app/dp/payroll/payroll-export.ts",
+      "bytes": 6066
+    },
+    {
+      "path": "src/components/app/dp/payroll/PayrollHistoricoTab.tsx",
+      "bytes": 5095
+    },
+    {
+      "path": "src/components/app/dp/payroll/PayrollSummaryTab.tsx",
+      "bytes": 8813
+    },
+    {
+      "path": "src/components/app/dp/payroll/types.ts",
+      "bytes": 1268
+    },
+    {
+      "path": "src/components/app/dp/payroll/PayrollTable.tsx",
+      "bytes": 15993
+    },
+    {
+      "path": "src/components/app/dp/payroll/PayrollPagamentosTab.tsx",
+      "bytes": 10488
     },
     {
       "path": "src/components/cliente/armazem/WarehouseActivitiesTab.tsx",
@@ -30113,23 +30145,11 @@
     },
     {
       "source": "src/components/app/dp/PayrollTab.tsx",
-      "target": "@/components/ui/table"
-    },
-    {
-      "source": "src/components/app/dp/PayrollTab.tsx",
-      "target": "@/components/ui/card"
-    },
-    {
-      "source": "src/components/app/dp/PayrollTab.tsx",
       "target": "@/components/ui/button"
     },
     {
       "source": "src/components/app/dp/PayrollTab.tsx",
       "target": "@/components/ui/input"
-    },
-    {
-      "source": "src/components/app/dp/PayrollTab.tsx",
-      "target": "@/components/ui/select"
     },
     {
       "source": "src/components/app/dp/PayrollTab.tsx",
@@ -30141,15 +30161,19 @@
     },
     {
       "source": "src/components/app/dp/PayrollTab.tsx",
-      "target": "@/components/ui/tooltip"
-    },
-    {
-      "source": "src/components/app/dp/PayrollTab.tsx",
       "target": "./EmployeeExportDialog"
     },
     {
       "source": "src/components/app/dp/PayrollTab.tsx",
       "target": "./PayrollPaymentSheet"
+    },
+    {
+      "source": "src/components/app/dp/PayrollTab.tsx",
+      "target": "./payroll/PayrollTable"
+    },
+    {
+      "source": "src/components/app/dp/PayrollTab.tsx",
+      "target": "./payroll/types"
     },
     {
       "source": "src/components/app/dp/PayrollTab.tsx",
@@ -30221,18 +30245,6 @@
     },
     {
       "source": "src/components/app/dp/PayrollPaymentSheet.tsx",
-      "target": "@tanstack/react-query"
-    },
-    {
-      "source": "src/components/app/dp/PayrollPaymentSheet.tsx",
-      "target": "@/integrations/supabase/types"
-    },
-    {
-      "source": "src/components/app/dp/PayrollPaymentSheet.tsx",
-      "target": "@/integrations/supabase/client"
-    },
-    {
-      "source": "src/components/app/dp/PayrollPaymentSheet.tsx",
       "target": "@/contexts/ClientContext"
     },
     {
@@ -30246,14 +30258,6 @@
     {
       "source": "src/components/app/dp/PayrollPaymentSheet.tsx",
       "target": "@/components/ui/button"
-    },
-    {
-      "source": "src/components/app/dp/PayrollPaymentSheet.tsx",
-      "target": "@/components/ui/input"
-    },
-    {
-      "source": "src/components/app/dp/PayrollPaymentSheet.tsx",
-      "target": "@/components/ui/label"
     },
     {
       "source": "src/components/app/dp/PayrollPaymentSheet.tsx",
@@ -30273,11 +30277,7 @@
     },
     {
       "source": "src/components/app/dp/PayrollPaymentSheet.tsx",
-      "target": "@/lib/payroll-payments"
-    },
-    {
-      "source": "src/components/app/dp/PayrollPaymentSheet.tsx",
-      "target": "@/lib/storage-urls"
+      "target": "@/lib/payroll-activity"
     },
     {
       "source": "src/components/app/dp/PayrollPaymentSheet.tsx",
@@ -30285,7 +30285,27 @@
     },
     {
       "source": "src/components/app/dp/PayrollPaymentSheet.tsx",
-      "target": "@/lib/payroll-activity"
+      "target": "./payroll/usePayrollEmployeeDetail"
+    },
+    {
+      "source": "src/components/app/dp/PayrollPaymentSheet.tsx",
+      "target": "./payroll/PayrollSummaryTab"
+    },
+    {
+      "source": "src/components/app/dp/PayrollPaymentSheet.tsx",
+      "target": "./payroll/PayrollDiariasTab"
+    },
+    {
+      "source": "src/components/app/dp/PayrollPaymentSheet.tsx",
+      "target": "./payroll/PayrollPagamentosTab"
+    },
+    {
+      "source": "src/components/app/dp/PayrollPaymentSheet.tsx",
+      "target": "./payroll/PayrollHistoricoTab"
+    },
+    {
+      "source": "src/components/app/dp/PayrollPaymentSheet.tsx",
+      "target": "./payroll/payroll-export"
     },
     {
       "source": "src/components/app/dp/PayrollCalcDialog.tsx",
@@ -38402,6 +38422,190 @@
     {
       "source": "src/components/app/fiscal/simulador/SimuladorImpostos.tsx",
       "target": "./SimuladorParametrosTab"
+    },
+    {
+      "source": "src/components/app/dp/payroll/usePayrollEmployeeDetail.ts",
+      "target": "@tanstack/react-query"
+    },
+    {
+      "source": "src/components/app/dp/payroll/usePayrollEmployeeDetail.ts",
+      "target": "@/integrations/supabase/client"
+    },
+    {
+      "source": "src/components/app/dp/payroll/usePayrollEmployeeDetail.ts",
+      "target": "./types"
+    },
+    {
+      "source": "src/components/app/dp/payroll/PayrollDiariasTab.tsx",
+      "target": "@/components/ui/badge"
+    },
+    {
+      "source": "src/components/app/dp/payroll/PayrollDiariasTab.tsx",
+      "target": "@/lib/utils"
+    },
+    {
+      "source": "src/components/app/dp/payroll/PayrollDiariasTab.tsx",
+      "target": "./types"
+    },
+    {
+      "source": "src/components/app/dp/payroll/payroll-export.ts",
+      "target": "jspdf"
+    },
+    {
+      "source": "src/components/app/dp/payroll/payroll-export.ts",
+      "target": "jspdf-autotable"
+    },
+    {
+      "source": "src/components/app/dp/payroll/payroll-export.ts",
+      "target": "xlsx"
+    },
+    {
+      "source": "src/components/app/dp/payroll/payroll-export.ts",
+      "target": "@/lib/payroll-payments"
+    },
+    {
+      "source": "src/components/app/dp/payroll/payroll-export.ts",
+      "target": "./types"
+    },
+    {
+      "source": "src/components/app/dp/payroll/PayrollHistoricoTab.tsx",
+      "target": "@/components/ui/badge"
+    },
+    {
+      "source": "src/components/app/dp/payroll/PayrollHistoricoTab.tsx",
+      "target": "@/lib/utils"
+    },
+    {
+      "source": "src/components/app/dp/payroll/PayrollHistoricoTab.tsx",
+      "target": "@/lib/payroll-payments"
+    },
+    {
+      "source": "src/components/app/dp/payroll/PayrollHistoricoTab.tsx",
+      "target": "./types"
+    },
+    {
+      "source": "src/components/app/dp/payroll/PayrollHistoricoTab.tsx",
+      "target": "./usePayrollEmployeeDetail"
+    },
+    {
+      "source": "src/components/app/dp/payroll/PayrollSummaryTab.tsx",
+      "target": "react"
+    },
+    {
+      "source": "src/components/app/dp/payroll/PayrollSummaryTab.tsx",
+      "target": "@/components/ui/input"
+    },
+    {
+      "source": "src/components/app/dp/payroll/PayrollSummaryTab.tsx",
+      "target": "@/components/ui/label"
+    },
+    {
+      "source": "src/components/app/dp/payroll/PayrollSummaryTab.tsx",
+      "target": "@/components/ui/badge"
+    },
+    {
+      "source": "src/components/app/dp/payroll/PayrollSummaryTab.tsx",
+      "target": "@/components/ui/button"
+    },
+    {
+      "source": "src/components/app/dp/payroll/PayrollSummaryTab.tsx",
+      "target": "@/lib/utils"
+    },
+    {
+      "source": "src/components/app/dp/payroll/PayrollSummaryTab.tsx",
+      "target": "@/lib/payroll-payments"
+    },
+    {
+      "source": "src/components/app/dp/payroll/PayrollSummaryTab.tsx",
+      "target": "./types"
+    },
+    {
+      "source": "src/components/app/dp/payroll/PayrollTable.tsx",
+      "target": "@/components/ui/input"
+    },
+    {
+      "source": "src/components/app/dp/payroll/PayrollTable.tsx",
+      "target": "@/components/ui/badge"
+    },
+    {
+      "source": "src/components/app/dp/payroll/PayrollTable.tsx",
+      "target": "@/components/ui/button"
+    },
+    {
+      "source": "src/components/app/dp/payroll/PayrollTable.tsx",
+      "target": "@/components/ui/tooltip"
+    },
+    {
+      "source": "src/components/app/dp/payroll/PayrollTable.tsx",
+      "target": "lucide-react"
+    },
+    {
+      "source": "src/components/app/dp/payroll/PayrollTable.tsx",
+      "target": "@/lib/utils"
+    },
+    {
+      "source": "src/components/app/dp/payroll/PayrollTable.tsx",
+      "target": "@/lib/payroll-payments"
+    },
+    {
+      "source": "src/components/app/dp/payroll/PayrollTable.tsx",
+      "target": "./types"
+    },
+    {
+      "source": "src/components/app/dp/payroll/PayrollPagamentosTab.tsx",
+      "target": "react"
+    },
+    {
+      "source": "src/components/app/dp/payroll/PayrollPagamentosTab.tsx",
+      "target": "@tanstack/react-query"
+    },
+    {
+      "source": "src/components/app/dp/payroll/PayrollPagamentosTab.tsx",
+      "target": "@/integrations/supabase/client"
+    },
+    {
+      "source": "src/components/app/dp/payroll/PayrollPagamentosTab.tsx",
+      "target": "@/components/ui/button"
+    },
+    {
+      "source": "src/components/app/dp/payroll/PayrollPagamentosTab.tsx",
+      "target": "@/components/ui/input"
+    },
+    {
+      "source": "src/components/app/dp/payroll/PayrollPagamentosTab.tsx",
+      "target": "@/components/ui/label"
+    },
+    {
+      "source": "src/components/app/dp/payroll/PayrollPagamentosTab.tsx",
+      "target": "@/components/ui/badge"
+    },
+    {
+      "source": "src/components/app/dp/payroll/PayrollPagamentosTab.tsx",
+      "target": "lucide-react"
+    },
+    {
+      "source": "src/components/app/dp/payroll/PayrollPagamentosTab.tsx",
+      "target": "sonner"
+    },
+    {
+      "source": "src/components/app/dp/payroll/PayrollPagamentosTab.tsx",
+      "target": "@/lib/utils"
+    },
+    {
+      "source": "src/components/app/dp/payroll/PayrollPagamentosTab.tsx",
+      "target": "@/lib/payroll-payments"
+    },
+    {
+      "source": "src/components/app/dp/payroll/PayrollPagamentosTab.tsx",
+      "target": "@/lib/storage-urls"
+    },
+    {
+      "source": "src/components/app/dp/payroll/PayrollPagamentosTab.tsx",
+      "target": "./types"
+    },
+    {
+      "source": "src/components/app/dp/payroll/PayrollPagamentosTab.tsx",
+      "target": "./usePayrollEmployeeDetail"
     },
     {
       "source": "src/components/cliente/armazem/WarehouseActivitiesTab.tsx",

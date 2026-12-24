@@ -26,6 +26,12 @@ import {
   filterClienteFinanceiroSubmenu,
 } from "@/components/cliente/financeiro/ClienteFinanceiroSubnav";
 import { useLavaJatoSettings } from "@/hooks/useLavaJatoApp";
+import {
+  RH_PATH,
+  isRhPath,
+  isRhSubActive,
+  filterRhSubmenu,
+} from "@/components/cliente/rh/RhSubnav";
 import { INTERNAL_HOME_PATH, isMasterAccountingUser } from "@/lib/auth-routing";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
@@ -116,6 +122,8 @@ const CLIENT_MENU_GROUPS: Array<{ label: string; match: (path: string) => boolea
     label: "Pessoas e Gestão",
     match: (p) =>
       p.startsWith("/cliente/funcionarios") ||
+      p.startsWith("/cliente/rh") ||
+      p.startsWith("/cliente/salarios") ||
       p.startsWith("/cliente/rescisao") ||
       p.startsWith("/cliente/vendedores") ||
       p.startsWith("/cliente/demandas") ||
@@ -170,6 +178,7 @@ const ClientLayout = () => {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(true);
   const [clientesOpen, setClientesOpen] = useState<boolean>(() => isClientesPath(location.pathname));
   const [financeiroOpen, setFinanceiroOpen] = useState<boolean>(() => isClienteFinanceiroPath(location.pathname));
+  const [rhOpen, setRhOpen] = useState<boolean>(() => isRhPath(location.pathname));
   const financeiroSubmenu = useMemo(
     () => filterClienteFinanceiroSubmenu(memberModules, moduleConfig.financeiroEnabled),
     [memberModules, moduleConfig.financeiroEnabled],
@@ -180,6 +189,9 @@ const ClientLayout = () => {
   }, [location.pathname]);
   useEffect(() => {
     if (isClienteFinanceiroPath(location.pathname)) setFinanceiroOpen(true);
+  }, [location.pathname]);
+  useEffect(() => {
+    if (isRhPath(location.pathname)) setRhOpen(true);
   }, [location.pathname]);
   const { data: lavaJatoSettings } = useLavaJatoSettings(selectedCompany?.id);
   const lavaJatoAppUrl = useMemo(() => {
@@ -283,6 +295,11 @@ const ClientLayout = () => {
     },
     enabled: !!user?.id && !!selectedCompany?.id,
   });
+
+  const rhSubmenu = useMemo(
+    () => filterRhSubmenu(memberModules, isRH),
+    [memberModules, isRH],
+  );
 
   // Menu items baseados na role, módulos habilitados e se tem processos
   const menuItems = useMemo(() => {
@@ -427,18 +444,10 @@ const ClientLayout = () => {
 
     // Notas Fiscais agora é submenu do Financeiro (ver CLIENTE_FINANCEIRO_SUBMENU).
 
-    // RH / Funcionários access
+    // RH / Funcionários access (submenus: Dashboard, Lista, Salários, Metas, Adiantamentos, Contratos, Folha e Recibos)
     if (isRH || canAccess("rh") || canAccess("funcionarios")) {
-      items.push({ icon: Users, title: t.employeesTitle, path: "/cliente/funcionarios" });
+      items.push({ icon: Users, title: t.employeesTitle, path: RH_PATH });
 
-      if (canAccess("rh_salarios") || isRH) {
-        items.push({ icon: Wallet, title: "Salários · Diárias e Comissões", path: "/cliente/salarios" });
-      }
-
-      if (canAccess("rh_colaboradores")) {
-        // Option to keep items organized or as sub-items if supported
-      }
-      
       if (canAccess("rh_rescisao")) {
         items.push({ icon: Calculator, title: "Cálculo de Rescisão", path: "/cliente/rescisao" });
       }
@@ -510,6 +519,19 @@ const ClientLayout = () => {
     if (path.startsWith("/cliente/site")) return canAccess("site");
     if (path.startsWith("/cliente/solicitacoes")) return canAccess("solicitacoes");
     if (path.startsWith("/cliente/funcionarios")) return isRH || canAccess("rh") || canAccess("funcionarios");
+    if (path.startsWith("/cliente/rh"))
+      return (
+        isRH ||
+        canAccess("rh") ||
+        canAccess("funcionarios") ||
+        canAccess("rh_dashboard") ||
+        canAccess("rh_lista") ||
+        canAccess("rh_salarios") ||
+        canAccess("rh_metas") ||
+        canAccess("rh_adiantamentos") ||
+        canAccess("rh_contratos") ||
+        canAccess("rh_folha_recibos")
+      );
     if (path.startsWith("/cliente/salarios")) return isRH || canAccess("rh") || canAccess("rh_salarios") || canAccess("funcionarios");
     if (path.startsWith("/cliente/vendedores")) return canAccess("vendedores_gestao");
     if (path.startsWith("/cliente/demandas")) return canAccess("demandas");
@@ -857,6 +879,81 @@ const ClientLayout = () => {
                       );
                     }
 
+                    // RH: item com submenu expansível (Dashboard, Lista, Salários, Metas, Adiantamentos, Contratos, Folha e Recibos)
+                    if (item.path === RH_PATH) {
+                      const rhActive = isRhPath(location.pathname);
+                      if (sidebarCollapsed) {
+                        return (
+                          <Tooltip key={item.path}>
+                            <TooltipTrigger asChild>
+                              <button
+                                type="button"
+                                aria-label="Expandir RH"
+                                onClick={() => {
+                                  setSidebarCollapsed(false);
+                                  setRhOpen(true);
+                                }}
+                                className={cn(
+                                  "flex items-center justify-center px-2 py-3 mx-1 rounded-xl text-sm transition-all relative group",
+                                  rhActive
+                                    ? "bg-sidebar-accent text-sidebar-primary font-medium shadow-sm"
+                                    : "text-sidebar-foreground/70 hover:bg-sidebar-accent/60 hover:text-sidebar-foreground",
+                                )}
+                              >
+                                <item.icon className={cn("h-[18px] w-[18px] transition-transform group-hover:scale-105", rhActive && "text-sidebar-primary")} />
+                              </button>
+                            </TooltipTrigger>
+                            <TooltipContent side="right"><p>{item.title}</p></TooltipContent>
+                          </Tooltip>
+                        );
+                      }
+                      return (
+                        <div key={item.path} className="space-y-1">
+                          <button
+                            type="button"
+                            onClick={() => setRhOpen((v) => !v)}
+                            className={cn(
+                              "w-full flex items-center gap-3 text-sm transition-all relative group px-3 py-2.5 mx-1 rounded-xl",
+                              rhActive
+                                ? "bg-sidebar-accent text-sidebar-primary font-medium shadow-sm"
+                                : "text-sidebar-foreground/70 hover:bg-sidebar-accent/60 hover:text-sidebar-foreground",
+                            )}
+                            style={{ width: "calc(100% - 0.5rem)" }}
+                            aria-expanded={rhOpen}
+                          >
+                            {rhActive && (
+                              <span className="absolute left-0 top-1/2 -translate-y-1/2 h-5 w-1 rounded-r-full bg-sidebar-primary" />
+                            )}
+                            <item.icon className={cn("h-[18px] w-[18px] shrink-0 transition-transform group-hover:scale-105", rhActive && "text-sidebar-primary")} />
+                            <span className="truncate flex-1 text-left">{item.title}</span>
+                            <ChevronDown className={cn("h-4 w-4 shrink-0 transition-transform", rhOpen && "rotate-180")} />
+                          </button>
+                          {rhOpen && (
+                            <div className="ml-4 pl-3 border-l border-sidebar-border/70 space-y-0.5">
+                              {rhSubmenu.map((sub) => {
+                                const subIsActive = isRhSubActive(location.pathname, sub.path);
+                                return (
+                                  <Link
+                                    key={sub.path}
+                                    to={sub.path}
+                                    className={cn(
+                                      "flex items-center gap-2.5 text-[13px] transition-all relative px-2.5 py-2 rounded-lg",
+                                      subIsActive
+                                        ? "bg-sidebar-accent text-sidebar-primary font-medium"
+                                        : "text-sidebar-foreground/60 hover:bg-sidebar-accent/50 hover:text-sidebar-foreground",
+                                    )}
+                                  >
+                                    <sub.icon className={cn("h-4 w-4 shrink-0", subIsActive && "text-sidebar-primary")} />
+                                    <span className="truncate">{sub.title}</span>
+                                  </Link>
+                                );
+                              })}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    }
+
                     const link = (
                       <Link
                         key={item.path}
@@ -1131,6 +1228,55 @@ const ClientLayout = () => {
                               <div className="ml-4 pl-3 border-l border-sidebar-border/70 space-y-0.5">
                                 {CLIENTES_SUBMENU.map((sub) => {
                                   const subIsActive = subActive(sub.path);
+                                  return (
+                                    <Link
+                                      key={sub.path}
+                                      to={sub.path}
+                                      onClick={() => setMobileMenuOpen(false)}
+                                      className={cn(
+                                        "flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-[13px] transition-all relative",
+                                        subIsActive
+                                          ? "bg-sidebar-accent text-sidebar-primary font-medium"
+                                          : "text-sidebar-foreground/60 hover:bg-sidebar-accent/50 hover:text-sidebar-foreground",
+                                      )}
+                                    >
+                                      <sub.icon className={cn("h-4 w-4 shrink-0", subIsActive && "text-sidebar-primary")} />
+                                      <span className="truncate">{sub.title}</span>
+                                    </Link>
+                                  );
+                                })}
+                              </div>
+                            )}
+                          </div>
+                        );
+                      }
+
+                      if (item.path === RH_PATH) {
+                        const rhActive = isRhPath(location.pathname);
+                        return (
+                          <div key={item.path} className="space-y-1">
+                            <button
+                              type="button"
+                              onClick={() => setRhOpen((v) => !v)}
+                              aria-expanded={rhOpen}
+                              className={cn(
+                                "w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition-all relative",
+                                rhActive
+                                  ? "bg-sidebar-accent text-sidebar-primary font-medium"
+                                  : "text-sidebar-foreground/70 hover:bg-sidebar-accent/60 hover:text-sidebar-foreground",
+                              )}
+                            >
+                              {rhActive && (
+                                <span className="absolute left-0 top-1/2 -translate-y-1/2 h-5 w-1 rounded-r-full bg-sidebar-primary" />
+                              )}
+                              <item.icon className={cn("h-[18px] w-[18px] shrink-0", rhActive && "text-sidebar-primary")} />
+                              <span className="truncate flex-1 text-left">{item.title}</span>
+                              <ChevronDown className={cn("h-4 w-4 shrink-0 transition-transform", rhOpen && "rotate-180")} />
+                            </button>
+                            {rhOpen && (
+                              <div className="ml-4 pl-3 border-l border-sidebar-border/70 space-y-0.5">
+                                {rhSubmenu.map((sub) => {
+                                  const subIsActive = isRhSubActive(location.pathname, sub.path);
                                   return (
                                     <Link
                                       key={sub.path}

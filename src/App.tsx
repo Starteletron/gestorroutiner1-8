@@ -121,9 +121,14 @@ import ClienteContratos from "./pages/cliente/ClienteContratos";
 
 
 import ClienteSite from "./pages/cliente/ClienteSite";
-import ClienteFuncionarios from "./pages/cliente/ClienteFuncionarios";
 import ClienteFuncionarioDetalhe from "./pages/cliente/ClienteFuncionarioDetalhe";
-import ClienteRhSalarios from "./pages/cliente/ClienteRhSalarios";
+import RhDashboard from "./pages/cliente/rh/RhDashboard";
+import RhFuncionarios from "./pages/cliente/rh/RhFuncionarios";
+import RhSalarios from "./pages/cliente/rh/RhSalarios";
+import RhMetas from "./pages/cliente/rh/RhMetas";
+import RhAdiantamentos from "./pages/cliente/rh/RhAdiantamentos";
+import RhContratos from "./pages/cliente/rh/RhContratos";
+import RhFolhaRecibos from "./pages/cliente/rh/RhFolhaRecibos";
 import ClienteVendedores from "./pages/cliente/ClienteVendedores";
 import ClienteDemandas from "./pages/cliente/ClienteDemandas";
 import ClienteGestaoPedidos from "./pages/cliente/ClienteGestaoPedidos";
@@ -322,9 +327,16 @@ const App = () => {
 
                           <Route path="site" element={<ClienteSite />} />
                           <Route path="site/:submoduleKey" element={<ClienteSite />} />
-                          <Route path="funcionarios" element={<ClienteFuncionarios />} />
+                          <Route path="funcionarios" element={<RhFuncionarios />} />
                           <Route path="funcionarios/:id" element={<ClienteFuncionarioDetalhe />} />
-                          <Route path="salarios" element={<ClienteRhSalarios />} />
+                          <Route path="salarios" element={<RhSalarios />} />
+                          <Route path="rh" element={<RhDashboard />} />
+                          <Route path="rh/funcionarios" element={<RhFuncionarios />} />
+                          <Route path="rh/salarios" element={<RhSalarios />} />
+                          <Route path="rh/metas" element={<RhMetas />} />
+                          <Route path="rh/adiantamentos" element={<RhAdiantamentos />} />
+                          <Route path="rh/contratos" element={<RhContratos />} />
+                          <Route path="rh/folha-recibos" element={<RhFolhaRecibos />} />
                           <Route path="vendedores" element={<ClienteVendedores />} />
                           <Route path="demandas" element={<ClienteDemandas />} />
                           <Route path="pedidos" element={<ClienteGestaoPedidos />} />

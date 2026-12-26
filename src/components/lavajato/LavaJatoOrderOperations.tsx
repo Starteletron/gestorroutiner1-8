@@ -53,37 +53,34 @@ export default function LavaJatoOrderOperations({ order, readonly = false }: { o
       <p><span className="text-muted-foreground">Lavador: </span><strong>{order.washer_name || "Ainda não iniciado"}</strong></p>
       <p><span className="text-muted-foreground">Previsto na entrada: </span>{order.forma_pagamento_prevista_label || order.forma_pagamento_prevista || "Não informado (registro antigo)"}</p>
       {order.contract_id && (
-        <div className="space-y-1 rounded-md border border-blue-200 bg-blue-50/70 p-2 dark:border-blue-400/30 dark:bg-blue-500/10">
-          <p className="text-[11px] font-semibold uppercase tracking-wide text-blue-900 dark:text-blue-200">Dados do contrato</p>
-          <dl className="grid grid-cols-1 gap-x-3 gap-y-1 sm:grid-cols-2">
+        <dl className="grid grid-cols-1 gap-x-3 gap-y-1 border-t border-border/60 pt-2 sm:grid-cols-2">
+          <div className="min-w-0">
+            <dt className="text-muted-foreground">Contrato</dt>
+            <dd className="break-words font-semibold">{contractNumber || contractLabel}</dd>
+          </div>
+          <div className="min-w-0">
+            <dt className="text-muted-foreground">Contratante</dt>
+            <dd className="break-words font-semibold">{contractCounterparty || contract?.title || order.contract_title || "Não informado"}</dd>
+          </div>
+          <div className="min-w-0">
+            <dt className="text-muted-foreground">Empresa contratante</dt>
+            <dd className="break-words">{contract?.title || order.contract_title || contractCounterparty || "Não informada"}{contractDocument ? ` · ${contractDocument}` : ""}</dd>
+          </div>
+          <div className="min-w-0">
+            <dt className="text-muted-foreground">Valor da lavagem</dt>
+            <dd className="font-semibold">{brl(Number(order.total))}</dd>
+          </div>
+          <div className="min-w-0">
+            <dt className="text-muted-foreground">Situação da lavagem</dt>
+            <dd>{orderStatusLabel}</dd>
+          </div>
+          {contractStatusLabel && (
             <div className="min-w-0">
-              <dt className="text-muted-foreground">Contrato</dt>
-              <dd className="break-words font-semibold">{contractNumber || contractLabel}</dd>
+              <dt className="text-muted-foreground">Situação do contrato</dt>
+              <dd>{contractStatusLabel}</dd>
             </div>
-            <div className="min-w-0">
-              <dt className="text-muted-foreground">Contratante</dt>
-              <dd className="break-words font-semibold">{contractCounterparty || contract?.title || order.contract_title || "Não informado"}</dd>
-            </div>
-            <div className="min-w-0">
-              <dt className="text-muted-foreground">Empresa contratante</dt>
-              <dd className="break-words">{contract?.title || order.contract_title || contractCounterparty || "Não informada"}{contractDocument ? ` · ${contractDocument}` : ""}</dd>
-            </div>
-            <div className="min-w-0">
-              <dt className="text-muted-foreground">Valor da lavagem</dt>
-              <dd className="font-semibold">{brl(Number(order.total))}</dd>
-            </div>
-            <div className="min-w-0">
-              <dt className="text-muted-foreground">Situação da lavagem</dt>
-              <dd>{orderStatusLabel}</dd>
-            </div>
-            {contractStatusLabel && (
-              <div className="min-w-0">
-                <dt className="text-muted-foreground">Situação do contrato</dt>
-                <dd>{contractStatusLabel}</dd>
-              </div>
-            )}
-          </dl>
-        </div>
+          )}
+        </dl>
       )}
       {order.washer_name && <p><span className="text-muted-foreground">Comissão da lavagem: </span>{order.washer_commission_percent ?? 0}% · {brl(Number(order.washer_commission_amount))}</p>}
     </div>

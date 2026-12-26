@@ -384,7 +384,8 @@ export const useLavaJatoOrders = (
 
 const NOTIFY_STATUSES = ["aguardando", "em_lavagem", "pausada", "aguardando_retirada"];
 /** Fire-and-forget WhatsApp notification; never blocks or fails the status change. */
-export const notifyLavaJatoStatus = (orderId: string, status: string) => {
+export const notifyLavaJatoStatus = (orderId: string, status: string, enabled = true) => {
+  if (!enabled) return;
   if (!NOTIFY_STATUSES.includes(status)) return;
   supabase.functions.invoke("lavajato-notify", { body: { order_id: orderId, status } }).catch(() => {});
 };
@@ -437,13 +438,13 @@ export const useOrderActions = (companyId?: string) => {
   };
 
   const iniciar = useMutation({
-    mutationFn: async ({ order, employeeId, addonExecutors = {} }: { order: LavaJatoOrder; employeeId: string; addonExecutors?: Record<string, string> }) => {
+    mutationFn: async ({ order, employeeId, addonExecutors = {}, notifyWhatsapp = true }: { order: LavaJatoOrder; employeeId: string; addonExecutors?: Record<string, string>; notifyWhatsapp?: boolean }) => {
       if (!employeeId) throw new Error("Selecione o lavador antes de iniciar.");
       const { data: startedAt, error } = await supabase.rpc("start_lavajato_washing", {
         p_order_id: order.id, p_employee_id: employeeId, p_addon_executors: addonExecutors,
       });
       if (error) throw error;
-      notifyLavaJatoStatus(order.id, "em_lavagem");
+      notifyLavaJatoStatus(order.id, "em_lavagem", notifyWhatsapp);
       invalidate();
       const hora = new Date(startedAt).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
       return hora;
@@ -908,9 +909,10 @@ export const useCreateOrder = (companyId?: string) => {
       subtotal: number;
       total: number;
       items: { tipo: string; service_id?: string | null; addon_id?: string | null; product_id?: string | null; nome: string; quantidade: number; preco_unitario: number; total: number }[];
+      enviar_whatsapp?: boolean;
     }) => {
       if (!companyId) throw new Error("Empresa não selecionada");
-      const { items, ...order } = payload;
+      const { items, enviar_whatsapp, ...order } = payload;
       if (!order.forma_pagamento_prevista?.trim()) throw new Error("Informe a forma de pagamento prevista.");
       if (order.contract_id && !order.customer_id) throw new Error("Selecione um cliente para usar o contrato.");
       if (order.contract_id && order.forma_pagamento_prevista !== "fiado") throw new Error("Lavagens por contrato são abertas como A Prazo.");
@@ -929,7 +931,7 @@ export const useCreateOrder = (companyId?: string) => {
         if (itErr) throw itErr;
       }
       await logOrderEvent(companyId, created.id, "abertura", "Ordem de lavagem criada");
-      notifyLavaJatoStatus(created.id, "aguardando");
+      notifyLavaJatoStatus(created.id, "aguardando", enviar_whatsapp !== false);
       return created as LavaJatoOrder;
     },
     onSuccess: (o) => {

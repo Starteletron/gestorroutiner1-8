@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-24T22:33:31.295346+00:00",
+  "generated_at": "2026-12-26T14:27:35.577958+00:00",
   "files": [
     {
       "path": "last_part.sql",
@@ -3259,7 +3259,7 @@
     },
     {
       "path": "src/components/lavajato/LavaJatoPaymentForm.tsx",
-      "bytes": 21638
+      "bytes": 22446
     },
     {
       "path": "src/components/lavajato/LavaJatoCustomerEditDialog.tsx",
@@ -3271,7 +3271,7 @@
     },
     {
       "path": "src/components/lavajato/LavaJatoHistoricoTable.tsx",
-      "bytes": 12393
+      "bytes": 13413
     },
     {
       "path": "src/components/lavajato/LavaJatoInspectionDialog.tsx",
@@ -3295,7 +3295,7 @@
     },
     {
       "path": "src/components/lavajato/LavaJatoOrderOperations.tsx",
-      "bytes": 12511
+      "bytes": 12802
     },
     {
       "path": "src/components/lavajato/LavaJatoVehicleImage.tsx",
@@ -26225,7 +26225,15 @@
     },
     {
       "source": "src/components/lavajato/LavaJatoPaymentForm.tsx",
+      "target": "@/hooks/useLavaJatoContracts"
+    },
+    {
+      "source": "src/components/lavajato/LavaJatoPaymentForm.tsx",
       "target": "@/components/ui/button"
+    },
+    {
+      "source": "src/components/lavajato/LavaJatoPaymentForm.tsx",
+      "target": "@/components/ui/badge"
     },
     {
       "source": "src/components/lavajato/LavaJatoPaymentForm.tsx",
@@ -26382,6 +26390,10 @@
     {
       "source": "src/components/lavajato/LavaJatoHistoricoTable.tsx",
       "target": "lucide-react"
+    },
+    {
+      "source": "src/components/lavajato/LavaJatoHistoricoTable.tsx",
+      "target": "@/hooks/useLavaJatoContracts"
     },
     {
       "source": "src/components/lavajato/LavaJatoHistoricoTable.tsx",

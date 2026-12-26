@@ -2,7 +2,6 @@ import { useState } from "react";
 import { useLavaJatoSettings } from "@/hooks/useLavaJatoApp";
 import { useLavaJatoOperations, useLavaJatoWashers } from "@/hooks/useLavaJatoOperations";
 import { useLavaJatoContractDetails } from "@/hooks/useLavaJatoContracts";
-import LavaJatoContractBadge from "./LavaJatoContractBadge";
 import { LAVAJATO_STATUS, LavaJatoOrder, useLavaJatoServices, useOrderActions } from "@/hooks/useLavaJato";
 import { runningStage, pendingStages, STAGE_LABEL } from "@/lib/lavajato-rules";
 import { Button } from "@/components/ui/button";
@@ -55,10 +54,7 @@ export default function LavaJatoOrderOperations({ order, readonly = false }: { o
       <p><span className="text-muted-foreground">Previsto na entrada: </span>{order.forma_pagamento_prevista_label || order.forma_pagamento_prevista || "Não informado (registro antigo)"}</p>
       {order.contract_id && (
         <div className="space-y-1 rounded-md border border-blue-200 bg-blue-50/70 p-2 dark:border-blue-400/30 dark:bg-blue-500/10">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <LavaJatoContractBadge contractId={order.contract_id} contractName={contractLabel} />
-            <span className="text-[11px] font-medium text-blue-900 dark:text-blue-200">Lavagem vinculada a contrato</span>
-          </div>
+          <p className="text-[11px] font-semibold uppercase tracking-wide text-blue-900 dark:text-blue-200">Dados do contrato</p>
           <dl className="grid grid-cols-1 gap-x-3 gap-y-1 sm:grid-cols-2">
             <div className="min-w-0">
               <dt className="text-muted-foreground">Contrato</dt>

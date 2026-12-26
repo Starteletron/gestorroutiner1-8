@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-26T15:03:40.423159+00:00",
+  "generated_at": "2026-12-26T15:07:36.223056+00:00",
   "files": [
     {
       "path": "last_part.sql",
@@ -3299,7 +3299,7 @@
     },
     {
       "path": "src/components/lavajato/LavaJatoOrderOperations.tsx",
-      "bytes": 15274
+      "bytes": 15041
     },
     {
       "path": "src/components/lavajato/LavaJatoVehicleImage.tsx",
@@ -3815,7 +3815,7 @@
     },
     {
       "path": "src/components/app/dp/PayrollEmployeeActivity.tsx",
-      "bytes": 13413
+      "bytes": 13453
     },
     {
       "path": "src/components/app/dp/FileAttachmentButton.tsx",
@@ -26594,10 +26594,6 @@
     {
       "source": "src/components/lavajato/LavaJatoOrderOperations.tsx",
       "target": "@/hooks/useLavaJatoContracts"
-    },
-    {
-      "source": "src/components/lavajato/LavaJatoOrderOperations.tsx",
-      "target": "./LavaJatoContractBadge"
     },
     {
       "source": "src/components/lavajato/LavaJatoOrderOperations.tsx",

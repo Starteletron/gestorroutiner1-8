@@ -35,3 +35,50 @@ export const useLavaJatoContractNames = (companyId?: string, enabled = true) =>
       return Object.fromEntries((data || []).map((c: any) => [c.id, `${c.contract_number} · ${c.title}`])) as Record<string, string>;
     },
   });
+
+export interface LavaJatoContractInfo {
+  id: string;
+  contract_number: string | null;
+  title: string | null;
+  counterparty_name: string | null;
+  counterparty_document: string | null;
+  status: string | null;
+  start_date: string | null;
+  end_date: string | null;
+  /** Rótulo pronto "número · título". */
+  name: string;
+}
+
+/**
+ * Dados completos dos contratos da empresa (número, título, contratante, documento e situação).
+ * Usado no detalhamento da lavagem contratual. Inclui contratos já encerrados, para preservar
+ * a identificação das lavagens realizadas durante a vigência.
+ */
+export const useLavaJatoContractDetails = (companyId?: string, enabled = true) =>
+  useQuery({
+    queryKey: ["lavajato-contract-details", companyId],
+    enabled: !!companyId && enabled,
+    queryFn: async () => {
+      const { data, error } = await db
+        .from("company_commercial_contracts")
+        .select("id, contract_number, title, counterparty_name, counterparty_document, status, start_date, end_date")
+        .eq("company_id", companyId);
+      if (error) throw error;
+      return Object.fromEntries(
+        ((data || []) as any[]).map((c) => [
+          c.id,
+          {
+            id: c.id,
+            contract_number: c.contract_number ?? null,
+            title: c.title ?? null,
+            counterparty_name: c.counterparty_name ?? null,
+            counterparty_document: c.counterparty_document ?? null,
+            status: c.status ?? null,
+            start_date: c.start_date ?? null,
+            end_date: c.end_date ?? null,
+            name: [c.contract_number, c.title].filter(Boolean).join(" · ") || "Contrato vinculado",
+          } as LavaJatoContractInfo,
+        ]),
+      ) as Record<string, LavaJatoContractInfo>;
+    },
+  });

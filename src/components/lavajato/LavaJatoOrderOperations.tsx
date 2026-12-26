@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { useLavaJatoSettings } from "@/hooks/useLavaJatoApp";
 import { useLavaJatoOperations, useLavaJatoWashers } from "@/hooks/useLavaJatoOperations";
-import { useLavaJatoContractNames } from "@/hooks/useLavaJatoContracts";
-import { LavaJatoOrder, useLavaJatoServices, useOrderActions } from "@/hooks/useLavaJato";
+import { useLavaJatoContractDetails } from "@/hooks/useLavaJatoContracts";
+import LavaJatoContractBadge from "./LavaJatoContractBadge";
+import { LAVAJATO_STATUS, LavaJatoOrder, useLavaJatoServices, useOrderActions } from "@/hooks/useLavaJato";
 import { runningStage, pendingStages, STAGE_LABEL } from "@/lib/lavajato-rules";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -10,7 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
-import { Play, Check, ClipboardCheck, ArrowLeftRight, Ban, UserRoundPen, FileSignature } from "lucide-react";
+import { Play, Check, ClipboardCheck, ArrowLeftRight, Ban, UserRoundPen } from "lucide-react";
 import LavaJatoInspectionDialog from "./LavaJatoInspectionDialog";
 import LavaJatoCustomerEditDialog from "./LavaJatoCustomerEditDialog";
 
@@ -22,7 +23,15 @@ export default function LavaJatoOrderOperations({ order, readonly = false }: { o
   const { data: washers = [], isError: washersError } = useLavaJatoWashers(order.company_id);
   const { data: services = [], isLoading: servicesLoading, isError: servicesError } = useLavaJatoServices(order.company_id);
   const ops = useLavaJatoOperations(order.company_id);
-  const { data: contractNames = {} } = useLavaJatoContractNames(order.company_id, !!order.contract_id);
+  const { data: contractDetails = {} } = useLavaJatoContractDetails(order.company_id, !!order.contract_id);
+  const contract = order.contract_id ? contractDetails[order.contract_id] : null;
+  const contractLabel = contract?.name || order.contract_name || "Contrato vinculado";
+  const contractNumber = contract?.contract_number || order.contract_number || null;
+  const contractCounterparty = contract?.counterparty_name || order.contract_counterparty_name || null;
+  const contractDocument = contract?.counterparty_document || order.contract_counterparty_document || null;
+  const contractStatus = contract?.status || order.contract_status || null;
+  const contractStatusLabel = contractStatus === "ativo" ? "Ativo" : contractStatus === "encerrado" ? "Encerrado" : contractStatus || null;
+  const orderStatusLabel = LAVAJATO_STATUS.find((s) => s.key === order.status)?.label || (order.status === "cancelada" ? "Cancelada" : order.status);
   const [executors, setExecutors] = useState<Record<string, string>>({});
   const [inspection, setInspection] = useState(false);
   const [changingItemId, setChangingItemId] = useState<string | null>(null);
@@ -44,14 +53,41 @@ export default function LavaJatoOrderOperations({ order, readonly = false }: { o
     <div className="rounded-lg bg-muted/50 p-3 text-xs space-y-1">
       <p><span className="text-muted-foreground">Lavador: </span><strong>{order.washer_name || "Ainda não iniciado"}</strong></p>
       <p><span className="text-muted-foreground">Previsto na entrada: </span>{order.forma_pagamento_prevista_label || order.forma_pagamento_prevista || "Não informado (registro antigo)"}</p>
-      {(order.contract_id || order.contract_name) && (
-        <p className="flex items-start gap-1.5">
-          <FileSignature className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
-          <span className="min-w-0">
-            <span className="text-muted-foreground">Contrato em uso: </span>
-            <strong className="break-words">{(order.contract_id ? contractNames[order.contract_id] : null) || order.contract_name || "Contrato vinculado"}</strong>
-          </span>
-        </p>
+      {order.contract_id && (
+        <div className="space-y-1 rounded-md border border-blue-200 bg-blue-50/70 p-2 dark:border-blue-400/30 dark:bg-blue-500/10">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <LavaJatoContractBadge contractId={order.contract_id} contractName={contractLabel} />
+            <span className="text-[11px] font-medium text-blue-900 dark:text-blue-200">Lavagem vinculada a contrato</span>
+          </div>
+          <dl className="grid grid-cols-1 gap-x-3 gap-y-1 sm:grid-cols-2">
+            <div className="min-w-0">
+              <dt className="text-muted-foreground">Contrato</dt>
+              <dd className="break-words font-semibold">{contractNumber || contractLabel}</dd>
+            </div>
+            <div className="min-w-0">
+              <dt className="text-muted-foreground">Contratante</dt>
+              <dd className="break-words font-semibold">{contractCounterparty || contract?.title || order.contract_title || "Não informado"}</dd>
+            </div>
+            <div className="min-w-0">
+              <dt className="text-muted-foreground">Empresa contratante</dt>
+              <dd className="break-words">{contract?.title || order.contract_title || contractCounterparty || "Não informada"}{contractDocument ? ` · ${contractDocument}` : ""}</dd>
+            </div>
+            <div className="min-w-0">
+              <dt className="text-muted-foreground">Valor da lavagem</dt>
+              <dd className="font-semibold">{brl(Number(order.total))}</dd>
+            </div>
+            <div className="min-w-0">
+              <dt className="text-muted-foreground">Situação da lavagem</dt>
+              <dd>{orderStatusLabel}</dd>
+            </div>
+            {contractStatusLabel && (
+              <div className="min-w-0">
+                <dt className="text-muted-foreground">Situação do contrato</dt>
+                <dd>{contractStatusLabel}</dd>
+              </div>
+            )}
+          </dl>
+        </div>
       )}
       {order.washer_name && <p><span className="text-muted-foreground">Comissão da lavagem: </span>{order.washer_commission_percent ?? 0}% · {brl(Number(order.washer_commission_amount))}</p>}
     </div>

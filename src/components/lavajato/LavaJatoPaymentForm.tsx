@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Camera, Paperclip, X, CalendarClock, Loader2, Plus, Trash2, CreditCard, Wallet, FileSignature } from "lucide-react";
+import { Camera, Paperclip, X, CalendarClock, Loader2, Plus, Trash2, CreditCard, Wallet } from "lucide-react";
 import { useLavaJatoContractNames } from "@/hooks/useLavaJatoContracts";
+import LavaJatoContractBadge from "./LavaJatoContractBadge";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
@@ -168,13 +168,15 @@ export default function LavaJatoPaymentForm({ order, formas: allFormas, onConfir
   return (
     <div className="space-y-4">
       {order.forma_pagamento_prevista_label && <p className="text-xs text-muted-foreground">Previsto na entrada: {order.forma_pagamento_prevista_label}</p>}
-      {(order.contract_id || order.contract_name) && (
-        <p className="flex items-start gap-1.5 text-xs">
-          <FileSignature className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
-          <span className="text-muted-foreground">Contrato em uso:</span>
-          <Badge variant="outline" className="max-w-full whitespace-normal break-words border-primary/30 bg-primary/10 text-left text-[10px] font-medium leading-tight text-primary" title={(order.contract_id ? contractNames[order.contract_id] : null) || order.contract_name || "Contrato vinculado"}>
-            {(order.contract_id ? contractNames[order.contract_id] : null) || order.contract_name || "Contrato vinculado"}
-          </Badge>
+      {order.contract_id && (
+        <p className="flex flex-wrap items-center gap-1.5 text-xs">
+          <LavaJatoContractBadge
+            contractId={order.contract_id}
+            contractName={(order.contract_id ? contractNames[order.contract_id] : null) || order.contract_name || null}
+          />
+          <span className="min-w-0 break-words text-muted-foreground">
+            Contrato em uso: <strong className="text-foreground">{(order.contract_id ? contractNames[order.contract_id] : null) || order.contract_name || "Contrato vinculado"}</strong>
+          </span>
         </p>
       )}
       {!isFiado && splitMethods.length >= 2 && (

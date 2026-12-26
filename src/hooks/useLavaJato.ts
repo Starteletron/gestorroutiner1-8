@@ -273,6 +273,7 @@ export interface LavaJatoOrder {
   comprovante_path?: string | null;
   comprovante_status?: "pendente" | "anexado" | "nao_aplicavel" | null;
   fiado_vencimento?: string | null;
+  /** Vínculo real da operação com um contrato. Só existe quando a lavagem foi aberta por contrato. */
   contract_id?: string | null;
   /** Número do contrato vinculado (preenchido em useLavaJatoOrders). */
   contract_number?: string | null;
@@ -280,6 +281,14 @@ export interface LavaJatoOrder {
   contract_title?: string | null;
   /** Rótulo pronto "número · título" do contrato em uso. */
   contract_name?: string | null;
+  /** Nome do contratante (company_commercial_contracts.counterparty_name). */
+  contract_counterparty_name?: string | null;
+  /** Documento (CNPJ/CPF) do contratante. */
+  contract_counterparty_document?: string | null;
+  /** Situação do contrato (ativo/encerrado/...). */
+  contract_status?: string | null;
+  contract_start_date?: string | null;
+  contract_end_date?: string | null;
   valor_pago?: number | null;
   pagamento_status?: "pendente" | "parcial" | "pago" | null;
   pago: boolean;
@@ -342,67 +351,30 @@ export const useLavaJatoOrders = (
         if (!data || data.length < pageSize) break;
       }
       // Identifica, em cada lavagem, se é de contrato e qual contrato está em uso.
-      // 1) Contrato gravado na própria lavagem (contract_id).
-      // 2) Lavagens sem contract_id: herda o contrato ativo do cliente (vínculo comercial),
-      //    para que a listagem mostre o contrato sem precisar abrir/expandir a lavagem.
-      const missingCustomerIds = Array.from(
-        new Set(rows.filter((r) => !r.contract_id && r.customer_id).map((r) => r.customer_id as string)),
-      );
-      const inheritedByCustomer = new Map<string, string>();
-      if (missingCustomerIds.length > 0) {
-        const { data: links } = await db
-          .from("company_commercial_contract_customers")
-          .select("customer_id, contract_id")
-          .eq("company_id", companyId)
-          .in("customer_id", missingCustomerIds);
-        const linkedContractIds = Array.from(
-          new Set(((links || []) as any[]).map((l) => l.contract_id).filter(Boolean)),
-        ) as string[];
-        if (linkedContractIds.length > 0) {
-          const { data: linkedContracts } = await db
-            .from("company_commercial_contracts")
-            .select("id, status, start_date, end_date")
-            .eq("company_id", companyId)
-            .in("id", linkedContractIds);
-          const today = new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
-          const activeIds = new Set(
-            ((linkedContracts || []) as any[])
-              .filter((c) => c.status === "ativo")
-              .filter((c) => !c.start_date || c.start_date <= today)
-              .filter((c) => !c.end_date || c.end_date >= today)
-              .map((c) => c.id),
-          );
-          for (const link of (links || []) as any[]) {
-            if (!link.contract_id || !activeIds.has(link.contract_id)) continue;
-            if (!inheritedByCustomer.has(link.customer_id)) {
-              inheritedByCustomer.set(link.customer_id, link.contract_id);
-            }
-          }
-        }
-      }
-      const contractIds = Array.from(
-        new Set([
-          ...rows.map((r) => r.contract_id).filter(Boolean),
-          ...inheritedByCustomer.values(),
-        ]),
-      ) as string[];
+      // Usa SOMENTE o vínculo real da operação (lavajato_orders.contract_id): lavagem avulsa
+      // não recebe contrato, mesmo que o cliente tenha contrato cadastrado.
+      // Contratos encerrados continuam resolvidos, preservando a identificação das lavagens
+      // realizadas durante a vigência.
+      const contractIds = Array.from(new Set(rows.map((r) => r.contract_id).filter(Boolean))) as string[];
       if (contractIds.length > 0) {
         const { data: contracts } = await db
           .from("company_commercial_contracts")
-          .select("id, contract_number, title")
+          .select("id, contract_number, title, counterparty_name, counterparty_document, status, start_date, end_date")
           .eq("company_id", companyId)
           .in("id", contractIds);
-        const byId = new Map<string, { contract_number: string | null; title: string | null }>(
-          (contracts || []).map((c: any) => [c.id, { contract_number: c.contract_number, title: c.title }]),
-        );
+        const byId = new Map<string, any>((contracts || []).map((c: any) => [c.id, c]));
         for (const row of rows) {
-          const cid = row.contract_id || (row.customer_id ? inheritedByCustomer.get(row.customer_id) : null);
-          if (!cid) continue;
-          const c = byId.get(cid);
+          if (!row.contract_id) continue;
+          const c = byId.get(row.contract_id);
           if (!c) continue;
-          row.contract_number = c.contract_number;
-          row.contract_title = c.title;
+          row.contract_number = c.contract_number ?? null;
+          row.contract_title = c.title ?? null;
           row.contract_name = [c.contract_number, c.title].filter(Boolean).join(" · ") || null;
+          row.contract_counterparty_name = c.counterparty_name ?? null;
+          row.contract_counterparty_document = c.counterparty_document ?? null;
+          row.contract_status = c.status ?? null;
+          row.contract_start_date = c.start_date ?? null;
+          row.contract_end_date = c.end_date ?? null;
         }
       }
       return rows;

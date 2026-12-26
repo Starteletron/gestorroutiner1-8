@@ -57,7 +57,7 @@ const situacaoBadge = (o: LavaJatoOrder) => {
 export default function LavaJatoHistoricoTable({ companyId }: { companyId?: string }) {
   const { data: orders = [], isLoading } = useLavaJatoOrders(companyId);
   const { data: drivers = [] } = useLavaJatoDrivers(companyId);
-  const hasContractOrders = useMemo(() => orders.some((o) => !!o.contract_id || !!o.contract_name), [orders]);
+  const hasContractOrders = useMemo(() => orders.some((o) => !!o.contract_id), [orders]);
   const { data: contractNames = {} } = useLavaJatoContractNames(companyId, hasContractOrders);
 
   const [tab, setTab] = useState<HistoryTabKey>("todas");
@@ -162,7 +162,6 @@ export default function LavaJatoHistoricoTable({ companyId }: { companyId?: stri
                 <TableHead className="pl-4">Ordem</TableHead>
                 <TableHead>Placa</TableHead>
                 <TableHead>Cliente</TableHead>
-                <TableHead>Contrato</TableHead>
                 <TableHead>Entrada</TableHead>
                 <TableHead>Duração</TableHead>
                 <TableHead>Motorista</TableHead>
@@ -173,23 +172,24 @@ export default function LavaJatoHistoricoTable({ companyId }: { companyId?: stri
             </TableHeader>
             <TableBody>
               {isLoading && (
-                <TableRow><TableCell colSpan={10} className="py-8 text-center text-sm text-muted-foreground">Carregando histórico…</TableCell></TableRow>
+                <TableRow><TableCell colSpan={9} className="py-8 text-center text-sm text-muted-foreground">Carregando histórico…</TableCell></TableRow>
               )}
               {!isLoading && paged.slice.length === 0 && (
-                <TableRow><TableCell colSpan={10} className="py-8 text-center text-sm text-muted-foreground">Nenhuma lavagem encontrada com esses filtros.</TableCell></TableRow>
+                <TableRow><TableCell colSpan={9} className="py-8 text-center text-sm text-muted-foreground">Nenhuma lavagem encontrada com esses filtros.</TableCell></TableRow>
               )}
               {paged.slice.map((o) => (
                 <TableRow key={o.id}>
                   <TableCell className="pl-4 font-mono text-xs">{formatOrderNumber(o.numero)}</TableCell>
-                  <TableCell className="font-medium">{o.placa ? formatPlaca(o.placa) : "—"}</TableCell>
-                  <TableCell className="max-w-[180px] truncate">{o.cliente_nome || "—"}</TableCell>
-                  <TableCell className="min-w-[200px] max-w-[320px] whitespace-normal">
-                    <LavaJatoContractBadge
-                      contractId={o.contract_id}
-                      contractName={(o.contract_id ? contractNames[o.contract_id] : null) || o.contract_name || null}
-                      showAvulsa
-                    />
+                  <TableCell className="font-medium">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="whitespace-nowrap">{o.placa ? formatPlaca(o.placa) : "—"}</span>
+                      <LavaJatoContractBadge
+                        contractId={o.contract_id}
+                        contractName={(o.contract_id ? contractNames[o.contract_id] : null) || o.contract_name || null}
+                      />
+                    </div>
                   </TableCell>
+                  <TableCell className="max-w-[180px] truncate">{o.cliente_nome || "—"}</TableCell>
                   <TableCell className="whitespace-nowrap text-xs">{dt(o.entrada_at)}</TableCell>
                   <TableCell className="text-xs">{o.inicio_at && o.fim_at ? formatDuration(Math.max(0, Math.round((new Date(o.fim_at).getTime() - new Date(o.inicio_at).getTime() - (o.tempo_pausa_seg || 0) * 1000) / 1000))) : "—"}</TableCell>
                   <TableCell className="max-w-[140px] truncate text-xs">{driverName(o.driver_id)}</TableCell>

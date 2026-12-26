@@ -35,62 +35,28 @@ export function PayrollEmployeeActivity({ companyId, employeeId, start, end, day
         if (!data || data.length < 500) break;
       }
       // Identifica, em cada lavagem, se é de contrato e qual contrato está em uso.
-      // Lavagens sem contract_id herdam o contrato ativo do cliente (vínculo comercial).
-      const missingCustomerIds = Array.from(
-        new Set(orders.filter((o) => !o.contract_id && o.customer_id).map((o) => o.customer_id as string)),
-      );
-      const inheritedByCustomer = new Map<string, string>();
-      if (missingCustomerIds.length > 0) {
-        const { data: links } = await (supabase as any)
-          .from('company_commercial_contract_customers')
-          .select('customer_id, contract_id')
-          .eq('company_id', companyId)
-          .in('customer_id', missingCustomerIds);
-        const linkedContractIds = Array.from(
-          new Set(((links || []) as any[]).map((l) => l.contract_id).filter(Boolean)),
-        ) as string[];
-        if (linkedContractIds.length > 0) {
-          const { data: linkedContracts } = await (supabase as any)
-            .from('company_commercial_contracts')
-            .select('id, status, start_date, end_date')
-            .eq('company_id', companyId)
-            .in('id', linkedContractIds);
-          const today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
-          const activeIds = new Set(
-            ((linkedContracts || []) as any[])
-              .filter((c) => c.status === 'ativo')
-              .filter((c) => !c.start_date || c.start_date <= today)
-              .filter((c) => !c.end_date || c.end_date >= today)
-              .map((c) => c.id),
-          );
-          for (const link of (links || []) as any[]) {
-            if (!link.contract_id || !activeIds.has(link.contract_id)) continue;
-            if (!inheritedByCustomer.has(link.customer_id)) {
-              inheritedByCustomer.set(link.customer_id, link.contract_id);
-            }
-          }
-        }
-      }
-      const contractIds = Array.from(
-        new Set([...orders.map((o) => o.contract_id).filter(Boolean), ...inheritedByCustomer.values()]),
-      ) as string[];
+      // Usa SOMENTE o vínculo real da operação (lavajato_orders.contract_id): lavagem avulsa
+      // não recebe contrato, mesmo que o cliente tenha contrato cadastrado.
+      const contractIds = Array.from(new Set(orders.map((o) => o.contract_id).filter(Boolean))) as string[];
       if (contractIds.length > 0) {
         const { data: contracts } = await (supabase as any)
           .from('company_commercial_contracts')
-          .select('id, contract_number, title')
+          .select('id, contract_number, title, counterparty_name, counterparty_document, status, start_date, end_date')
           .eq('company_id', companyId)
           .in('id', contractIds);
-        const byId = new Map<string, { contract_number: string | null; title: string | null }>(
-          (contracts || []).map((c: any) => [c.id, { contract_number: c.contract_number, title: c.title }]),
-        );
+        const byId = new Map<string, any>((contracts || []).map((c: any) => [c.id, c]));
         for (const row of orders) {
-          const cid = row.contract_id || (row.customer_id ? inheritedByCustomer.get(row.customer_id) : null);
-          if (!cid) continue;
-          const c = byId.get(cid);
+          if (!row.contract_id) continue;
+          const c = byId.get(row.contract_id);
           if (!c) continue;
-          row.contract_number = c.contract_number;
-          row.contract_title = c.title;
+          row.contract_number = c.contract_number ?? null;
+          row.contract_title = c.title ?? null;
           row.contract_name = [c.contract_number, c.title].filter(Boolean).join(' · ') || null;
+          row.contract_counterparty_name = c.counterparty_name ?? null;
+          row.contract_counterparty_document = c.counterparty_document ?? null;
+          row.contract_status = c.status ?? null;
+          row.contract_start_date = c.start_date ?? null;
+          row.contract_end_date = c.end_date ?? null;
         }
       }
       return orders;
@@ -115,7 +81,7 @@ function ActivityOrder({ order, employeeId }: { order: LavaJatoOrder; employeeId
   const { data: contractNames = {} } = useLavaJatoContractNames(order.company_id, !!order.contract_id);
   return <article className={cn('border rounded-lg p-3 space-y-3', theme.border, theme.cardBg)} aria-label={`Lavagem ${formatOrderNumber(order.numero)}`}>
     <div className="flex justify-between gap-2 items-start"><div><strong className="text-sm">{formatOrderNumber(order.numero)} · {order.placa || 'Sem placa'}</strong><p className={cn('text-xs', theme.textSecondary)}>{order.cliente_nome || 'Cliente não informado'} · {date(order.fim_at)}</p></div><Badge variant="secondary">{LAVAJATO_STATUS.find(s => s.key === order.status)?.label || order.status}</Badge></div>
-    <div><LavaJatoContractBadge contractId={order.contract_id} contractName={(order.contract_id ? contractNames[order.contract_id] : null) || order.contract_name || null} showAvulsa /></div>
+    {order.contract_id && <div><LavaJatoContractBadge contractId={order.contract_id} contractName={(order.contract_id ? contractNames[order.contract_id] : null) || order.contract_name || null} /></div>}
     <p className="text-xs">Atuação: {order.washer_employee_id === employeeId ? 'Lavador' : 'Responsável por adicional ou etapa'} · Comissão dele: <strong>{money(employeeOrderCommission(order, employeeId))}</strong></p>
     <ul className="space-y-1 text-sm">{items.map(i => <li key={i.id} className="flex justify-between gap-2"><span>{i.nome || 'Item sem nome'} <span className={theme.textSecondary}>({i.tipo === 'adicional' ? 'Adicional' : 'Serviço'})</span></span><span>{money(i.total)}</span></li>)}</ul>
     {!items.length && <p className="text-xs">Lavador vinculado à ordem; serviços não individualizados neste registro.</p>}
@@ -149,7 +115,12 @@ function OrderData({ order }: { order: LavaJatoOrder }) {
     ['Duração', order.inicio_at ? formatDuration(elapsedSeconds(order)) : 'Não informada'],
     ['Quilometragem', order.quilometragem ?? 'Não informada'], ['Combustível', order.combustivel || 'Não informado'],
     ['Lavador', order.washer_name || 'Não informado'], ['Comissão da lavagem', `${order.washer_commission_percent ?? 0}% · ${money(order.washer_commission_amount)}`],
-    ['Contrato', order.contract_id ? contracts[order.contract_id] || 'Contrato vinculado' : 'Sem contrato'],
+    ['Contrato', order.contract_id ? contracts[order.contract_id] || order.contract_name || 'Contrato vinculado' : 'Sem contrato'],
+    ...(order.contract_id ? [
+      ['Contratante', order.contract_counterparty_name || order.contract_title || 'Não informado'],
+      ['Empresa contratante', `${order.contract_title || order.contract_counterparty_name || 'Não informada'}${order.contract_counterparty_document ? ` · ${order.contract_counterparty_document}` : ''}`],
+      ['Situação do contrato', order.contract_status === 'ativo' ? 'Ativo' : order.contract_status === 'encerrado' ? 'Encerrado' : order.contract_status || 'Não informada'],
+    ] as [string, string][] : []),
     ['Subtotal', money(order.subtotal)], ['Desconto', `${order.desconto_valor ?? 0}${order.desconto_tipo === 'percentual' ? '%' : ' R$'}`], ['Total da lavagem', money(order.total)],
     ['Pagamento previsto', order.forma_pagamento_prevista_label || order.forma_pagamento_prevista || 'Não informado'],
     ['Pagamento da lavagem', order.pagamento_status || (order.pago ? 'Pago' : 'Pendente')], ['Forma de pagamento', order.forma_pagamento || 'Não informada'],

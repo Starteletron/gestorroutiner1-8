@@ -42,6 +42,7 @@ import EmitServiceInvoiceDialog, { type ServiceInvoicePrefill } from "@/componen
 import BatchEmitInvoiceDialog from "@/components/app/financeiro/BatchEmitInvoiceDialog";
 import BatchEmitServiceInvoiceDialog from "@/components/app/financeiro/BatchEmitServiceInvoiceDialog";
 import PedidosKanbanBoard from "./PedidosKanbanBoard";
+import LavaJatoContractBadge from "@/components/lavajato/LavaJatoContractBadge";
 import PedidosReportDialog from "./PedidosReportDialog";
 import KanbanInvoiceDialog, { extractInvoiceInfo, type EmittedInvoiceInfo } from "./KanbanInvoiceDialog";
 import {
@@ -225,6 +226,13 @@ const LavajatoOrderDetail = ({
             >
               <Car className="h-3 w-3" /> {group.placa}
             </span>
+          )}
+          {group.contract_id && (
+            <LavaJatoContractBadge
+              contractId={group.contract_id}
+              contractName={[group.contract_number, group.contract_title].filter(Boolean).join(" · ") || null}
+              showName={false}
+            />
           )}
         </div>
 
@@ -1846,6 +1854,15 @@ const PedidosKanbanPage = () => {
                             {group.placa}
                           </span>
                         )}
+                        {hasLavajato && isLavajatoGroup && group.placa && group.contract_id && (
+                          <LavaJatoContractBadge
+                            contractId={group.contract_id}
+                            contractName={
+                              [group.contract_number, group.contract_title].filter(Boolean).join(" · ") || null
+                            }
+                            showName={false}
+                          />
+                        )}
                         <span
                           className="text-[10px] font-semibold px-1.5 py-0.5 rounded-full"
                           style={{ backgroundColor: `${cfg.color}22`, color: cfg.color }}
@@ -1878,6 +1895,17 @@ const PedidosKanbanPage = () => {
                           ? `Cliente: ${group.customer?.nome || "não informado"} · ${groupPrimaryProduct(group)}`
                           : `${group.customer?.nome || "Cliente não informado"} · ${groupPrimaryProduct(group)}`}
                       </p>
+                      {hasLavajato && isLavajatoGroup && !group.placa && group.contract_id && (
+                        <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                          <LavaJatoContractBadge
+                            contractId={group.contract_id}
+                            contractName={
+                              [group.contract_number, group.contract_title].filter(Boolean).join(" · ") || null
+                            }
+                            showName={false}
+                          />
+                        </div>
+                      )}
                       <p className={cn("text-[10px]", theme.textSecondary)}>
                         {groupItemCount(group)} {groupItemCount(group) === 1 ? "item" : "itens"} · {paymentLabel(group.forma_pagamento)} · {deliveryLabel(group.forma_entrega)}
                         {group.contract_id && group.issuer_company_name

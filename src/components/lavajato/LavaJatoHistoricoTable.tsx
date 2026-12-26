@@ -183,13 +183,25 @@ export default function LavaJatoHistoricoTable({ companyId }: { companyId?: stri
                   <TableCell className="font-medium">
                     <div className="flex flex-wrap items-center gap-1.5">
                       <span className="whitespace-nowrap">{o.placa ? formatPlaca(o.placa) : "—"}</span>
-                      <LavaJatoContractBadge
-                        contractId={o.contract_id}
-                        contractName={(o.contract_id ? contractNames[o.contract_id] : null) || o.contract_name || null}
-                      />
+                      {o.placa && (
+                        <LavaJatoContractBadge
+                          contractId={o.contract_id}
+                          contractName={(o.contract_id ? contractNames[o.contract_id] : null) || o.contract_name || null}
+                        />
+                      )}
                     </div>
                   </TableCell>
-                  <TableCell className="max-w-[180px] truncate">{o.cliente_nome || "—"}</TableCell>
+                  <TableCell className="max-w-[180px]">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="truncate">{o.cliente_nome || "—"}</span>
+                      {!o.placa && (
+                        <LavaJatoContractBadge
+                          contractId={o.contract_id}
+                          contractName={(o.contract_id ? contractNames[o.contract_id] : null) || o.contract_name || null}
+                        />
+                      )}
+                    </div>
+                  </TableCell>
                   <TableCell className="whitespace-nowrap text-xs">{dt(o.entrada_at)}</TableCell>
                   <TableCell className="text-xs">{o.inicio_at && o.fim_at ? formatDuration(Math.max(0, Math.round((new Date(o.fim_at).getTime() - new Date(o.inicio_at).getTime() - (o.tempo_pausa_seg || 0) * 1000) / 1000))) : "—"}</TableCell>
                   <TableCell className="max-w-[140px] truncate text-xs">{driverName(o.driver_id)}</TableCell>

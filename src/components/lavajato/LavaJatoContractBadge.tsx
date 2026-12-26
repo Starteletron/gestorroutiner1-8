@@ -40,13 +40,13 @@ export default function LavaJatoContractBadge({
     );
   }
 
-  const label = contractName || "Contrato vinculado";
+  const label = contractName || "Lavagem em contrato";
   return (
     <span
-      title={`Contrato em uso: ${label}`}
+      title={label}
       aria-label={`Lavagem vinculada ao contrato ${label}`}
       className={cn(
-        "inline-flex max-w-full shrink-0 items-center gap-1 rounded-full border border-blue-200 bg-blue-50 px-2 py-0.5 text-[10px] font-semibold uppercase leading-none tracking-wide text-blue-900 dark:border-blue-400/30 dark:bg-blue-500/15 dark:text-blue-200",
+        "inline-flex max-w-full shrink-0 items-center gap-1 rounded-full border border-blue-300 bg-blue-100 px-2 py-0.5 text-[10px] font-semibold uppercase leading-none tracking-wide text-blue-900 dark:border-blue-500/30 dark:bg-blue-500/20 dark:text-blue-200",
         className,
       )}
     >

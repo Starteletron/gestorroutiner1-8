@@ -5,6 +5,7 @@ import { ptBR } from "date-fns/locale";
 import { ArrowRight, Car, Check, Droplets, FileText, Package, Phone, Store } from "lucide-react";
 import { cn } from "@/lib/utils";
 import KanbanInvoiceActions from "./KanbanInvoiceActions";
+import LavaJatoContractBadge from "@/components/lavajato/LavaJatoContractBadge";
 import {
   deliveryLabel,
   formatBRL,
@@ -157,19 +158,28 @@ const PedidosKanbanCard = ({
       </div>
 
       {/* Placa (Lava-Jato) — oculta em empresas sem o módulo */}
-      {hasLavajato && isLavajato && group.placa && (
-        <div className="mb-1.5">
-          <span
-            className={cn(
-              "inline-flex items-center gap-1 rounded border px-1.5 py-0.5 font-mono text-[10px] font-bold tracking-wider",
-              isDark
-                ? "border-sky-400/30 bg-sky-400/10 text-sky-300"
-                : "border-sky-300 bg-sky-50 text-sky-700",
-            )}
-          >
-            <Car className="h-3 w-3" />
-            {group.placa}
-          </span>
+      {hasLavajato && isLavajato && (group.placa || group.contract_id) && (
+        <div className="mb-1.5 flex flex-wrap items-center gap-1.5">
+          {group.placa && (
+            <span
+              className={cn(
+                "inline-flex items-center gap-1 rounded border px-1.5 py-0.5 font-mono text-[10px] font-bold tracking-wider",
+                isDark
+                  ? "border-sky-400/30 bg-sky-400/10 text-sky-300"
+                  : "border-sky-300 bg-sky-50 text-sky-700",
+              )}
+            >
+              <Car className="h-3 w-3" />
+              {group.placa}
+            </span>
+          )}
+          {group.contract_id && (
+            <LavaJatoContractBadge
+              contractId={group.contract_id}
+              contractName={[group.contract_number, group.contract_title].filter(Boolean).join(" · ") || null}
+              showName={false}
+            />
+          )}
         </div>
       )}
 

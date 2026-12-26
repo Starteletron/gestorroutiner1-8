@@ -274,6 +274,12 @@ export interface LavaJatoOrder {
   comprovante_status?: "pendente" | "anexado" | "nao_aplicavel" | null;
   fiado_vencimento?: string | null;
   contract_id?: string | null;
+  /** Número do contrato vinculado (preenchido em useLavaJatoOrders). */
+  contract_number?: string | null;
+  /** Título/contraparte do contrato vinculado. */
+  contract_title?: string | null;
+  /** Rótulo pronto "número · título" do contrato em uso. */
+  contract_name?: string | null;
   valor_pago?: number | null;
   pagamento_status?: "pendente" | "parcial" | "pago" | null;
   pago: boolean;
@@ -334,6 +340,24 @@ export const useLavaJatoOrders = (
         if (error) throw error;
         rows.push(...(data || []));
         if (!data || data.length < pageSize) break;
+      }
+      // Identifica, em cada lavagem, se é de contrato e qual contrato está em uso.
+      if (rows.some((r) => !!r.contract_id)) {
+        const { data: contracts } = await db
+          .from("company_commercial_contracts")
+          .select("id, contract_number, title")
+          .eq("company_id", companyId);
+        const byId = new Map<string, { contract_number: string | null; title: string | null }>(
+          (contracts || []).map((c: any) => [c.id, { contract_number: c.contract_number, title: c.title }]),
+        );
+        for (const row of rows) {
+          if (!row.contract_id) continue;
+          const c = byId.get(row.contract_id);
+          if (!c) continue;
+          row.contract_number = c.contract_number;
+          row.contract_title = c.title;
+          row.contract_name = [c.contract_number, c.title].filter(Boolean).join(" · ") || null;
+        }
       }
       return rows;
     },

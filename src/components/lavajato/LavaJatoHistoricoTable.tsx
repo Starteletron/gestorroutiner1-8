@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
-import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, FileSignature, Search } from "lucide-react";
+import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Search } from "lucide-react";
 import { useLavaJatoContractNames } from "@/hooks/useLavaJatoContracts";
+import LavaJatoContractBadge from "./LavaJatoContractBadge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -82,12 +83,13 @@ export default function LavaJatoHistoricoTable({ companyId }: { companyId?: stri
       if (fromMs !== null && t < fromMs) return false;
       if (toMs !== null && t > toMs) return false;
       if (q) {
-        const hay = normalizeText(`${o.placa || ""} ${o.cliente_nome || ""} ${formatOrderNumber(o.numero)}`);
+        const contractName = o.contract_id ? contractNames[o.contract_id] || "" : "";
+        const hay = normalizeText(`${o.placa || ""} ${o.cliente_nome || ""} ${formatOrderNumber(o.numero)} ${contractName}`);
         if (!hay.includes(q)) return false;
       }
       return true;
     });
-  }, [orders, busca, status, motorista, de, ate]);
+  }, [orders, busca, status, motorista, de, ate, contractNames]);
 
   const tabCounts = useMemo(() => {
     const counts: Record<HistoryTabKey, number> = { todas: baseFiltered.length, finalizadas: 0, patio: 0, a_receber: 0, canceladas: 0 };
@@ -181,15 +183,12 @@ export default function LavaJatoHistoricoTable({ companyId }: { companyId?: stri
                   <TableCell className="pl-4 font-mono text-xs">{formatOrderNumber(o.numero)}</TableCell>
                   <TableCell className="font-medium">{o.placa ? formatPlaca(o.placa) : "—"}</TableCell>
                   <TableCell className="max-w-[180px] truncate">{o.cliente_nome || "—"}</TableCell>
-                  <TableCell className="max-w-[200px]">
-                    {o.contract_id ? (
-                      <Badge variant="outline" className="max-w-full gap-1 border-primary/30 bg-primary/10 text-[10px] font-medium text-primary" title={contractNames[o.contract_id] || "Contrato vinculado"}>
-                        <FileSignature className="h-3 w-3 shrink-0" aria-hidden="true" />
-                        <span className="truncate">{contractNames[o.contract_id] || "Contrato vinculado"}</span>
-                      </Badge>
-                    ) : (
-                      <span className="text-xs text-muted-foreground">—</span>
-                    )}
+                  <TableCell className="max-w-[220px]">
+                    <LavaJatoContractBadge
+                      contractId={o.contract_id}
+                      contractName={o.contract_id ? contractNames[o.contract_id] || o.contract_name : null}
+                      showAvulsa
+                    />
                   </TableCell>
                   <TableCell className="whitespace-nowrap text-xs">{dt(o.entrada_at)}</TableCell>
                   <TableCell className="text-xs">{o.inicio_at && o.fim_at ? formatDuration(Math.max(0, Math.round((new Date(o.fim_at).getTime() - new Date(o.inicio_at).getTime() - (o.tempo_pausa_seg || 0) * 1000) / 1000))) : "—"}</TableCell>

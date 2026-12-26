@@ -49,7 +49,7 @@ export default function LavaJatoOrderOperations({ order, readonly = false }: { o
           <FileSignature className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
           <span className="min-w-0">
             <span className="text-muted-foreground">Contrato em uso: </span>
-            <strong className="break-words">{contractNames[order.contract_id] || "Contrato vinculado"}</strong>
+            <strong className="break-words">{contractNames[order.contract_id] || order.contract_name || "Contrato vinculado"}</strong>
           </span>
         </p>
       )}

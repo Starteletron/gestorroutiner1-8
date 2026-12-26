@@ -9,6 +9,7 @@ import { useClientThemeClasses } from '@/hooks/useClientThemeClasses';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import LavaJatoInspectionDialog from '@/components/lavajato/LavaJatoInspectionDialog';
+import LavaJatoContractBadge from '@/components/lavajato/LavaJatoContractBadge';
 import { cn } from '@/lib/utils';
 import { resolveStorageUrl } from '@/lib/storage-urls';
 import { toast } from 'sonner';
@@ -52,8 +53,10 @@ function ActivityOrder({ order, employeeId }: { order: LavaJatoOrder; employeeId
   const { theme } = useClientThemeClasses();
   const [expanded, setExpanded] = useState(false);
   const items = employeeOrderItems(order, employeeId);
+  const { data: contractNames = {} } = useLavaJatoContractNames(order.company_id, !!order.contract_id);
   return <article className={cn('border rounded-lg p-3 space-y-3', theme.border, theme.cardBg)} aria-label={`Lavagem ${formatOrderNumber(order.numero)}`}>
     <div className="flex justify-between gap-2 items-start"><div><strong className="text-sm">{formatOrderNumber(order.numero)} · {order.placa || 'Sem placa'}</strong><p className={cn('text-xs', theme.textSecondary)}>{order.cliente_nome || 'Cliente não informado'} · {date(order.fim_at)}</p></div><Badge variant="secondary">{LAVAJATO_STATUS.find(s => s.key === order.status)?.label || order.status}</Badge></div>
+    <div><LavaJatoContractBadge contractId={order.contract_id} contractName={order.contract_id ? contractNames[order.contract_id] || order.contract_name : null} showAvulsa /></div>
     <p className="text-xs">Atuação: {order.washer_employee_id === employeeId ? 'Lavador' : 'Responsável por adicional ou etapa'} · Comissão dele: <strong>{money(employeeOrderCommission(order, employeeId))}</strong></p>
     <ul className="space-y-1 text-sm">{items.map(i => <li key={i.id} className="flex justify-between gap-2"><span>{i.nome || 'Item sem nome'} <span className={theme.textSecondary}>({i.tipo === 'adicional' ? 'Adicional' : 'Serviço'})</span></span><span>{money(i.total)}</span></li>)}</ul>
     {!items.length && <p className="text-xs">Lavador vinculado à ordem; serviços não individualizados neste registro.</p>}

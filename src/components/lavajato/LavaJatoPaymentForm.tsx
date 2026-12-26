@@ -172,8 +172,8 @@ export default function LavaJatoPaymentForm({ order, formas: allFormas, onConfir
         <p className="flex items-center gap-1.5 text-xs">
           <FileSignature className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
           <span className="text-muted-foreground">Contrato em uso:</span>
-          <Badge variant="outline" className="max-w-full truncate border-primary/30 bg-primary/10 text-[10px] font-medium text-primary" title={contractNames[order.contract_id] || "Contrato vinculado"}>
-            {contractNames[order.contract_id] || "Contrato vinculado"}
+          <Badge variant="outline" className="max-w-full truncate border-primary/30 bg-primary/10 text-[10px] font-medium text-primary" title={contractNames[order.contract_id] || order.contract_name || "Contrato vinculado"}>
+            {contractNames[order.contract_id] || order.contract_name || "Contrato vinculado"}
           </Badge>
         </p>
       )}

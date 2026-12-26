@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-26T14:37:26.003707+00:00",
+  "generated_at": "2026-12-26T14:53:45.050550+00:00",
   "files": [
     {
       "path": "last_part.sql",
@@ -1187,7 +1187,7 @@
     },
     {
       "path": "src/hooks/useLavaJato.ts",
-      "bytes": 42782
+      "bytes": 45000
     },
     {
       "path": "src/hooks/useLavaJatoApp.ts",
@@ -3251,7 +3251,7 @@
     },
     {
       "path": "src/components/lavajato/LavaJatoContractBadge.tsx",
-      "bytes": 1612
+      "bytes": 1693
     },
     {
       "path": "src/components/lavajato/LavaJatoWhatsAppNotificationsCard.tsx",
@@ -3263,7 +3263,7 @@
     },
     {
       "path": "src/components/lavajato/LavaJatoPaymentForm.tsx",
-      "bytes": 22492
+      "bytes": 22626
     },
     {
       "path": "src/components/lavajato/LavaJatoCustomerEditDialog.tsx",
@@ -3275,7 +3275,7 @@
     },
     {
       "path": "src/components/lavajato/LavaJatoHistoricoTable.tsx",
-      "bytes": 13222
+      "bytes": 13316
     },
     {
       "path": "src/components/lavajato/LavaJatoInspectionDialog.tsx",
@@ -3299,7 +3299,7 @@
     },
     {
       "path": "src/components/lavajato/LavaJatoOrderOperations.tsx",
-      "bytes": 12825
+      "bytes": 12879
     },
     {
       "path": "src/components/lavajato/LavaJatoVehicleImage.tsx",
@@ -3815,7 +3815,7 @@
     },
     {
       "path": "src/components/app/dp/PayrollEmployeeActivity.tsx",
-      "bytes": 11334
+      "bytes": 14313
     },
     {
       "path": "src/components/app/dp/FileAttachmentButton.tsx",
@@ -4727,7 +4727,7 @@
     },
     {
       "path": "src/components/cliente/pedidos/PedidosKanbanCard.tsx",
-      "bytes": 12663
+      "bytes": 12746
     },
     {
       "path": "src/components/cliente/pedidos/PedidosReportDialog.tsx",
@@ -4739,7 +4739,7 @@
     },
     {
       "path": "src/components/cliente/pedidos/PedidosKanbanPage.tsx",
-      "bytes": 85921
+      "bytes": 86893
     },
     {
       "path": "src/components/cliente/compras/InboundInvoiceDetailSheet.tsx",

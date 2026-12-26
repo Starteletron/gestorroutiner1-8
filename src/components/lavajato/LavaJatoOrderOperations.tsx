@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useLavaJatoSettings } from "@/hooks/useLavaJatoApp";
 import { useLavaJatoOperations, useLavaJatoWashers } from "@/hooks/useLavaJatoOperations";
-import { useLavaJatoContractDetails } from "@/hooks/useLavaJatoContracts";
+import { useLavaJatoContractDetails, useLavaJatoContractServiceIds } from "@/hooks/useLavaJatoContracts";
 import { LAVAJATO_STATUS, LavaJatoOrder, useLavaJatoServices, useOrderActions } from "@/hooks/useLavaJato";
 import { runningStage, pendingStages, STAGE_LABEL } from "@/lib/lavajato-rules";
 import { Button } from "@/components/ui/button";
@@ -23,6 +23,7 @@ export default function LavaJatoOrderOperations({ order, readonly = false }: { o
   const { data: services = [], isLoading: servicesLoading, isError: servicesError } = useLavaJatoServices(order.company_id);
   const ops = useLavaJatoOperations(order.company_id);
   const { data: contractDetails = {} } = useLavaJatoContractDetails(order.company_id, !!order.contract_id);
+  const { data: contractServiceIds, isLoading: contractServicesLoading, isError: contractServicesError } = useLavaJatoContractServiceIds(order.company_id, order.contract_id);
   const contract = order.contract_id ? contractDetails[order.contract_id] : null;
   const contractLabel = contract?.name || order.contract_name || "Contrato vinculado";
   const contractNumber = contract?.contract_number || order.contract_number || null;
@@ -44,7 +45,14 @@ export default function LavaJatoOrderOperations({ order, readonly = false }: { o
   const items = order.lavajato_order_items || [];
   const changingItem = items.find((i) => i.id === changingItemId);
   const searchText = (value: string) => (value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase().trim();
-  const matchingServices = services.filter((s) => s.ativo && searchText(s.nome).includes(searchText(serviceSearch)));
+  const contractScoped = !!order.contract_id;
+  const matchingServices = services.filter((s) =>
+    s.ativo &&
+    (!contractScoped || (!!s.service_catalog_id && !!contractServiceIds?.has(s.service_catalog_id))) &&
+    searchText(s.nome).includes(searchText(serviceSearch)),
+  );
+  const servicesLoadingAll = servicesLoading || (contractScoped && contractServicesLoading);
+  const servicesErrorAll = servicesError || (contractScoped && contractServicesError);
   const running = runningStage(items);
   const active = ["aguardando", "em_lavagem", "pausada"].includes(order.status) && !order.sale_id;
   const stages = settings?.etapas_por_lavador;
@@ -139,9 +147,13 @@ export default function LavaJatoOrderOperations({ order, readonly = false }: { o
         {order.contract_id && <p className="text-xs text-muted-foreground">Só é permitida a troca por um serviço previsto no contrato. O valor e o desconto seguem o contrato.</p>}
         <Input aria-label="Buscar nova lavagem" placeholder="Buscar serviço pelo nome" value={serviceSearch} onChange={(event) => setServiceSearch(event.target.value)} disabled={ops.changeService.isPending} />
         <div className="max-h-64 space-y-2 overflow-y-auto" role="group" aria-label="Novos serviços">
-          {servicesLoading && <p className="text-sm text-muted-foreground">Carregando serviços...</p>}
-          {servicesError && <p className="text-sm text-destructive">Não foi possível carregar os serviços. Feche e tente novamente.</p>}
-          {!servicesLoading && !servicesError && matchingServices.length === 0 && <p className="text-sm text-muted-foreground">Nenhum serviço encontrado.</p>}
+          {servicesLoadingAll && <p className="text-sm text-muted-foreground">Carregando serviços...</p>}
+          {servicesErrorAll && <p className="text-sm text-destructive">Não foi possível carregar os serviços. Feche e tente novamente.</p>}
+          {!servicesLoadingAll && !servicesErrorAll && matchingServices.length === 0 && (
+            <p className="text-sm text-muted-foreground">
+              {contractScoped ? "Nenhum serviço do contrato encontrado." : "Nenhum serviço encontrado."}
+            </p>
+          )}
           {matchingServices.map((service) => <Button key={service.id} variant={newServiceId === service.id ? "secondary" : "outline"} className="h-auto min-h-11 w-full justify-start whitespace-normal text-left" aria-pressed={newServiceId === service.id} disabled={service.id === changingItem?.service_id || ops.changeService.isPending} onClick={() => setNewServiceId(service.id)}>
             {newServiceId === service.id && <Check className="mr-2 h-4 w-4 shrink-0" />}
             <span>{service.nome}{service.id === changingItem?.service_id ? " (atual)" : ""}</span>

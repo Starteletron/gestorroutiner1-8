@@ -36,6 +36,25 @@ export const useLavaJatoContractNames = (companyId?: string, enabled = true) =>
     },
   });
 
+/**
+ * Serviços previstos no contrato (company_commercial_contract_items.service_catalog_id).
+ * Usado para limitar a troca de lavagem aos serviços do contrato vinculado à ordem.
+ */
+export const useLavaJatoContractServiceIds = (companyId?: string, contractId?: string | null) =>
+  useQuery({
+    queryKey: ["lavajato-contract-service-ids", companyId, contractId],
+    enabled: !!companyId && !!contractId,
+    queryFn: async () => {
+      const { data, error } = await db
+        .from("company_commercial_contract_items")
+        .select("service_catalog_id")
+        .eq("company_id", companyId)
+        .eq("contract_id", contractId);
+      if (error) throw error;
+      return new Set<string>(((data || []) as any[]).map((i) => i.service_catalog_id).filter(Boolean));
+    },
+  });
+
 export interface LavaJatoContractInfo {
   id: string;
   contract_number: string | null;

@@ -10,7 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
-import { Play, Check, ClipboardCheck, ArrowLeftRight, Ban, UserRoundPen } from "lucide-react";
+import { Play, Check, ClipboardCheck, ArrowLeftRight, Ban, UserRoundPen, FileSignature } from "lucide-react";
 import LavaJatoInspectionDialog from "./LavaJatoInspectionDialog";
 import LavaJatoCustomerEditDialog from "./LavaJatoCustomerEditDialog";
 
@@ -44,7 +44,15 @@ export default function LavaJatoOrderOperations({ order, readonly = false }: { o
     <div className="rounded-lg bg-muted/50 p-3 text-xs space-y-1">
       <p><span className="text-muted-foreground">Lavador: </span><strong>{order.washer_name || "Ainda não iniciado"}</strong></p>
       <p><span className="text-muted-foreground">Previsto na entrada: </span>{order.forma_pagamento_prevista_label || order.forma_pagamento_prevista || "Não informado (registro antigo)"}</p>
-      {order.contract_id && <p><span className="text-muted-foreground">Contrato: </span><strong>{contractNames[order.contract_id] || "Contrato vinculado"}</strong></p>}
+      {order.contract_id && (
+        <p className="flex items-start gap-1.5">
+          <FileSignature className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
+          <span className="min-w-0">
+            <span className="text-muted-foreground">Contrato em uso: </span>
+            <strong className="break-words">{contractNames[order.contract_id] || "Contrato vinculado"}</strong>
+          </span>
+        </p>
+      )}
       {order.washer_name && <p><span className="text-muted-foreground">Comissão da lavagem: </span>{order.washer_commission_percent ?? 0}% · {brl(Number(order.washer_commission_amount))}</p>}
     </div>
     {washersError && !readonly && <p className="text-xs text-destructive">Não foi possível carregar os lavadores.</p>}

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Search } from "lucide-react";
+import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, FileSignature, Search } from "lucide-react";
+import { useLavaJatoContractNames } from "@/hooks/useLavaJatoContracts";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -55,6 +56,8 @@ const situacaoBadge = (o: LavaJatoOrder) => {
 export default function LavaJatoHistoricoTable({ companyId }: { companyId?: string }) {
   const { data: orders = [], isLoading } = useLavaJatoOrders(companyId);
   const { data: drivers = [] } = useLavaJatoDrivers(companyId);
+  const hasContractOrders = useMemo(() => orders.some((o) => !!o.contract_id), [orders]);
+  const { data: contractNames = {} } = useLavaJatoContractNames(companyId, hasContractOrders);
 
   const [tab, setTab] = useState<HistoryTabKey>("todas");
   const [busca, setBusca] = useState("");
@@ -157,6 +160,7 @@ export default function LavaJatoHistoricoTable({ companyId }: { companyId?: stri
                 <TableHead className="pl-4">Ordem</TableHead>
                 <TableHead>Placa</TableHead>
                 <TableHead>Cliente</TableHead>
+                <TableHead>Contrato</TableHead>
                 <TableHead>Entrada</TableHead>
                 <TableHead>Duração</TableHead>
                 <TableHead>Motorista</TableHead>
@@ -167,16 +171,26 @@ export default function LavaJatoHistoricoTable({ companyId }: { companyId?: stri
             </TableHeader>
             <TableBody>
               {isLoading && (
-                <TableRow><TableCell colSpan={9} className="py-8 text-center text-sm text-muted-foreground">Carregando histórico…</TableCell></TableRow>
+                <TableRow><TableCell colSpan={10} className="py-8 text-center text-sm text-muted-foreground">Carregando histórico…</TableCell></TableRow>
               )}
               {!isLoading && paged.slice.length === 0 && (
-                <TableRow><TableCell colSpan={9} className="py-8 text-center text-sm text-muted-foreground">Nenhuma lavagem encontrada com esses filtros.</TableCell></TableRow>
+                <TableRow><TableCell colSpan={10} className="py-8 text-center text-sm text-muted-foreground">Nenhuma lavagem encontrada com esses filtros.</TableCell></TableRow>
               )}
               {paged.slice.map((o) => (
                 <TableRow key={o.id}>
                   <TableCell className="pl-4 font-mono text-xs">{formatOrderNumber(o.numero)}</TableCell>
                   <TableCell className="font-medium">{o.placa ? formatPlaca(o.placa) : "—"}</TableCell>
                   <TableCell className="max-w-[180px] truncate">{o.cliente_nome || "—"}</TableCell>
+                  <TableCell className="max-w-[200px]">
+                    {o.contract_id ? (
+                      <Badge variant="outline" className="max-w-full gap-1 border-primary/30 bg-primary/10 text-[10px] font-medium text-primary" title={contractNames[o.contract_id] || "Contrato vinculado"}>
+                        <FileSignature className="h-3 w-3 shrink-0" aria-hidden="true" />
+                        <span className="truncate">{contractNames[o.contract_id] || "Contrato vinculado"}</span>
+                      </Badge>
+                    ) : (
+                      <span className="text-xs text-muted-foreground">—</span>
+                    )}
+                  </TableCell>
                   <TableCell className="whitespace-nowrap text-xs">{dt(o.entrada_at)}</TableCell>
                   <TableCell className="text-xs">{o.inicio_at && o.fim_at ? formatDuration(Math.max(0, Math.round((new Date(o.fim_at).getTime() - new Date(o.inicio_at).getTime() - (o.tempo_pausa_seg || 0) * 1000) / 1000))) : "—"}</TableCell>
                   <TableCell className="max-w-[140px] truncate text-xs">{driverName(o.driver_id)}</TableCell>

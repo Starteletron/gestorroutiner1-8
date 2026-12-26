@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Camera, Paperclip, X, CalendarClock, Loader2, Plus, Trash2, CreditCard, Wallet } from "lucide-react";
+import { Camera, Paperclip, X, CalendarClock, Loader2, Plus, Trash2, CreditCard, Wallet, FileSignature } from "lucide-react";
+import { useLavaJatoContractNames } from "@/hooks/useLavaJatoContracts";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
@@ -46,6 +48,7 @@ export default function LavaJatoPaymentForm({ order, formas: allFormas, onConfir
   const [forma, setForma] = useState<string>(formas.find((f) => f.value === order.forma_pagamento_prevista)?.value || formas[0]?.value || "dinheiro");
   const [vencimento, setVencimento] = useState("");
   const [contractId, setContractId] = useState(order.contract_id || "sem_contrato");
+  const { data: contractNames = {} } = useLavaJatoContractNames(order.company_id, !!order.contract_id);
   const [temEntrada, setTemEntrada] = useState(false);
   const [entrada, setEntrada] = useState("");
   const [entradaForma, setEntradaForma] = useState<string>(
@@ -165,6 +168,15 @@ export default function LavaJatoPaymentForm({ order, formas: allFormas, onConfir
   return (
     <div className="space-y-4">
       {order.forma_pagamento_prevista_label && <p className="text-xs text-muted-foreground">Previsto na entrada: {order.forma_pagamento_prevista_label}</p>}
+      {order.contract_id && (
+        <p className="flex items-center gap-1.5 text-xs">
+          <FileSignature className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
+          <span className="text-muted-foreground">Contrato em uso:</span>
+          <Badge variant="outline" className="max-w-full truncate border-primary/30 bg-primary/10 text-[10px] font-medium text-primary" title={contractNames[order.contract_id] || "Contrato vinculado"}>
+            {contractNames[order.contract_id] || "Contrato vinculado"}
+          </Badge>
+        </p>
+      )}
       {!isFiado && splitMethods.length >= 2 && (
         <div className={cn("grid grid-cols-2 gap-1 rounded-lg border p-1", dark && "border-white/15 bg-white/[0.03]")} role="group" aria-label="Tipo de pagamento">
           <button

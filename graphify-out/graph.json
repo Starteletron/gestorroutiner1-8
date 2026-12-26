@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-26T15:49:26.250969+00:00",
+  "generated_at": "2026-12-26T17:36:18.990383+00:00",
   "files": [
     {
       "path": "last_part.sql",
@@ -1107,7 +1107,7 @@
     },
     {
       "path": "src/hooks/useLavaJatoContracts.ts",
-      "bytes": 3713
+      "bytes": 4503
     },
     {
       "path": "src/hooks/useReceivingTask.ts",
@@ -3299,7 +3299,7 @@
     },
     {
       "path": "src/components/lavajato/LavaJatoOrderOperations.tsx",
-      "bytes": 14739
+      "bytes": 15418
     },
     {
       "path": "src/components/lavajato/LavaJatoVehicleImage.tsx",

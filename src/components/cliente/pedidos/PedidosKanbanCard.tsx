@@ -178,16 +178,17 @@ const PedidosKanbanCard = ({
         <div className="mb-1.5 flex flex-col gap-1">
           <span
             className={cn(
-              "inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[10px] font-semibold max-w-full",
+              "inline-flex items-start gap-1 rounded border px-1.5 py-0.5 text-[10px] font-semibold max-w-full text-left leading-tight",
               isDark
                 ? "border-violet-400/30 bg-violet-400/10 text-violet-200"
                 : "border-violet-300 bg-violet-50 text-violet-700",
             )}
             title={`Contrato ${group.contract_number || ""}${group.contract_title ? ` · ${group.contract_title}` : ""}${group.issuer_company_name ? ` — NF emitida por ${group.issuer_company_name}` : ""}`}
           >
-            <FileText className="h-2.5 w-2.5 shrink-0" />
-            <span className="truncate">
-              {group.contract_number ? `Contrato ${group.contract_number}` : group.contract_title || "Contrato"}
+            <FileText className="mt-0.5 h-2.5 w-2.5 shrink-0" />
+            <span className="break-words">
+              {group.contract_number ? `Contrato ${group.contract_number}` : "Contrato"}
+              {group.contract_title ? ` · ${group.contract_title}` : ""}
             </span>
           </span>
           {group.issuer_company_name && (

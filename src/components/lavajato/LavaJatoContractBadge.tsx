@@ -22,7 +22,7 @@ export default function LavaJatoContractBadge({
   showAvulsa = false,
   className,
 }: LavaJatoContractBadgeProps) {
-  if (!contractId) {
+  if (!contractId && !contractName) {
     if (!showAvulsa) return <span className="text-xs text-muted-foreground">—</span>;
     return (
       <Badge
@@ -41,12 +41,12 @@ export default function LavaJatoContractBadge({
       variant="outline"
       title={`Contrato em uso: ${label}`}
       className={cn(
-        "max-w-full gap-1 border-primary/30 bg-primary/10 text-[10px] font-medium text-primary",
+        "max-w-full items-start gap-1 whitespace-normal border-primary/30 bg-primary/10 text-left text-[10px] font-medium leading-tight text-primary",
         className,
       )}
     >
-      <FileSignature className="h-3 w-3 shrink-0" aria-hidden="true" />
-      <span className="truncate">Contrato {label}</span>
+      <FileSignature className="mt-0.5 h-3 w-3 shrink-0" aria-hidden="true" />
+      <span className="break-words">Contrato {label}</span>
     </Badge>
   );
 }

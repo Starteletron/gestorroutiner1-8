@@ -34,6 +34,65 @@ export function PayrollEmployeeActivity({ companyId, employeeId, start, end, day
         orders.push(...(data || []).filter((o: LavaJatoOrder) => employeeParticipated(o, employeeId)));
         if (!data || data.length < 500) break;
       }
+      // Identifica, em cada lavagem, se é de contrato e qual contrato está em uso.
+      // Lavagens sem contract_id herdam o contrato ativo do cliente (vínculo comercial).
+      const missingCustomerIds = Array.from(
+        new Set(orders.filter((o) => !o.contract_id && o.customer_id).map((o) => o.customer_id as string)),
+      );
+      const inheritedByCustomer = new Map<string, string>();
+      if (missingCustomerIds.length > 0) {
+        const { data: links } = await (supabase as any)
+          .from('company_commercial_contract_customers')
+          .select('customer_id, contract_id')
+          .eq('company_id', companyId)
+          .in('customer_id', missingCustomerIds);
+        const linkedContractIds = Array.from(
+          new Set(((links || []) as any[]).map((l) => l.contract_id).filter(Boolean)),
+        ) as string[];
+        if (linkedContractIds.length > 0) {
+          const { data: linkedContracts } = await (supabase as any)
+            .from('company_commercial_contracts')
+            .select('id, status, start_date, end_date')
+            .eq('company_id', companyId)
+            .in('id', linkedContractIds);
+          const today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
+          const activeIds = new Set(
+            ((linkedContracts || []) as any[])
+              .filter((c) => c.status === 'ativo')
+              .filter((c) => !c.start_date || c.start_date <= today)
+              .filter((c) => !c.end_date || c.end_date >= today)
+              .map((c) => c.id),
+          );
+          for (const link of (links || []) as any[]) {
+            if (!link.contract_id || !activeIds.has(link.contract_id)) continue;
+            if (!inheritedByCustomer.has(link.customer_id)) {
+              inheritedByCustomer.set(link.customer_id, link.contract_id);
+            }
+          }
+        }
+      }
+      const contractIds = Array.from(
+        new Set([...orders.map((o) => o.contract_id).filter(Boolean), ...inheritedByCustomer.values()]),
+      ) as string[];
+      if (contractIds.length > 0) {
+        const { data: contracts } = await (supabase as any)
+          .from('company_commercial_contracts')
+          .select('id, contract_number, title')
+          .eq('company_id', companyId)
+          .in('id', contractIds);
+        const byId = new Map<string, { contract_number: string | null; title: string | null }>(
+          (contracts || []).map((c: any) => [c.id, { contract_number: c.contract_number, title: c.title }]),
+        );
+        for (const row of orders) {
+          const cid = row.contract_id || (row.customer_id ? inheritedByCustomer.get(row.customer_id) : null);
+          if (!cid) continue;
+          const c = byId.get(cid);
+          if (!c) continue;
+          row.contract_number = c.contract_number;
+          row.contract_title = c.title;
+          row.contract_name = [c.contract_number, c.title].filter(Boolean).join(' · ') || null;
+        }
+      }
       return orders;
     },
   });
@@ -56,7 +115,7 @@ function ActivityOrder({ order, employeeId }: { order: LavaJatoOrder; employeeId
   const { data: contractNames = {} } = useLavaJatoContractNames(order.company_id, !!order.contract_id);
   return <article className={cn('border rounded-lg p-3 space-y-3', theme.border, theme.cardBg)} aria-label={`Lavagem ${formatOrderNumber(order.numero)}`}>
     <div className="flex justify-between gap-2 items-start"><div><strong className="text-sm">{formatOrderNumber(order.numero)} · {order.placa || 'Sem placa'}</strong><p className={cn('text-xs', theme.textSecondary)}>{order.cliente_nome || 'Cliente não informado'} · {date(order.fim_at)}</p></div><Badge variant="secondary">{LAVAJATO_STATUS.find(s => s.key === order.status)?.label || order.status}</Badge></div>
-    <div><LavaJatoContractBadge contractId={order.contract_id} contractName={order.contract_id ? contractNames[order.contract_id] || order.contract_name : null} showAvulsa /></div>
+    <div><LavaJatoContractBadge contractId={order.contract_id} contractName={(order.contract_id ? contractNames[order.contract_id] : null) || order.contract_name || null} showAvulsa /></div>
     <p className="text-xs">Atuação: {order.washer_employee_id === employeeId ? 'Lavador' : 'Responsável por adicional ou etapa'} · Comissão dele: <strong>{money(employeeOrderCommission(order, employeeId))}</strong></p>
     <ul className="space-y-1 text-sm">{items.map(i => <li key={i.id} className="flex justify-between gap-2"><span>{i.nome || 'Item sem nome'} <span className={theme.textSecondary}>({i.tipo === 'adicional' ? 'Adicional' : 'Serviço'})</span></span><span>{money(i.total)}</span></li>)}</ul>
     {!items.length && <p className="text-xs">Lavador vinculado à ordem; serviços não individualizados neste registro.</p>}

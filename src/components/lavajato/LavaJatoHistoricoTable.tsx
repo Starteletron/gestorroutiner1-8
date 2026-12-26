@@ -57,7 +57,7 @@ const situacaoBadge = (o: LavaJatoOrder) => {
 export default function LavaJatoHistoricoTable({ companyId }: { companyId?: string }) {
   const { data: orders = [], isLoading } = useLavaJatoOrders(companyId);
   const { data: drivers = [] } = useLavaJatoDrivers(companyId);
-  const hasContractOrders = useMemo(() => orders.some((o) => !!o.contract_id), [orders]);
+  const hasContractOrders = useMemo(() => orders.some((o) => !!o.contract_id || !!o.contract_name), [orders]);
   const { data: contractNames = {} } = useLavaJatoContractNames(companyId, hasContractOrders);
 
   const [tab, setTab] = useState<HistoryTabKey>("todas");
@@ -83,7 +83,7 @@ export default function LavaJatoHistoricoTable({ companyId }: { companyId?: stri
       if (fromMs !== null && t < fromMs) return false;
       if (toMs !== null && t > toMs) return false;
       if (q) {
-        const contractName = o.contract_id ? contractNames[o.contract_id] || "" : "";
+        const contractName = (o.contract_id ? contractNames[o.contract_id] : "") || o.contract_name || "";
         const hay = normalizeText(`${o.placa || ""} ${o.cliente_nome || ""} ${formatOrderNumber(o.numero)} ${contractName}`);
         if (!hay.includes(q)) return false;
       }
@@ -131,7 +131,7 @@ export default function LavaJatoHistoricoTable({ companyId }: { companyId?: stri
         <CardContent className="grid gap-2 p-3 sm:grid-cols-2 lg:grid-cols-6">
           <div className="relative lg:col-span-2">
             <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-            <Input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar placa, cliente ou nº da ordem" className="h-9 pl-8" />
+            <Input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar placa, cliente, nº da ordem ou contrato" className="h-9 pl-8" />
           </div>
           <Select value={status} onValueChange={setStatus}>
             <SelectTrigger className="h-9"><SelectValue placeholder="Status" /></SelectTrigger>
@@ -183,10 +183,10 @@ export default function LavaJatoHistoricoTable({ companyId }: { companyId?: stri
                   <TableCell className="pl-4 font-mono text-xs">{formatOrderNumber(o.numero)}</TableCell>
                   <TableCell className="font-medium">{o.placa ? formatPlaca(o.placa) : "—"}</TableCell>
                   <TableCell className="max-w-[180px] truncate">{o.cliente_nome || "—"}</TableCell>
-                  <TableCell className="max-w-[220px]">
+                  <TableCell className="min-w-[200px] max-w-[320px] whitespace-normal">
                     <LavaJatoContractBadge
                       contractId={o.contract_id}
-                      contractName={o.contract_id ? contractNames[o.contract_id] || o.contract_name : null}
+                      contractName={(o.contract_id ? contractNames[o.contract_id] : null) || o.contract_name || null}
                       showAvulsa
                     />
                   </TableCell>

@@ -1856,9 +1856,26 @@ const PedidosKanbanPage = () => {
                           {format(new Date(group.date), "dd/MM/yyyy HH:mm", { locale: ptBR })}
                         </span>
                       </div>
+                      {group.contract_id && (
+                        <span
+                          className={cn(
+                            "mt-1 inline-flex max-w-full items-start gap-1 rounded border px-1.5 py-0.5 text-[10px] font-semibold leading-tight",
+                            isDark
+                              ? "border-violet-400/30 bg-violet-400/10 text-violet-200"
+                              : "border-violet-300 bg-violet-50 text-violet-700",
+                          )}
+                          title={`Contrato ${group.contract_number || ""}${group.contract_title ? ` · ${group.contract_title}` : ""}`}
+                        >
+                          <FileText className="mt-0.5 h-2.5 w-2.5 shrink-0" />
+                          <span className="break-words">
+                            {group.contract_number ? `Contrato ${group.contract_number}` : "Contrato"}
+                            {group.contract_title ? ` · ${group.contract_title}` : ""}
+                          </span>
+                        </span>
+                      )}
                       <p className={cn("text-xs font-medium truncate mt-0.5", theme.textPrimary)}>
                         {group.contract_id
-                          ? `${group.contract_title || (group.contract_number ? `Contrato ${group.contract_number}` : "Contrato")} · Cliente: ${group.customer?.nome || "não informado"} · ${groupPrimaryProduct(group)}`
+                          ? `Cliente: ${group.customer?.nome || "não informado"} · ${groupPrimaryProduct(group)}`
                           : `${group.customer?.nome || "Cliente não informado"} · ${groupPrimaryProduct(group)}`}
                       </p>
                       <p className={cn("text-[10px]", theme.textSecondary)}>

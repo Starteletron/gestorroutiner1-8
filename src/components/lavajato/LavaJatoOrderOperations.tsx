@@ -44,12 +44,12 @@ export default function LavaJatoOrderOperations({ order, readonly = false }: { o
     <div className="rounded-lg bg-muted/50 p-3 text-xs space-y-1">
       <p><span className="text-muted-foreground">Lavador: </span><strong>{order.washer_name || "Ainda não iniciado"}</strong></p>
       <p><span className="text-muted-foreground">Previsto na entrada: </span>{order.forma_pagamento_prevista_label || order.forma_pagamento_prevista || "Não informado (registro antigo)"}</p>
-      {order.contract_id && (
+      {(order.contract_id || order.contract_name) && (
         <p className="flex items-start gap-1.5">
           <FileSignature className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
           <span className="min-w-0">
             <span className="text-muted-foreground">Contrato em uso: </span>
-            <strong className="break-words">{contractNames[order.contract_id] || order.contract_name || "Contrato vinculado"}</strong>
+            <strong className="break-words">{(order.contract_id ? contractNames[order.contract_id] : null) || order.contract_name || "Contrato vinculado"}</strong>
           </span>
         </p>
       )}

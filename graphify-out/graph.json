@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-26T14:53:45.050550+00:00",
+  "generated_at": "2026-12-26T15:03:40.423159+00:00",
   "files": [
     {
       "path": "last_part.sql",
@@ -1107,7 +1107,7 @@
     },
     {
       "path": "src/hooks/useLavaJatoContracts.ts",
-      "bytes": 1935
+      "bytes": 3713
     },
     {
       "path": "src/hooks/useReceivingTask.ts",
@@ -1187,7 +1187,7 @@
     },
     {
       "path": "src/hooks/useLavaJato.ts",
-      "bytes": 45000
+      "bytes": 43991
     },
     {
       "path": "src/hooks/useLavaJatoApp.ts",
@@ -3251,7 +3251,7 @@
     },
     {
       "path": "src/components/lavajato/LavaJatoContractBadge.tsx",
-      "bytes": 1693
+      "bytes": 2183
     },
     {
       "path": "src/components/lavajato/LavaJatoWhatsAppNotificationsCard.tsx",
@@ -3263,7 +3263,7 @@
     },
     {
       "path": "src/components/lavajato/LavaJatoPaymentForm.tsx",
-      "bytes": 22626
+      "bytes": 22479
     },
     {
       "path": "src/components/lavajato/LavaJatoCustomerEditDialog.tsx",
@@ -3275,7 +3275,7 @@
     },
     {
       "path": "src/components/lavajato/LavaJatoHistoricoTable.tsx",
-      "bytes": 13316
+      "bytes": 13287
     },
     {
       "path": "src/components/lavajato/LavaJatoInspectionDialog.tsx",
@@ -3299,7 +3299,7 @@
     },
     {
       "path": "src/components/lavajato/LavaJatoOrderOperations.tsx",
-      "bytes": 12879
+      "bytes": 15274
     },
     {
       "path": "src/components/lavajato/LavaJatoVehicleImage.tsx",
@@ -3815,7 +3815,7 @@
     },
     {
       "path": "src/components/app/dp/PayrollEmployeeActivity.tsx",
-      "bytes": 14313
+      "bytes": 13413
     },
     {
       "path": "src/components/app/dp/FileAttachmentButton.tsx",
@@ -26129,10 +26129,6 @@
     },
     {
       "source": "src/components/lavajato/LavaJatoContractBadge.tsx",
-      "target": "@/components/ui/badge"
-    },
-    {
-      "source": "src/components/lavajato/LavaJatoContractBadge.tsx",
       "target": "@/lib/utils"
     },
     {
@@ -26245,11 +26241,11 @@
     },
     {
       "source": "src/components/lavajato/LavaJatoPaymentForm.tsx",
-      "target": "@/components/ui/button"
+      "target": "./LavaJatoContractBadge"
     },
     {
       "source": "src/components/lavajato/LavaJatoPaymentForm.tsx",
-      "target": "@/components/ui/badge"
+      "target": "@/components/ui/button"
     },
     {
       "source": "src/components/lavajato/LavaJatoPaymentForm.tsx",
@@ -26598,6 +26594,10 @@
     {
       "source": "src/components/lavajato/LavaJatoOrderOperations.tsx",
       "target": "@/hooks/useLavaJatoContracts"
+    },
+    {
+      "source": "src/components/lavajato/LavaJatoOrderOperations.tsx",
+      "target": "./LavaJatoContractBadge"
     },
     {
       "source": "src/components/lavajato/LavaJatoOrderOperations.tsx",

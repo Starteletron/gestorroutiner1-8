@@ -28,13 +28,13 @@ export default function LavaJatoStartDialog({ companyId, order, onClose }: { com
         <div className="space-y-2"><Label htmlFor="start-washer">Lavador responsável</Label><Select value={employeeId} onValueChange={setEmployeeId}><SelectTrigger id="start-washer"><SelectValue placeholder="Selecione o lavador" /></SelectTrigger><SelectContent>{washers.map((w) => <SelectItem key={w.id} value={w.id}>{w.nome}</SelectItem>)}</SelectContent></Select></div>
         {(order?.lavajato_order_items || []).filter((i) => i.tipo === "adicional").map((i) => <div key={i.id} className="space-y-2"><Label htmlFor={`addon-${i.id}`}>Quem faz: {i.nome}</Label><Select value={addons[i.id] || ""} onValueChange={(v) => setAddons((prev) => ({ ...prev, [i.id]: v }))}><SelectTrigger id={`addon-${i.id}`}><SelectValue placeholder="Selecione o responsável pelo adicional" /></SelectTrigger><SelectContent>{washers.map((w) => <SelectItem key={w.id} value={w.id}>{w.nome}</SelectItem>)}</SelectContent></Select></div>)}
         {missing.length > 0 && <p className="text-xs text-muted-foreground">Informe quem faz cada adicional antes de iniciar.</p>}
-        <LavaJatoWhatsAppCheckbox
-          checked={enviarWhatsapp}
-          onCheckedChange={setEnviarWhatsapp}
-          disabled={actions.iniciar.isPending}
-          description="Avisa o cliente que a lavagem começou. Desmarque para não enviar."
-        />
       </>}
+      <LavaJatoWhatsAppCheckbox
+        checked={enviarWhatsapp}
+        onCheckedChange={setEnviarWhatsapp}
+        disabled={actions.iniciar.isPending}
+        description="Avisa o cliente que a lavagem começou. Desmarque para não enviar."
+      />
       <DialogFooter><Button variant="outline" onClick={onClose}>Voltar</Button><Button disabled={!employeeId || missing.length > 0 || actions.iniciar.isPending} onClick={async () => {
         if (!order) return;
         try { await actions.iniciar.mutateAsync({ order, employeeId, addonExecutors: addons, notifyWhatsapp: enviarWhatsapp }); onClose(); } catch { /* mutation reports the error */ }

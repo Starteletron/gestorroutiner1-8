@@ -12,6 +12,7 @@ export interface EmployeeExpenseForFinanceiro {
   foto_url: string | null;
   observacao: string | null;
   forma_pagamento: string | null;
+  forma_pagamento_detalhe?: { method: string; amount: number }[] | null;
   status: string;
   created_by: string;
 }
@@ -42,6 +43,7 @@ export async function createFinanceiroFromEmployeeExpense(
         comprovante_url: expense.comprovante_url || expense.foto_url || null,
         observacao: expense.observacao,
         forma_pagamento: expense.forma_pagamento,
+        forma_pagamento_detalhe: expense.forma_pagamento_detalhe ?? null,
       })
       .eq("id", existing.id)
       .eq("company_id", expense.company_id)
@@ -55,7 +57,7 @@ export async function createFinanceiroFromEmployeeExpense(
   if (!createIfMissing) return { id: null, created: false, updated: false };
 
   const isPaid = expense.status === "aprovada";
-  const { data: created, error } = await supabase
+  const { data: created, error } = await (supabase as any)
     .from("company_financial_transactions")
     .insert({
       company_id: expense.company_id,
@@ -73,6 +75,7 @@ export async function createFinanceiroFromEmployeeExpense(
       comprovante_url: expense.comprovante_url || expense.foto_url || null,
       observacao: expense.observacao,
       forma_pagamento: expense.forma_pagamento,
+      forma_pagamento_detalhe: expense.forma_pagamento_detalhe ?? null,
       created_by: expense.created_by,
       member_id: expense.member_id,
       natureza_contabil: "operacional",

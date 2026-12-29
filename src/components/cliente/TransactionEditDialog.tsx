@@ -25,6 +25,15 @@ import { useToast } from "@/hooks/use-toast";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Paperclip, X, FileText, ExternalLink } from "lucide-react";
 import { resolveStorageUrl } from "@/lib/storage-urls";
+import ExpensePaymentSplitsField from "@/components/cliente/ExpensePaymentSplitsField";
+import {
+  expensePaymentPayload,
+  expenseSplitsToRows,
+  parseExpensePaymentRows,
+  validateExpenseSplits,
+  type ExpensePaymentRow,
+  type ExpensePaymentSplit,
+} from "@/lib/expense-payment-splits";
 
 interface Transaction {
   id: string;
@@ -41,6 +50,8 @@ interface Transaction {
   sem_documento_fiscal?: boolean;
   comprovante_url?: string | null;
   company_id?: string;
+  forma_pagamento?: string | null;
+  forma_pagamento_detalhe?: ExpensePaymentSplit[] | null;
 }
 
 interface TransactionEditDialogProps {
@@ -67,6 +78,10 @@ const TransactionEditDialog = ({ open, onOpenChange, transaction }: TransactionE
   const [removedAttachmentIds, setRemovedAttachmentIds] = useState<string[]>([]);
   const [uploading, setUploading] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
+  const [paymentRows, setPaymentRows] = useState<ExpensePaymentRow[]>([
+    { method: "", amount: "" },
+  ]);
+  const [paymentError, setPaymentError] = useState<string | null>(null);
 
   const handleDragOver = (e: React.DragEvent) => {
     e.preventDefault();
@@ -124,6 +139,8 @@ const TransactionEditDialog = ({ open, onOpenChange, transaction }: TransactionE
       setSemDocumentoFiscal(transaction.sem_documento_fiscal || false);
       setAnexoFiles([]);
       setRemovedAttachmentIds([]);
+      setPaymentRows(expenseSplitsToRows(transaction.forma_pagamento_detalhe, transaction.forma_pagamento));
+      setPaymentError(null);
       
       const fetchAttachments = async () => {
         const { data, error } = await supabase
@@ -208,11 +225,17 @@ const TransactionEditDialog = ({ open, onOpenChange, transaction }: TransactionE
         newLegacyUrl = transaction.comprovante_url;
       }
 
-      const { error } = await supabase
+      const totalNum = parseFloat(valor) || 0;
+      const splits = parseExpensePaymentRows(paymentRows, totalNum);
+      const splitProblem = validateExpenseSplits(splits, totalNum);
+      if (splitProblem) throw new Error(splitProblem);
+      const payment = expensePaymentPayload(splits, totalNum);
+
+      const { error } = await (supabase as any)
         .from("company_financial_transactions")
         .update({
           descricao,
-          valor: parseFloat(valor),
+          valor: totalNum,
           data_vencimento: dataVencimento,
           data_pagamento: dataPagamento || (status === "pago" ? new Date().toISOString().split('T')[0] : null),
           status,
@@ -221,6 +244,8 @@ const TransactionEditDialog = ({ open, onOpenChange, transaction }: TransactionE
           observacao: observacao || null,
           sem_documento_fiscal: semDocumentoFiscal,
           comprovante_url: newLegacyUrl,
+          forma_pagamento: payment.forma_pagamento,
+          forma_pagamento_detalhe: payment.forma_pagamento_detalhe,
         })
         .eq("id", transaction.id);
 
@@ -334,6 +359,21 @@ const TransactionEditDialog = ({ open, onOpenChange, transaction }: TransactionE
           </div>
 
           <div className="space-y-2">
+            <ExpensePaymentSplitsField
+              total={parseFloat(valor) || 0}
+              rows={paymentRows}
+              onChange={(rows) => {
+                setPaymentRows(rows);
+                setPaymentError(null);
+              }}
+              hint="Pode dividir a despesa em várias formas de pagamento (ex.: parte em dinheiro, parte no PIX, parte no cartão)."
+            />
+            {paymentError && (
+              <p className="text-xs font-semibold text-rose-600">{paymentError}</p>
+            )}
+          </div>
+
+          <div className="space-y-2">
             <Label>Observação</Label>
             <Textarea
               value={observacao}
@@ -432,7 +472,17 @@ const TransactionEditDialog = ({ open, onOpenChange, transaction }: TransactionE
             Cancelar
           </Button>
           <Button
-            onClick={() => updateMutation.mutate()}
+            onClick={() => {
+              const totalNum = parseFloat(valor) || 0;
+              const problem = validateExpenseSplits(parseExpensePaymentRows(paymentRows, totalNum), totalNum);
+              if (problem) {
+                setPaymentError(problem);
+                toast({ title: "Forma de pagamento", description: problem, variant: "destructive" });
+                return;
+              }
+              setPaymentError(null);
+              updateMutation.mutate();
+            }}
             disabled={updateMutation.isPending || uploading || !descricao.trim() || !valor}
           >
             {updateMutation.isPending || uploading ? "Salvando..." : "Salvar"}

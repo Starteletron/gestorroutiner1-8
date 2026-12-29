@@ -126,6 +126,16 @@ import { DatePickerWithRange } from "@/components/ui/date-range-picker";
 import { DateRange } from "react-day-picker";
 import { resolveCodeAsync } from "@/lib/financial-codes";
 import { PAYMENT_METHOD_CATALOG, normalizePaymentMethod } from "@/lib/payment-methods";
+import ExpensePaymentSplitsField from "@/components/cliente/ExpensePaymentSplitsField";
+import {
+  expensePaymentPayload,
+  expenseSplitsToRows,
+  formatExpenseSplits,
+  parseExpensePaymentRows,
+  validateExpenseSplits,
+  type ExpensePaymentRow,
+  type ExpensePaymentSplit,
+} from "@/lib/expense-payment-splits";
 
 
 interface TransacoesTabProps {
@@ -165,6 +175,7 @@ interface Transaction {
   reference_type: string | null;
   bank_account_id?: string | null;
   forma_pagamento?: string | null;
+  forma_pagamento_detalhe?: ExpensePaymentSplit[] | null;
   observacao: string | null;
   member_id?: string | null;
   _memberName?: string | null;
@@ -397,6 +408,8 @@ export default function TransacoesTab({ companyId, competencia, competencias }: 
   });
   const [showReferencias, setShowReferencias] = useState(false);
   const [formErrors, setFormErrors] = useState<{ descricao?: string; valor?: string }>({});
+  const [paymentRows, setPaymentRows] = useState<ExpensePaymentRow[]>([{ method: "", amount: "" }]);
+  const [paymentError, setPaymentError] = useState<string | null>(null);
 
   const { data: bankAccounts = [] } = useQuery({
     queryKey: ["company-bank-accounts-select", companyId],
@@ -1015,12 +1028,18 @@ export default function TransacoesTab({ companyId, competencia, competencias }: 
       }
 
       
+      const totalNum = parseFloat(data.valor.replace(/[^\d,]/g, '').replace(',', '.')) || 0;
+      const splits = parseExpensePaymentRows(paymentRows, totalNum);
+      const splitProblem = validateExpenseSplits(splits, totalNum);
+      if (splitProblem) throw new Error(splitProblem);
+      const payment = expensePaymentPayload(splits, totalNum);
+
       const payload: any = {
         company_id: companyId,
         tipo: (isPrestacaoContas || isAdiantamento || isComplemento) ? "despesa" : data.tipo,
         origem: isPrestacaoContas ? "prestacao_contas" : (isAdiantamento ? "adiantamento" : (isComplemento ? "complemento_adiantamento" : (editingTransaction?.origem === 'site' ? "site" : "manual"))),
         descricao: data.descricao,
-        valor: parseFloat(data.valor.replace(/[^\d,]/g, '').replace(',', '.')),
+        valor: totalNum,
         data_vencimento: data.data_vencimento,
         hora_lancamento: data.hora_lancamento || null,
         competencia: calculatedCompetencia,
@@ -1037,7 +1056,8 @@ export default function TransacoesTab({ companyId, competencia, competencias }: 
         aguardando_nota_fiscal: data.aguardando_nota_fiscal,
         nota_status: data.nota_status || 'normal',
         data_pagamento: data.data_pagamento || null,
-        forma_pagamento: data.forma_pagamento || null,
+        forma_pagamento: payment.forma_pagamento || data.forma_pagamento || null,
+        forma_pagamento_detalhe: payment.forma_pagamento_detalhe,
         bank_account_id: (data as any).bank_account_id || null,
         cost_center_id: (data as any).cost_center_id || null,
 
@@ -1046,7 +1066,7 @@ export default function TransacoesTab({ companyId, competencia, competencias }: 
       if (editingTransaction) {
         // Despesas de funcionário são editadas na tabela employee_expenses
         if (editingTransaction.origem === 'despesa_funcionario' && editingTransaction.reference_id) {
-          const { data: updatedExpense, error } = await supabase
+          const { data: updatedExpense, error } = await (supabase as any)
             .from("employee_expenses")
             .update({
               descricao: data.descricao,
@@ -1055,6 +1075,8 @@ export default function TransacoesTab({ companyId, competencia, competencias }: 
               observacao: data.observacao || null,
               categoria_id: data.categoria_id || null,
               comprovante_url: comprovanteUrl,
+              forma_pagamento: payment.forma_pagamento || data.forma_pagamento || null,
+              forma_pagamento_detalhe: payment.forma_pagamento_detalhe,
             })
             .eq("id", editingTransaction.reference_id)
             .select("id");
@@ -2088,6 +2110,8 @@ export default function TransacoesTab({ companyId, competencia, competencias }: 
 
       });
       setExistingAnexos(getTransactionDocuments(transaction));
+      setPaymentRows(expenseSplitsToRows(transaction.forma_pagamento_detalhe, transaction.forma_pagamento));
+      setPaymentError(null);
     } else {
       setEditingTransaction(null);
       setFormData({
@@ -2118,6 +2142,8 @@ export default function TransacoesTab({ companyId, competencia, competencias }: 
 
       });
       setExistingAnexos([]);
+      setPaymentRows([{ method: "", amount: "" }]);
+      setPaymentError(null);
     }
     setAnexoFiles([]);
     setRemovedAttachmentIds([]);
@@ -2192,6 +2218,14 @@ export default function TransacoesTab({ companyId, competencia, competencias }: 
       toast.error("Preencha os campos obrigatórios");
       return;
     }
+    const totalNum = parseFloat(String(formData.valor).replace(/[^\d,]/g, '').replace(',', '.')) || 0;
+    const problem = validateExpenseSplits(parseExpensePaymentRows(paymentRows, totalNum), totalNum);
+    if (problem) {
+      setPaymentError(problem);
+      toast.error(problem);
+      return;
+    }
+    setPaymentError(null);
     saveMutation.mutate(formData);
   };
 
@@ -2203,6 +2237,8 @@ export default function TransacoesTab({ companyId, competencia, competencias }: 
   };
 
   const resolvePaymentMethodLabel = (transaction: Transaction): string => {
+    const splitText = formatExpenseSplits(transaction.forma_pagamento_detalhe);
+    if (splitText) return splitText;
     const raw = transaction.forma_pagamento
       || (transaction.reference_id ? sourcePaymentMethods[`${transaction.reference_type}:${transaction.reference_id}`] : null)
       || "";
@@ -2238,6 +2274,8 @@ export default function TransacoesTab({ companyId, competencia, competencias }: 
     observacao: exp.observacao,
     member_id: exp.member_id,
     comprovante_url: exp.comprovante_url || exp.foto_url || null,
+    forma_pagamento: exp.forma_pagamento || null,
+    forma_pagamento_detalhe: exp.forma_pagamento_detalhe || null,
   }));
 
   // Convert NFS-e issued invoices to transaction-like objects (receita)
@@ -3271,14 +3309,23 @@ export default function TransacoesTab({ companyId, competencia, competencias }: 
                       </div>
 
                        <div className="space-y-1.5">
-                         <Label className="text-xs font-semibold text-foreground">Forma de pagamento</Label>
-                         <Select value={formData.forma_pagamento || "none"} onValueChange={value => setFormData(prev => ({ ...prev, forma_pagamento: value === "none" ? "" : value, bank_account_id: value === "dinheiro" ? "" : prev.bank_account_id }))}>
-                           <SelectTrigger className="h-11 rounded-none bg-background text-foreground"><SelectValue placeholder="Selecione a forma" /></SelectTrigger>
-                           <SelectContent>
-                             <SelectItem value="none">Não informada</SelectItem>
-                             {PAYMENT_METHOD_CATALOG.map(method => <SelectItem key={method.value} value={method.value}>{method.label}</SelectItem>)}
-                           </SelectContent>
-                         </Select>
+                         <ExpensePaymentSplitsField
+                           total={parseFloat(String(formData.valor).replace(/[^\d,]/g, '').replace(',', '.')) || 0}
+                           rows={paymentRows}
+                           onChange={(rows) => {
+                             setPaymentRows(rows);
+                             setPaymentError(null);
+                             const first = rows.find((r) => r.method)?.method || "";
+                             setFormData(prev => ({
+                               ...prev,
+                               forma_pagamento: first,
+                               bank_account_id: first === "dinheiro" ? "" : prev.bank_account_id,
+                             }));
+                           }}
+                           dark={isDark}
+                           hint="Pode dividir a despesa em várias formas de pagamento (ex.: parte em dinheiro, parte no PIX, parte no cartão)."
+                         />
+                         {paymentError && <p className="text-[11px] text-red-500 font-medium">{paymentError}</p>}
                        </div>
 
                       <div className="space-y-1.5">

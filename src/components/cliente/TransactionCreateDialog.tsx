@@ -26,6 +26,13 @@ import { useToast } from "@/hooks/use-toast";
 import { useClientTheme } from "@/contexts/ClientThemeContext";
 import { cn } from "@/lib/utils";
 import { Paperclip, X, FileText, ExternalLink } from "lucide-react";
+import ExpensePaymentSplitsField from "@/components/cliente/ExpensePaymentSplitsField";
+import {
+  expensePaymentPayload,
+  parseExpensePaymentRows,
+  validateExpenseSplits,
+  type ExpensePaymentRow,
+} from "@/lib/expense-payment-splits";
 
 interface TransactionCreateDialogProps {
   open: boolean;
@@ -70,6 +77,10 @@ const TransactionCreateDialog = ({ open, onOpenChange, companyId, defaultTipo = 
   const [anexoFiles, setAnexoFiles] = useState<File[]>([]);
   const [uploading, setUploading] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
+  const [paymentRows, setPaymentRows] = useState<ExpensePaymentRow[]>([
+    { method: "", amount: "" },
+  ]);
+  const [paymentError, setPaymentError] = useState<string | null>(null);
 
   const handleDragOver = (e: React.DragEvent) => {
     e.preventDefault();
@@ -134,14 +145,19 @@ const TransactionCreateDialog = ({ open, onOpenChange, companyId, defaultTipo = 
       setUploading(true);
       
       const competencia = dataVencimento.substring(0, 7);
-      const { data: transaction, error } = await supabase
+      const totalNum = parseFloat(valor) || 0;
+      const splits = parseExpensePaymentRows(paymentRows, totalNum);
+      const splitProblem = validateExpenseSplits(splits, totalNum);
+      if (splitProblem) throw new Error(splitProblem);
+      const payment = expensePaymentPayload(splits, totalNum);
+      const { data: transaction, error } = await (supabase as any)
         .from("company_financial_transactions")
         .insert({
           company_id: companyId,
           tipo,
           origem: "manual",
           descricao,
-          valor: parseFloat(valor),
+          valor: totalNum,
           data_vencimento: dataVencimento,
           competencia,
           status,
@@ -149,6 +165,8 @@ const TransactionCreateDialog = ({ open, onOpenChange, companyId, defaultTipo = 
           cost_center_id: costCenterId,
           observacao: observacao || null,
           sem_documento_fiscal: semDocumentoFiscal,
+          forma_pagamento: payment.forma_pagamento,
+          forma_pagamento_detalhe: payment.forma_pagamento_detalhe,
         })
         .select()
         .single();
@@ -219,6 +237,8 @@ const TransactionCreateDialog = ({ open, onOpenChange, companyId, defaultTipo = 
     setObservacao("");
     setSemDocumentoFiscal(false);
     setAnexoFiles([]);
+    setPaymentRows([{ method: "", amount: "" }]);
+    setPaymentError(null);
   };
 
   return (
@@ -413,6 +433,22 @@ const TransactionCreateDialog = ({ open, onOpenChange, companyId, defaultTipo = 
             </div>
           </div>
 
+          <div className={cn("rounded-2xl border border-slate-200 bg-white p-4 shadow-sm", isDark && "bg-[#111111] border-white/10")}>
+            <ExpensePaymentSplitsField
+              total={parseFloat(valor) || 0}
+              rows={paymentRows}
+              onChange={(rows) => {
+                setPaymentRows(rows);
+                setPaymentError(null);
+              }}
+              dark={isDark}
+              hint="Pode dividir a despesa em várias formas de pagamento (ex.: parte em dinheiro, parte no PIX, parte no cartão)."
+            />
+            {paymentError && (
+              <p className="mt-2 text-xs font-semibold text-rose-600">{paymentError}</p>
+            )}
+          </div>
+
           <div className="flex items-center space-x-2 px-1">
             <Checkbox 
               id="semDocumentoFiscal" 
@@ -437,7 +473,17 @@ const TransactionCreateDialog = ({ open, onOpenChange, companyId, defaultTipo = 
               Cancelar
             </Button>
             <Button
-              onClick={() => createMutation.mutate()}
+              onClick={() => {
+                const totalNum = parseFloat(valor) || 0;
+                const problem = validateExpenseSplits(parseExpensePaymentRows(paymentRows, totalNum), totalNum);
+                if (problem) {
+                  setPaymentError(problem);
+                  toast({ title: "Forma de pagamento", description: problem, variant: "destructive" });
+                  return;
+                }
+                setPaymentError(null);
+                createMutation.mutate();
+              }}
               disabled={createMutation.isPending || uploading || !descricao.trim() || !valor}
               className="flex-[2] h-14 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white shadow-xl shadow-slate-200 font-bold text-lg transition-all active:scale-[0.98]"
             >

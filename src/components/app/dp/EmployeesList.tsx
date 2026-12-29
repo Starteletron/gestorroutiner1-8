@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
+import { useClient } from "@/contexts/ClientContext";
 import { toast } from "sonner";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
@@ -45,8 +46,22 @@ interface EmployeesListProps {
   companyName?: string;
 }
 
+const RH_ACCESS_MODULES = [
+  "rh",
+  "rh_lista",
+  "rh_dashboard",
+  "rh_salarios",
+  "rh_folha_recibos",
+  "rh_metas",
+  "rh_adiantamentos",
+  "rh_contratos",
+  "rh_rescisao",
+  "funcionarios",
+];
+
 export function EmployeesList({ companyId, companyName }: EmployeesListProps) {
-  const { profile, isInternalUser, isAdmin } = useAuth();
+  const { profile, isInternalUser, isAdmin, roles } = useAuth();
+  const { memberModules, permissionsLoading } = useClient();
   const queryClient = useQueryClient();
   const [search, setSearch] = usePersistentFilter("EmployeesList:search", "");
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -72,6 +87,16 @@ export function EmployeesList({ companyId, companyName }: EmployeesListProps) {
     },
     enabled: !!profile?.id && !!companyId,
   });
+
+  // Fallback: usuários com permissão de RH concedida por módulos (rh, rh_lista, funcionarios...)
+  // ou com papel cliente_rh/cliente_admin também podem ver a lista, mesmo que a função do banco
+  // ainda não reconheça essa configuração.
+  const hasRhRole = roles.includes("cliente_rh") || roles.includes("cliente_admin");
+  const hasRhModuleAccess =
+    memberModules === null
+      ? isAdmin || isInternalUser || hasRhRole
+      : memberModules.some((m) => RH_ACCESS_MODULES.includes(m));
+  const canViewEmployees = canAccessPII === true || hasRhModuleAccess || hasRhRole;
 
   const { data: employees = [], isLoading } = useQuery({
     queryKey: ["employees", companyId],
@@ -162,11 +187,11 @@ export function EmployeesList({ companyId, companyName }: EmployeesListProps) {
   const activeCount = employees.filter((e) => e.status === "ativo").length;
   const onLeaveCount = employees.filter((e) => e.status === "afastado" || e.status === "ferias").length;
 
-  if (checkingAccess) {
+  if (checkingAccess || permissionsLoading) {
     return <div className="p-8 text-center text-muted-foreground">Verificando permissões...</div>;
   }
 
-  if (!canAccessPII) {
+  if (!canViewEmployees) {
     return (
       <Card className="border-destructive/20 bg-destructive/5">
         <CardContent className="py-12 flex flex-col items-center text-center space-y-4">

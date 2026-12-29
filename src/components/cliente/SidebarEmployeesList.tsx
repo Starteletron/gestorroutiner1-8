@@ -69,7 +69,13 @@ export function SidebarEmployeesList({ isDark, sidebarCollapsed }: SidebarEmploy
   });
 
   // Allow RH/Financeiro, admin (memberModules === null), or users with employee modules
-  const hasAccess = isRH || memberModules === null || memberModules?.includes("rh") || memberModules?.includes("funcionarios") || false;
+  const RH_MODULES = ["rh", "rh_lista", "rh_dashboard", "rh_salarios", "rh_folha_recibos", "rh_metas", "rh_adiantamentos", "rh_contratos", "rh_rescisao", "funcionarios"];
+  const hasAccess =
+    isRH ||
+    roles.includes("cliente_rh") ||
+    roles.includes("cliente_admin") ||
+    memberModules === null ||
+    (memberModules?.some((m) => RH_MODULES.includes(m)) ?? false);
 
   // Fetch employees
   const { data: employees = [] } = useQuery({

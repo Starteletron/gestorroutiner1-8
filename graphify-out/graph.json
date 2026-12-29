@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-29T16:17:12.940201+00:00",
+  "generated_at": "2026-12-29T16:51:52.305651+00:00",
   "files": [
     {
       "path": "last_part.sql",
@@ -2487,11 +2487,11 @@
     },
     {
       "path": "src/lib/fiscal/resolveFiscalRule.ts",
-      "bytes": 2780
+      "bytes": 4655
     },
     {
       "path": "src/lib/fiscal/applyScenario.ts",
-      "bytes": 6574
+      "bytes": 8427
     },
     {
       "path": "src/lib/fiscal/fieldDefs.ts",
@@ -2503,7 +2503,7 @@
     },
     {
       "path": "src/lib/fiscal/emission.ts",
-      "bytes": 7582
+      "bytes": 11909
     },
     {
       "path": "src/lib/fiscal/serviceScenario.ts",
@@ -4047,7 +4047,7 @@
     },
     {
       "path": "src/components/app/financeiro/PedidosSiteTab.tsx",
-      "bytes": 159311
+      "bytes": 160233
     },
     {
       "path": "src/components/app/financeiro/PDVVendasTab.tsx",
@@ -4131,7 +4131,7 @@
     },
     {
       "path": "src/components/app/financeiro/ItemFiscalSheet.tsx",
-      "bytes": 28351
+      "bytes": 28384
     },
     {
       "path": "src/components/app/financeiro/ExtratoAnaliseDialog.tsx",
@@ -4151,7 +4151,7 @@
     },
     {
       "path": "src/components/app/financeiro/BatchEmitInvoiceDialog.tsx",
-      "bytes": 16300
+      "bytes": 16586
     },
     {
       "path": "src/components/app/financeiro/PendencyPaymentPlanner.tsx",
@@ -4747,11 +4747,11 @@
     },
     {
       "path": "src/components/cliente/pedidos/KanbanInvoiceDialog.tsx",
-      "bytes": 37748
+      "bytes": 38961
     },
     {
       "path": "src/components/cliente/pedidos/PedidosKanbanPage.tsx",
-      "bytes": 88354
+      "bytes": 88526
     },
     {
       "path": "src/components/cliente/compras/InboundInvoiceDetailSheet.tsx",

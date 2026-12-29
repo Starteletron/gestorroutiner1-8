@@ -355,7 +355,6 @@ const PedidosSiteTab = ({ companyId, competencia, competencias }: PedidosSiteTab
           sale_items(id, product_id, service_catalog_id, product_name, quantity, unit_price, discount, total, serial_number, source_company_id),
           pdv_customers:customer_id (id, nome, telefone, email, cpf_cnpj, indicador_ie, inscricao_estadual, categoria, endereco_rua, endereco_numero, endereco_bairro, endereco_cidade, endereco_uf, endereco_cep)
         `)
-        .neq("status", "cancelada")
         .gte("created_at", startDate)
         .lt("created_at", endDate)
         .order("created_at", { ascending: false });
@@ -484,8 +483,11 @@ const PedidosSiteTab = ({ companyId, competencia, competencias }: PedidosSiteTab
       const invStatus = String(invoiceFromFiscal?.status || sale.spedy_invoice_status || "").toLowerCase();
       // Nota anexada manualmente prevalece sobre qualquer rejeição anterior.
       const isManual = String(sale.spedy_invoice_status || "").toLowerCase() === "manual";
-      const isRejected = !isManual && isRejectedInvoiceStatus(invStatus);
-      const isAuthorized = isManual || isAuthorizedInvoiceStatus(invStatus) || (!!sale.spedy_invoice_number && !isRejected);
+      const isCanceledInvoice = ["canceled", "cancelled", "cancelada", "cancelado"].includes(invStatus);
+      const isRejected = !isManual && !isCanceledInvoice && isRejectedInvoiceStatus(invStatus);
+      const isAuthorized =
+        !isCanceledInvoice &&
+        (isManual || isAuthorizedInvoiceStatus(invStatus) || (!!sale.spedy_invoice_number && !isRejected));
       const hasNf = isAuthorized;
       const items = (sale.sale_items || []).map((it: any) => ({
         id: it.id,
@@ -507,6 +509,9 @@ const PedidosSiteTab = ({ companyId, competencia, competencias }: PedidosSiteTab
         sale.is_service_sale === true ||
         sale.tipo_venda === "lava-jato" ||
         items.some((it: any) => it.service_catalog_id);
+      const isCanceledSale =
+        isCanceledInvoice ||
+        ["cancelada", "cancelado", "canceled", "cancelled"].includes(String(sale.status || "").toLowerCase());
       return {
         key: sale.id,
         order_number: sale.sale_number ? `PDV-${sale.sale_number}` : null,
@@ -516,7 +521,15 @@ const PedidosSiteTab = ({ companyId, competencia, competencias }: PedidosSiteTab
         is_service_sale: isServiceSale,
         items: items.length > 0 ? items : [{ produto_nome: "Venda PDV", quantidade: 1, preco_unitario: toFiniteNumber(sale.total), preco_total: toFiniteNumber(sale.total), customer_id: sale.customer_id }],
         totalPrice: toFiniteNumber(sale.total),
-        status: isManual ? "nf_emitida_manual" : (isRejected ? "nf_rejeitada" : (hasNf ? "nf_emitida" : "confirmado")),
+        status: isCanceledSale
+          ? "cancelado"
+          : isManual
+            ? "nf_emitida_manual"
+            : isRejected
+              ? "nf_rejeitada"
+              : hasNf
+                ? "nf_emitida"
+                : "confirmado",
         forma_pagamento: sale.payment_method,
         parcelas: sale.parcelas || 1,
         comprovante_url: null,
@@ -786,12 +799,13 @@ const PedidosSiteTab = ({ companyId, competencia, competencias }: PedidosSiteTab
 
   /** Pedido apto a emitir NF: confirmado/rejeitado sem nota, ou faturado só em parte. */
   const canEmitInvoice = (o: any) =>
-    (["confirmado", "nf_rejeitada"].includes(o.status) &&
+    o.status !== "cancelado" &&
+    ((["confirmado", "nf_rejeitada"].includes(o.status) &&
       !["nf_emitida", "nf_emitida_manual"].includes(o.status) &&
       !o.nota_fiscal_url &&
       !o.nota_fiscal_numero) ||
-    (Number(((o?.items || []) as any[]).reduce((s: number, it: any) => s + Number(it.qty_invoiced || 0), 0)) > 0 &&
-      hasPendingInvoiceItems(o));
+      (Number(((o?.items || []) as any[]).reduce((s: number, it: any) => s + Number(it.qty_invoiced || 0), 0)) > 0 &&
+        hasPendingInvoiceItems(o)));
 
   const emitableOrders = useMemo(
     () => (filteredOrders as any[]).filter(canEmitInvoice),

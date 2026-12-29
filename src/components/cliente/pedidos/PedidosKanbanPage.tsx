@@ -349,7 +349,7 @@ const PedidosKanbanPage = () => {
       const monthLimit = monthBounds ? 1000 : 500;
 
       const SALES_SELECT = `id, company_id, sale_number, customer_id, customer_name, customer_document,
-             total, payment_method, parcelas, status, payment_status, pipeline_stage, notes, created_at, quote_id,
+             total, payment_method, parcelas, status, payment_status, pipeline_stage, notes, created_at, updated_at, quote_id,
              tipo_venda, is_service_sale, fiscal_scenario_id, contract_id,
              spedy_invoice_status, spedy_invoice_number, spedy_invoice_pdf_url,
              nota_fiscal_url, nota_fiscal_numero, nota_fiscal_chave,
@@ -358,7 +358,7 @@ const PedidosKanbanPage = () => {
              pdv_customers:customer_id(nome, telefone, email, cpf_cnpj)`;
 
       const LAVAJATO_SELECT =
-        "id, company_id, numero, status, total, placa, vehicle_id, cliente_nome, customer_id, forma_pagamento, forma_pagamento_prevista, pago, pagamento_status, observacoes, comprovante_url, entrada_at, created_at, sale_id, contract_id, nota_fiscal_numero, nota_fiscal_url, nota_fiscal_chave, lavajato_order_items(id, tipo, nome, quantidade, preco_unitario, total)";
+        "id, company_id, numero, status, total, placa, vehicle_id, cliente_nome, customer_id, forma_pagamento, forma_pagamento_prevista, pago, pagamento_status, observacoes, comprovante_url, entrada_at, created_at, updated_at, sale_id, contract_id, nota_fiscal_numero, nota_fiscal_url, nota_fiscal_chave, lavajato_order_items(id, tipo, nome, quantidade, preco_unitario, total)";
 
       // No mês selecionado as lavagens finalizadas também entram (são as que
       // geram faturamento pendente de nota); em "todos" ficam só as ativas.
@@ -369,7 +369,7 @@ const PedidosKanbanPage = () => {
       let storeOrdersQuery = supabase
         .from("store_orders")
         .select(
-          "id, order_number, produto_nome, quantidade, preco_unitario, preco_total, product_id, created_at, customer_id, forma_entrega, forma_pagamento, status, company_id, comprovante_url, nota_fiscal_url, nota_fiscal_numero, observacao, pdv_customers(nome, telefone, email, cpf_cnpj)",
+          "id, order_number, produto_nome, quantidade, preco_unitario, preco_total, product_id, created_at, updated_at, customer_id, forma_entrega, forma_pagamento, status, company_id, comprovante_url, nota_fiscal_url, nota_fiscal_numero, observacao, pdv_customers(nome, telefone, email, cpf_cnpj)",
         )
         .in("company_id", scopedCompanyIds);
       if (monthBounds) {
@@ -412,11 +412,12 @@ const PedidosKanbanPage = () => {
           "status.in.(cancelada,cancelado),pipeline_stage.eq.cancelado,spedy_invoice_status.in.(canceled,cancelled,cancelada,cancelado)",
         );
       if (monthBounds) {
+        // Cancelamento pode acontecer em outro mês: considera a data de atualização.
         canceledSalesQuery = canceledSalesQuery
-          .gte("created_at", monthBounds.start)
-          .lte("created_at", monthBounds.end);
+          .gte("updated_at", monthBounds.start)
+          .lte("updated_at", monthBounds.end);
       }
-      canceledSalesQuery = canceledSalesQuery.order("created_at", { ascending: false }).limit(monthLimit);
+      canceledSalesQuery = canceledSalesQuery.order("updated_at", { ascending: false }).limit(monthLimit);
 
       // Ordens do Lava-Jato canceladas (a consulta principal só traz as ativas).
       let canceledLavajatoQuery = supabase
@@ -426,10 +427,10 @@ const PedidosKanbanPage = () => {
         .in("status", ["cancelada", "cancelado"]);
       if (monthBounds) {
         canceledLavajatoQuery = canceledLavajatoQuery
-          .gte("created_at", monthBounds.start)
-          .lte("created_at", monthBounds.end);
+          .gte("updated_at", monthBounds.start)
+          .lte("updated_at", monthBounds.end);
       }
-      canceledLavajatoQuery = canceledLavajatoQuery.order("created_at", { ascending: false }).limit(monthLimit);
+      canceledLavajatoQuery = canceledLavajatoQuery.order("updated_at", { ascending: false }).limit(monthLimit);
 
       // Notas fiscais oficialmente canceladas (NF-e e NFS-e), inclusive avulsas.
       let canceledInvoicesQuery = supabase
@@ -441,8 +442,8 @@ const PedidosKanbanPage = () => {
         .in("status", ["canceled", "cancelled", "cancelada", "cancelado"]);
       if (monthBounds) {
         canceledInvoicesQuery = canceledInvoicesQuery
-          .gte("created_at", monthBounds.start)
-          .lte("created_at", monthBounds.end);
+          .gte("canceled_at", monthBounds.start)
+          .lte("canceled_at", monthBounds.end);
       }
       canceledInvoicesQuery = canceledInvoicesQuery.order("canceled_at", { ascending: false }).limit(monthLimit);
 
@@ -690,25 +691,48 @@ const PedidosKanbanPage = () => {
 
       // Nota cancelada devolve o pedido para "Pendentes" (pode ser faturado de novo).
       // A nota cancelada em si vira um cartão próprio na coluna "Cancelados".
-      const salesWithCancel = sales.map((s: any) =>
-        withContract(
-          isCanceledInvoiceOrder(s)
+      const salesWithCancel = sales.map((s: any) => {
+        const isCanceledSale = ["cancelada", "cancelado", "canceled", "cancelled"].includes(
+          String(s.status || "").toLowerCase(),
+        );
+        const base = isCanceledSale
+          ? { ...s, created_at: s.updated_at || s.created_at, invoice_canceled: true, spedy_invoice_status: "canceled" }
+          : isCanceledInvoiceOrder(s)
             ? { ...s, invoice_canceled: true, spedy_invoice_status: "canceled" }
-            : s,
-        ),
-      );
-      const storeOrdersWithCancel = storeOrders.map((o: any) =>
-        isCanceledInvoiceOrder(o)
+            : s;
+        return withContract(base);
+      });
+      const storeOrdersWithCancel = storeOrders.map((o: any) => {
+        // Pedido cancelado continua em "Cancelados" (não volta para Pendentes).
+        if (["cancelado", "cancelada", "canceled", "cancelled"].includes(String(o.status || "").toLowerCase())) {
+          return {
+            ...o,
+            status: "cancelado",
+            created_at: o.updated_at || o.created_at,
+            invoice_canceled: true,
+            spedy_invoice_status: "canceled",
+          };
+        }
+        return isCanceledInvoiceOrder(o)
           ? { ...o, status: "pendente", invoice_canceled: true, spedy_invoice_status: "canceled" }
-          : o,
-      );
-      const lavajatoWithCancel = lavajatoActive.map((o: any) =>
-        withContract(
+          : o;
+      });
+      const lavajatoWithCancel = lavajatoActive.map((o: any) => {
+        if (["cancelada", "cancelado"].includes(String(o.status || "").toLowerCase())) {
+          return withContract({
+            ...o,
+            status: "cancelada",
+            created_at: o.updated_at || o.created_at,
+            invoice_canceled: true,
+            spedy_invoice_status: "canceled",
+          });
+        }
+        return withContract(
           isCanceledInvoiceOrder(o)
             ? { ...o, status: "aguardando", invoice_canceled: true, spedy_invoice_status: "canceled" }
             : o,
-        ),
-      );
+        );
+      });
 
       // Toda nota oficialmente cancelada aparece como cartão próprio em "Cancelados",
       // mesmo quando o pedido de origem voltou para "Pendentes".

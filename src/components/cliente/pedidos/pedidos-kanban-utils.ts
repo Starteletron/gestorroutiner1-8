@@ -170,6 +170,13 @@ const hasAuthorizedInvoice = (sale: any): boolean => {
  * 3) qualquer venda ativa sem nota (mesmo paga/concluída) → "pendente".
  */
 export const normalizeSaleStatus = (sale: any, lavajatoStatus?: string | null): KanbanStatus => {
+  // Pedido/venda cancelada vai SEMPRE para "Cancelados", mesmo que a nota
+  // fiscal também esteja cancelada (antes o status da nota cancelada
+  // devolvia o pedido para "Pendentes" e ele sumia de Cancelados).
+  const raw = String(sale?.status || "").toLowerCase();
+  if (raw === "cancelada" || raw === "cancelado") return "cancelado";
+  const stage = String(sale?.pipeline_stage || "").toLowerCase();
+  if (stage === "cancelado" || stage === "cancelada") return "cancelado";
   // Nota fiscal cancelada ou rejeitada devolve o pedido para "Pendentes"
   // (a nota cancelada continua listada na coluna "Cancelados").
   if (
@@ -179,10 +186,6 @@ export const normalizeSaleStatus = (sale: any, lavajatoStatus?: string | null): 
   ) {
     return "pendente";
   }
-  const raw = String(sale?.status || "").toLowerCase();
-  if (raw === "cancelada" || raw === "cancelado") return "cancelado";
-  const stage = String(sale?.pipeline_stage || "").toLowerCase();
-  if (stage === "cancelado" || stage === "cancelada") return "cancelado";
   if (hasAuthorizedInvoice(sale)) return "nf_emitida";
   if (stage === "nf_emitida") return "nf_emitida";
   if (lavajatoStatus && normalizeLavajatoStatus(lavajatoStatus) === "cancelado") return "cancelado";

@@ -9,6 +9,7 @@ import {
   buildEmissionItems,
   buildItemFiscalBase,
   resolveColunaCenario,
+  resolveUfDestino,
   validateEmission,
 } from "@/lib/fiscal/emission";
 import { resolveSpedyDataError, resolveSpedyInvokeError } from "@/lib/spedy-error";
@@ -39,6 +40,8 @@ interface Props {
   companyId: string;
   productsMap: Record<string, any>;
   fiscalDefaults?: Record<string, any>;
+  /** UF da empresa emitente (fallback quando o cliente não tem UF). */
+  ufEmitente?: string | null;
   environment?: "sandbox" | "production";
   onDone?: () => void;
 }
@@ -59,6 +62,7 @@ const BatchEmitInvoiceDialog = ({
   companyId,
   productsMap,
   fiscalDefaults = {},
+  ufEmitente = null,
   environment = "sandbox",
   onDone,
 }: Props) => {
@@ -143,11 +147,19 @@ const BatchEmitInvoiceDialog = ({
     const contribuinte = indicadorIe === "1";
     const consumidorFinal = true;
 
+    const { ufDestino: ufEfetiva } = resolveUfDestino({
+      customerUf: customer?.endereco_uf,
+      ufEmitente,
+      docType,
+    });
+
     const built = buildEmissionItems({
       items: order.items || [],
       rules,
       scenario,
-      ufDestino: (customer?.endereco_uf || "").toUpperCase() || null,
+      ufDestino: ufEfetiva,
+      ufEmitente,
+      docType,
       coluna: resolveColunaCenario(consumidorFinal, contribuinte),
       consumidorFinal,
       getFiscal,
@@ -167,7 +179,7 @@ const BatchEmitInvoiceDialog = ({
   const prepared = useMemo(
     () => orders.map((o) => ({ order: o, prep: prepareOrder(o) })),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [orders, defaultScenarioId, rulesByScenario, docType, productsMap],
+    [orders, defaultScenarioId, rulesByScenario, docType, productsMap, ufEmitente],
   );
 
   const emitables = prepared.filter((p) => p.prep.problems.length === 0);

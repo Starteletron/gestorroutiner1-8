@@ -1,4 +1,4 @@
-import { applyScenarioToItem } from "./applyScenario";
+import { applyScenarioToItem, type MissingDetail } from "./applyScenario";
 import { computeItemTaxes } from "./computeTaxes";
 import type { FiscalRuleRecord } from "./resolveFiscalRule";
 
@@ -107,6 +107,10 @@ export interface BuildEmissionItemsInput {
   rules: FiscalRuleRecord[];
   scenario?: any;
   ufDestino: string | null;
+  /** UF do emitente — usada como fallback quando o cliente não tem UF informada. */
+  ufEmitente?: string | null;
+  /** Documento: na NFC-e a operação é sempre interna no estado do emitente. */
+  docType?: "NFE" | "NFCE";
   coluna: ColunaCenario;
   consumidorFinal: boolean;
   /** Campos fiscais base do item (cadastro / edições manuais). */
@@ -122,6 +126,95 @@ const TAX_LABEL: Record<string, string> = {
   cofins: "COFINS",
 };
 
+const COLUMN_LABEL: Record<string, string> = {
+  venda: "Venda / Revenda",
+  consumidor_contribuinte: "Consumidor Final Contribuinte",
+  consumidor_nao_contribuinte: "Consumidor Final Não Contribuinte",
+  geral: "Geral",
+};
+
+const columnLabel = (key?: string | null) =>
+  key ? COLUMN_LABEL[key] || key : "coluna não identificada";
+
+/**
+ * UF efetiva do destino: usa a UF do cliente e, quando ausente, assume a UF
+ * do emitente (obrigatório na NFC-e, que é sempre operação interna).
+ */
+export const resolveUfDestino = (opts: {
+  customerUf?: string | null;
+  ufEmitente?: string | null;
+  docType?: "NFE" | "NFCE";
+}): { ufDestino: string | null; ufAssumida: boolean } => {
+  const cliente = String(opts.customerUf || "").trim().toUpperCase() || null;
+  if (cliente) return { ufDestino: cliente, ufAssumida: false };
+  const emitente = String(opts.ufEmitente || "").trim().toUpperCase() || null;
+  if (emitente) return { ufDestino: emitente, ufAssumida: true };
+  return { ufDestino: null, ufAssumida: false };
+};
+
+/** Monta as mensagens de pendência explicando o motivo real de cada imposto faltante. */
+const buildPendenciaMessages = (
+  label: string,
+  ncm: string,
+  details: MissingDetail[],
+  ctx: { ufDestino: string | null; ufAssumida: boolean; docType: "NFE" | "NFCE" },
+): string[] => {
+  const messages: string[] = [];
+  const byReason = (reason: MissingDetail["reason"]) =>
+    details.filter((d) => d.reason === reason);
+
+  const ufItems = byReason("uf_mismatch");
+  if (ufItems.length) {
+    const impostos = ufItems.map((d) => TAX_LABEL[d.tax] || d.tax).join(", ");
+    const ufRegra = ufItems.find((d) => d.configuredUf)?.configuredUf || "—";
+    const destino = ctx.ufDestino ? `"${ctx.ufDestino}"` : "sem UF informada";
+    const nota =
+      ctx.ufAssumida && ctx.docType === "NFCE"
+        ? " (Na NFC-e, a UF da empresa foi assumida automaticamente)."
+        : "";
+    messages.push(
+      `${label}: As regras de ${impostos} no cenário exigem UF "${ufRegra}", mas o destino está ${destino}.${nota}`,
+    );
+  }
+
+  const colItems = byReason("column_mismatch");
+  if (colItems.length) {
+    const impostos = colItems.map((d) => TAX_LABEL[d.tax] || d.tax).join(", ");
+    const preenchidas = Array.from(
+      new Set(
+        colItems.flatMap((d) => d.configuredColumns || []).map((c) => columnLabel(c)),
+      ),
+    );
+    const esperada = columnLabel(colItems[0]?.expectedColumn);
+    messages.push(
+      `${label}: A regra de ${impostos} está preenchida apenas para "${preenchidas.join(", ") || "outra coluna"}", mas a operação atual é "${esperada}". Preencha a coluna correspondente no cenário.`,
+    );
+  }
+
+  const noRule = byReason("no_rule");
+  if (noRule.length) {
+    const impostos = noRule.map((d) => TAX_LABEL[d.tax] || d.tax).join(", ");
+    messages.push(
+      `${label}: NCM ${ncm || "não informado"} não possui regra de ${impostos} cadastrada no cenário selecionado.`,
+    );
+  }
+
+  return messages;
+};
+
+/** Versão pública para telas que exibem o diagnóstico item a item. */
+export const formatMissingDetails = (
+  label: string,
+  ncm: string,
+  details: MissingDetail[],
+  ctx: { ufDestino: string | null; ufAssumida?: boolean; docType?: "NFE" | "NFCE" },
+): string[] =>
+  buildPendenciaMessages(label, ncm, details, {
+    ufDestino: ctx.ufDestino,
+    ufAssumida: !!ctx.ufAssumida,
+    docType: ctx.docType || "NFE",
+  });
+
 /**
  * Resolve o cenário fiscal item a item e devolve o payload de emissão
  * (campos fiscais + impostos calculados), as pendências e as informações
@@ -132,6 +225,8 @@ export const buildEmissionItems = ({
   rules,
   scenario,
   ufDestino,
+  ufEmitente = null,
+  docType = "NFE",
   coluna,
   consumidorFinal,
   getFiscal,
@@ -143,6 +238,13 @@ export const buildEmissionItems = ({
   if (infoCenario) infos.push(infoCenario);
   const pendencias: string[] = [];
 
+  // UF efetiva: cliente → emitente (fallback). Na NFC-e a operação é interna.
+  const { ufDestino: ufEfetiva, ufAssumida } = resolveUfDestino({
+    customerUf: ufDestino,
+    ufEmitente,
+    docType,
+  });
+
   const payloadItems = items.map((item: any, idx: number) => {
     const base = getFiscal(item);
     const label = item.produto_nome || item.product_name || `Item ${idx + 1}`;
@@ -151,7 +253,7 @@ export const buildEmissionItems = ({
       const result = applyScenarioToItem(rules, {
         productId: item.product_id || null,
         ncm: base.ncm || null,
-        ufDestino,
+        ufDestino: ufEfetiva,
         coluna,
         consumidorFinal,
       });
@@ -161,9 +263,21 @@ export const buildEmissionItems = ({
       fiscal = dirtyFiscal[item.id] ? base : { ...base, ...result.fields };
       const faltando = result.missing.filter((m) => !!TAX_LABEL[m]);
       if (!dirtyFiscal[item.id] && faltando.length) {
-        pendencias.push(
-          `${label}: sem regra de ${faltando.map((m) => TAX_LABEL[m]).join(", ")} no cenário.`,
-        );
+        const details = (result.missingDetails || []).filter((d) => !!TAX_LABEL[d.tax]);
+        const ncm = String(base.ncm || "").replace(/\D/g, "");
+        if (details.length > 0) {
+          pendencias.push(
+            ...buildPendenciaMessages(label, ncm, details, {
+              ufDestino: ufEfetiva,
+              ufAssumida,
+              docType,
+            }),
+          );
+        } else {
+          pendencias.push(
+            `${label}: sem regra de ${faltando.map((m) => TAX_LABEL[m]).join(", ")} no cenário.`,
+          );
+        }
       }
     }
     const taxes = computeItemTaxes({ valor: Number(item.preco_total || 0), fiscal });

@@ -763,13 +763,14 @@ const PedidosKanbanPage = () => {
     queryFn: async () => {
       const { data } = await supabase
         .from("companies")
-        .select("tenant_id, regime_tributario")
+        .select("tenant_id, regime_tributario, endereco_uf")
         .eq("id", companyId)
         .maybeSingle();
       return data;
     },
     enabled: !!companyId,
   });
+  const ufEmitente = String((companyTaxInfo as any)?.endereco_uf || "").toUpperCase() || null;
 
   const { data: fiscalDefaults } = useQuery({
     queryKey: ["kanban-fiscal-defaults", companyTaxInfo?.tenant_id, companyTaxInfo?.regime_tributario],
@@ -2009,6 +2010,7 @@ const PedidosKanbanPage = () => {
         companyId={companyId || ""}
         productsMap={productsMap}
         fiscalDefaults={fiscalDefaults || {}}
+        ufEmitente={ufEmitente}
         environment={environment}
         onEmitted={handleInvoiceEmitted}
       />
@@ -2084,6 +2086,7 @@ const PedidosKanbanPage = () => {
         companyId={companyId || ""}
         productsMap={productsMap}
         fiscalDefaults={fiscalDefaults || {}}
+        ufEmitente={ufEmitente}
         environment={environment}
         onDone={() => {
           invalidateAll();

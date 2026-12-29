@@ -13,7 +13,7 @@ import EmitServiceInvoiceDialog from "@/components/fiscal/EmitServiceInvoiceDial
 import { computeItemTaxes, sumTaxes, type ItemTaxes } from "@/lib/fiscal/computeTaxes";
 import type { RuleLevel } from "@/lib/fiscal/resolveFiscalRule";
 import type { FiscalRuleRecord } from "@/lib/fiscal/resolveFiscalRule";
-import { buildItemFiscalBase, buildEmissionItems, validateEmission } from "@/lib/fiscal/emission";
+import { buildItemFiscalBase, buildEmissionItems, formatMissingDetails, validateEmission } from "@/lib/fiscal/emission";
 import { isIssuedInvoiceStatus } from "@/lib/invoice-status";
 import BatchEmitInvoiceDialog from "@/components/app/financeiro/BatchEmitInvoiceDialog";
 import BatchEmitServiceInvoiceDialog from "@/components/app/financeiro/BatchEmitServiceInvoiceDialog";
@@ -1591,7 +1591,25 @@ const OrderDetailView = ({
       ? (ieOverride.replace(/\D/g, "") || inscricaoEstadualCadastro)
       : null;
 
-  const ufDestino = (customer?.endereco_uf || "").toUpperCase() || null;
+  // Fetch company info for sender details
+  const { data: companyInfo } = useQuery({
+    queryKey: ["company-info-financeiro", companyId],
+    queryFn: async () => {
+      const { data } = await supabase
+        .from("companies")
+        .select("razao_social, nome_fantasia, cnpj, email, telefone, endereco_rua, endereco_numero, endereco_bairro, endereco_cidade, endereco_uf, endereco_cep")
+        .eq("id", companyId)
+        .maybeSingle();
+      return data;
+    },
+    enabled: !!companyId,
+  });
+
+  const ufEmitente = String((companyInfo as any)?.endereco_uf || "").toUpperCase() || null;
+  const ufDestinoCliente = (customer?.endereco_uf || "").toUpperCase() || null;
+  // Fallback: sem UF no cliente, assume a UF do emitente (operação interna).
+  const ufDestino = ufDestinoCliente || ufEmitente;
+  const ufAssumida = !ufDestinoCliente && !!ufEmitente;
   const consumidorFinalFlag = nfeExtras.consumidor_final === "1";
   const contribuinteFlag = indicadorIeEfetivo === "1";
   const colunaCenario = consumidorFinalFlag
@@ -1644,7 +1662,19 @@ const OrderDetailView = ({
       // preserva edições manuais quando a aplicação é automática
       if (!opts?.force && dirtyFiscal[item.id]) return;
       nextMap[item.id] = { ...base, ...result.fields };
-      if (result.missing.length) missing[item.id] = result.missing;
+      if (result.missing.length) {
+        const details = (result.missingDetails || []).filter((d) => result.missing.includes(d.tax));
+        const label = item.produto_nome || item.product_name || "Item";
+        const ncm = String(base.ncm || "").replace(/\D/g, "");
+        const msgs = details.length
+          ? formatMissingDetails(label, ncm, details, {
+              ufDestino,
+              ufAssumida,
+              docType: "NFE",
+            })
+          : [result.missing.join(", ").toUpperCase()];
+        missing[item.id] = msgs;
+      }
     });
     // Informações complementares das regras do cenário → Observações da NF-e
     if (infos.length && (opts?.force || !extrasDirty.observacoes)) {
@@ -1685,21 +1715,6 @@ const OrderDetailView = ({
   }, [group.items, fiscalMap, productsMap, fiscalDefaults]);
 
   const taxTotals = useMemo(() => sumTaxes(Object.values(itemTaxes)), [itemTaxes]);
-
-
-  // Fetch company info for sender details
-  const { data: companyInfo } = useQuery({
-    queryKey: ["company-info-financeiro", companyId],
-    queryFn: async () => {
-      const { data } = await supabase
-        .from("companies")
-        .select("razao_social, nome_fantasia, cnpj, email, telefone, endereco_rua, endereco_numero, endereco_bairro, endereco_cidade, endereco_uf, endereco_cep")
-        .eq("id", companyId)
-        .maybeSingle();
-      return data;
-    },
-    enabled: !!companyId,
-  });
 
   // Mark as NF emitida and advance logistics to "pendente" (payment confirmed + awaiting dispatch)
   const markNFMutation = useMutation({
@@ -2190,13 +2205,15 @@ const OrderDetailView = ({
    * Resolve o cenário fiscal no momento da emissão (não depende do que ficou
    * na tela) e devolve, por item, os campos fiscais e os impostos calculados.
    */
-  const buildEmissionPayloadItems = () =>
+  const buildEmissionPayloadItems = (docType: "NFE" | "NFCE" = "NFE") =>
     buildEmissionItems({
       items: itemsForEmission,
 
       rules: scenarioRules,
       scenario: activeScenarios.find((s: any) => s.id === scenarioId),
       ufDestino,
+      ufEmitente,
+      docType,
       coluna: colunaCenario as any,
       consumidorFinal: consumidorFinalFlag,
       getFiscal,
@@ -2216,7 +2233,7 @@ const OrderDetailView = ({
     }
     // Emissão suportada para PDV, vendas do site (store_orders) e Food (food_orders)
 
-    const { items: emissionItems, pendencias, infos, cenario } = buildEmissionPayloadItems();
+    const { items: emissionItems, pendencias, infos, cenario } = buildEmissionPayloadItems(docType);
     if (pendencias.length > 0) {
       toast.error(`Cenário fiscal incompleto:\n• ${pendencias.slice(0, 5).join("\n• ")}${pendencias.length > 5 ? `\n(+${pendencias.length - 5} pendências)` : ""}`, { duration: 10000 });
       return;
@@ -2595,7 +2612,8 @@ const OrderDetailView = ({
           <p className={cn("text-[10px] mt-1", theme.textSecondary)}>
             {ufDestino ? (
               <span className={cn("font-medium", theme.textPrimary)}>
-                Destino {ufDestino} · {COLUNA_LABEL[colunaCenario]} ·{" "}
+                Destino {ufDestino}
+                {ufAssumida ? " (UF do emitente)" : ""} · {COLUNA_LABEL[colunaCenario]} ·{" "}
               </span>
             ) : (
               <span className="text-amber-500 font-medium">Cliente sem UF cadastrada — regras por UF não serão aplicadas · </span>

@@ -80,6 +80,57 @@ export function pickRule(rules: FiscalRuleRecord[], ctx: ResolveContext): Resolv
   return { level: levelOf(best), priority: best.priority, rule: best, params: best.params };
 }
 
+export type RuleMissReason = "no_rule" | "uf_mismatch" | "column_mismatch";
+
+export interface RuleDiagnosis {
+  reason: RuleMissReason;
+  /** UF exigida pelas regras encontradas (quando o motivo é uf_mismatch). */
+  configuredUf?: string;
+  /** Colunas que possuem valores preenchidos na regra (quando o motivo é column_mismatch). */
+  configuredColumns?: string[];
+}
+
+const hasFilledValues = (obj: any) =>
+  !!obj &&
+  typeof obj === "object" &&
+  Object.values(obj).some((v) => v !== "" && v !== null && v !== undefined && v !== false);
+
+/**
+ * Explica por que nenhuma regra casou com o contexto: UF divergente,
+ * coluna tributária não preenchida ou ausência total de regra.
+ */
+export function diagnoseRule(rules: FiscalRuleRecord[], ctx: ResolveContext): RuleDiagnosis {
+  const sameTax = rules.filter((r) => r.ativo && r.tax_type === ctx.taxType);
+  const matchesItem = (r: FiscalRuleRecord) => {
+    if (r.product_id && r.product_id !== ctx.productId) return false;
+    if (r.ncm && r.ncm !== ctx.ncm) return false;
+    if (!r.product_id && !r.ncm && !r.is_general_rule) return false;
+    return true;
+  };
+  const base = sameTax.filter(matchesItem);
+  if (base.length === 0) return { reason: "no_rule" };
+
+  const compatible = base.filter((r) => !r.uf || r.uf === ctx.ufDestino);
+  if (compatible.length === 0) {
+    const withUf = base.find((r) => r.uf);
+    return withUf
+      ? { reason: "uf_mismatch", configuredUf: withUf.uf || undefined }
+      : { reason: "no_rule" };
+  }
+
+  const filled = new Set<string>();
+  compatible.forEach((r) => {
+    const cols = (r.params as any)?.columns || {};
+    Object.entries(cols).forEach(([key, value]) => {
+      if (hasFilledValues(value)) filled.add(key);
+    });
+  });
+  if (filled.size > 0) {
+    return { reason: "column_mismatch", configuredColumns: Array.from(filled) };
+  }
+  return { reason: "no_rule" };
+}
+
 /** Busca as regras do cenário no banco e resolve a aplicável. */
 export async function resolveFiscalRule(
   scenarioId: string,

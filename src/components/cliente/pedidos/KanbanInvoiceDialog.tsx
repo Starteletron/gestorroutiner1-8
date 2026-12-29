@@ -8,6 +8,7 @@ import {
   buildEmissionItems,
   buildItemFiscalBase,
   resolveColunaCenario,
+  resolveUfDestino,
   validateEmission,
 } from "@/lib/fiscal/emission";
 import { resolveSpedyDataError, resolveSpedyInvokeError } from "@/lib/spedy-error";
@@ -75,6 +76,8 @@ interface Props {
   companyId: string;
   productsMap: Record<string, any>;
   fiscalDefaults?: Record<string, any>;
+  /** UF da empresa emitente (fallback quando o cliente não tem UF). */
+  ufEmitente?: string | null;
   environment?: "sandbox" | "production";
   onEmitted: (info: EmittedInvoiceInfo) => void | Promise<void>;
 }
@@ -118,6 +121,7 @@ const KanbanInvoiceDialog = ({
   companyId,
   productsMap,
   fiscalDefaults = {},
+  ufEmitente = null,
   environment = "sandbox",
   onEmitted,
 }: Props) => {
@@ -139,6 +143,7 @@ const KanbanInvoiceDialog = ({
   const [addressDraft, setAddressDraft] = useState<AddressDraft>(() => addressFromCustomer(primaryTomador));
   const [cepLoading, setCepLoading] = useState(false);
   const [savingAddress, setSavingAddress] = useState(false);
+  const ufInputRef = useRef<HTMLInputElement | null>(null);
 
   // Correções de NCM por item (chave = id do item ou índice).
   const [ncmEdits, setNcmEdits] = useState<Record<string, string>>({});
@@ -243,11 +248,19 @@ const KanbanInvoiceDialog = ({
     const contribuinte = indicadorIe === "1";
     const consumidorFinal = true;
 
+    const { ufDestino: ufEfetiva, ufAssumida } = resolveUfDestino({
+      customerUf: customer?.endereco_uf,
+      ufEmitente,
+      docType,
+    });
+
     const built = buildEmissionItems({
       items,
       rules,
       scenario,
-      ufDestino: (customer?.endereco_uf || "").toUpperCase() || null,
+      ufDestino: ufEfetiva,
+      ufEmitente,
+      docType,
       coluna: resolveColunaCenario(consumidorFinal, contribuinte),
       consumidorFinal,
       getFiscal,
@@ -258,11 +271,13 @@ const KanbanInvoiceDialog = ({
       scenario,
       problems,
       indicadorIe,
+      ufEfetiva,
+      ufAssumida,
       inscricaoEstadual: contribuinte ? customer?.inscricao_estadual || undefined : undefined,
       built,
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [scenarioId, activeScenarios, rules, items, docType, effectiveProductsMap, fiscalDefaults, environment, customer]);
+  }, [scenarioId, activeScenarios, rules, items, docType, effectiveProductsMap, fiscalDefaults, environment, customer, ufEmitente]);
 
   const addressMissing = docType !== "NFCE" && !isAddressComplete(customer);
   const isPessoaFisica =
@@ -279,11 +294,18 @@ const KanbanInvoiceDialog = ({
     const indicadorIe =
       environment === "sandbox" && indicadorIeCadastro === "1" ? "9" : indicadorIeCadastro;
     const contribuinte = indicadorIe === "1";
+    const { ufDestino: ufEfetiva } = resolveUfDestino({
+      customerUf: customer?.endereco_uf,
+      ufEmitente,
+      docType,
+    });
     const built = buildEmissionItems({
       items,
       rules,
       scenario,
-      ufDestino: (customer?.endereco_uf || "").toUpperCase() || null,
+      ufDestino: ufEfetiva,
+      ufEmitente,
+      docType,
       coluna: resolveColunaCenario(true, contribuinte),
       consumidorFinal: true,
       getFiscal: (item: any) => buildItemFiscalBase(item, effectiveProductsMap, fiscalDefaults),
@@ -307,7 +329,7 @@ const KanbanInvoiceDialog = ({
         ready: ncmOk && cfopOk && cstOk,
       };
     });
-  }, [items, rules, activeScenarios, scenarioId, customer, environment, effectiveProductsMap, fiscalDefaults]);
+  }, [items, rules, activeScenarios, scenarioId, customer, environment, effectiveProductsMap, fiscalDefaults, ufEmitente, docType]);
 
   const handleCepBlur = async () => {
     const digits = onlyDigits(addressDraft.cep);
@@ -555,6 +577,12 @@ const KanbanInvoiceDialog = ({
               </Button>
             </div>
 
+            {prepared.ufAssumida && prepared.ufEfetiva && (
+              <p className="text-[11px] text-sky-700 dark:text-sky-400">
+                Cliente sem UF cadastrada — usando a UF do emitente ({prepared.ufEfetiva}) para aplicar as regras do cenário.
+              </p>
+            )}
+
             {addressOpen && (
               <div className="rounded-md border bg-muted/30 p-3 space-y-2">
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
@@ -604,6 +632,7 @@ const KanbanInvoiceDialog = ({
                   <div>
                     <label className="text-[10px] uppercase tracking-wider text-muted-foreground">UF</label>
                     <Input
+                      ref={ufInputRef}
                       value={addressDraft.uf}
                       onChange={(e) =>
                         setAddressDraft((p) => ({ ...p, uf: e.target.value.toUpperCase().slice(0, 2) }))
@@ -838,19 +867,23 @@ const KanbanInvoiceDialog = ({
               </p>
               <ul className="space-y-1">
                 {prepared.problems.slice(0, 8).map((p, i) => {
-                  const isAddress = p.toLowerCase().includes("endereço");
-                  const isNcm = p.toLowerCase().includes("ncm");
-                  const isScenario = p.toLowerCase().includes("cenário");
-                  const clickable = isAddress || isNcm || isScenario;
+                  const lower = p.toLowerCase();
+                  const isAddress = lower.includes("endereço");
+                  const isUf = lower.includes("exigem uf") || lower.includes("sem uf");
+                  const isColumn = lower.includes("preenchida apenas para") || lower.includes("coluna correspondente");
+                  const isNcm = lower.includes("ncm");
+                  const isScenario = lower.includes("cenário") || isColumn;
+                  const clickable = isAddress || isUf || isNcm || isScenario;
                   return (
                     <li key={i}>
                       <button
                         type="button"
                         disabled={!clickable}
                         onClick={() => {
-                          if (isAddress) {
+                          if (isAddress || isUf) {
                             setAddressDraft(addressFromCustomer(customer));
                             setAddressOpen(true);
+                            setTimeout(() => ufInputRef.current?.focus(), 80);
                           } else if (isNcm) {
                             const idx = itemDiagnostics.findIndex((d) => !d.ncmOk);
                             const target = idx >= 0 ? itemDiagnostics[idx] : itemDiagnostics[0];

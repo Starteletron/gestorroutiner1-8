@@ -1,4 +1,10 @@
-import { pickRule, type FiscalRuleRecord, type RuleLevel } from "./resolveFiscalRule";
+import {
+  diagnoseRule,
+  pickRule,
+  type FiscalRuleRecord,
+  type RuleLevel,
+  type RuleMissReason,
+} from "./resolveFiscalRule";
 import { normalizeCfop, type TaxType } from "./catalogs";
 
 export interface ScenarioItemContext {
@@ -11,11 +17,22 @@ export interface ScenarioItemContext {
   consumidorFinal?: boolean;
 }
 
+export interface MissingDetail {
+  tax: TaxType;
+  reason: RuleMissReason;
+  expectedUf?: string;
+  configuredUf?: string;
+  expectedColumn?: string;
+  configuredColumns?: string[];
+}
+
 export interface ScenarioApplyResult {
   /** Campos fiscais no formato usado pela emissão do pedido */
   fields: Record<string, any>;
   /** Impostos que não possuem regra configurada no cenário para este item */
   missing: TaxType[];
+  /** Diagnóstico de cada imposto pendente (UF divergente, coluna vazia ou sem regra) */
+  missingDetails: MissingDetail[];
   /** Origem da regra aplicada por imposto */
   levels: Partial<Record<TaxType, RuleLevel>>;
   /** Textos de "Informações complementares" das regras aplicadas (sem repetição) */
@@ -35,6 +52,8 @@ function params(
   taxType: TaxType,
   ctx: ScenarioItemContext,
   levels?: Partial<Record<TaxType, RuleLevel>>,
+  details?: MissingDetail[],
+  required = false,
 ): { common: Record<string, any>; column: Record<string, any>; sections: Record<string, any> } | null {
   const resolved = pickRule(rules, {
     taxType,
@@ -44,13 +63,46 @@ function params(
   });
   if (!resolved.rule || !resolved.params) {
     if (levels) levels[taxType] = "nao_configurado";
+    if (details && required) {
+      const diag = diagnoseRule(rules, {
+        taxType,
+        productId: ctx.productId,
+        ncm: ctx.ncm,
+        ufDestino: ctx.ufDestino,
+      });
+      details.push({
+        tax: taxType,
+        reason: diag.reason,
+        expectedUf: ctx.ufDestino || undefined,
+        configuredUf: diag.configuredUf,
+        expectedColumn: ctx.coluna,
+        configuredColumns: diag.configuredColumns,
+      });
+    }
     return null;
   }
   if (levels) levels[taxType] = resolved.level;
   const p: any = resolved.params || {};
   const columns = p.columns || {};
   const candidatas = [columns[ctx.coluna], columns.venda, columns.geral];
-  const column = candidatas.find(hasValues) || columns[ctx.coluna] || columns.venda || columns.geral || {};
+  const column = candidatas.find(hasValues);
+  if (!column) {
+    // Regra encontrada, mas nenhuma coluna aplicável à operação está preenchida.
+    const configuredColumns = Object.entries(columns)
+      .filter(([, value]) => hasValues(value))
+      .map(([key]) => key);
+    if (details && required) {
+      details.push({
+        tax: taxType,
+        reason: configuredColumns.length > 0 ? "column_mismatch" : "no_rule",
+        expectedUf: ctx.ufDestino || undefined,
+        expectedColumn: ctx.coluna,
+        configuredColumns,
+      });
+    }
+    if (required) return null;
+    return { common: p.common || {}, column: {}, sections: p.sections || {} };
+  }
   return { common: p.common || {}, column, sections: p.sections || {} };
 }
 
@@ -64,23 +116,34 @@ export function applyScenarioToItem(
 ): ScenarioApplyResult {
   const fields: Record<string, any> = {};
   const missing: TaxType[] = [];
+  const missingDetails: MissingDetail[] = [];
   const levels: Partial<Record<TaxType, RuleLevel>> = {};
 
   // CFOP — aceita apenas o código numérico; descrições salvas por engano são
   // convertidas pelo catálogo ou ignoradas.
-  const cfop = params(rules, "cfop", ctx, levels);
+  const cfop = params(rules, "cfop", ctx, levels, missingDetails, true);
   if (cfop) {
     const raw = ctx.consumidorFinal
       ? cfop.column.cfop_consumo_final || cfop.column.cfop_venda
       : cfop.column.cfop_venda || cfop.column.cfop_consumo_final;
     const value = normalizeCfop(raw);
     if (value) fields.cfop = value;
+    else {
+      missing.push("cfop");
+      missingDetails.push({
+        tax: "cfop",
+        reason: "column_mismatch",
+        expectedUf: ctx.ufDestino || undefined,
+        expectedColumn: ctx.coluna,
+        configuredColumns: Object.keys(cfop.column || {}),
+      });
+    }
   } else {
     missing.push("cfop");
   }
 
   // ICMS
-  const icms = params(rules, "icms", ctx, levels);
+  const icms = params(rules, "icms", ctx, levels, missingDetails, true);
   if (icms) {
     const simples = icms.sections?.simples_nacional || {};
     const cst = icms.column.cst || simples.csosn;
@@ -122,7 +185,7 @@ export function applyScenarioToItem(
   }
 
   // PIS / COFINS
-  const pis = params(rules, "pis", ctx, levels);
+  const pis = params(rules, "pis", ctx, levels, missingDetails, true);
   if (pis) {
     if (pis.column.cst) fields.cst_pis = String(pis.column.cst);
     if (pis.column.aliquota !== undefined && pis.column.aliquota !== "") fields.aliquota_pis = num(pis.column.aliquota);
@@ -130,7 +193,7 @@ export function applyScenarioToItem(
     missing.push("pis");
   }
 
-  const cofins = params(rules, "cofins", ctx, levels);
+  const cofins = params(rules, "cofins", ctx, levels, missingDetails, true);
   if (cofins) {
     if (cofins.column.cst) fields.cst_cofins = String(cofins.column.cst);
     if (cofins.column.aliquota !== undefined && cofins.column.aliquota !== "") {
@@ -164,5 +227,5 @@ export function applyScenarioToItem(
     if (texto && !infoComplementar.includes(texto)) infoComplementar.push(texto);
   }
 
-  return { fields, missing, levels, infoComplementar };
+  return { fields, missing, missingDetails, levels, infoComplementar };
 }

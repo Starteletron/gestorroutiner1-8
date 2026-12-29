@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-29T16:51:52.305651+00:00",
+  "generated_at": "2026-12-29T17:07:23.986434+00:00",
   "files": [
     {
       "path": "last_part.sql",
@@ -2503,7 +2503,7 @@
     },
     {
       "path": "src/lib/fiscal/emission.ts",
-      "bytes": 11909
+      "bytes": 12277
     },
     {
       "path": "src/lib/fiscal/serviceScenario.ts",
@@ -4047,7 +4047,7 @@
     },
     {
       "path": "src/components/app/financeiro/PedidosSiteTab.tsx",
-      "bytes": 160233
+      "bytes": 160251
     },
     {
       "path": "src/components/app/financeiro/PDVVendasTab.tsx",
@@ -4151,7 +4151,7 @@
     },
     {
       "path": "src/components/app/financeiro/BatchEmitInvoiceDialog.tsx",
-      "bytes": 16586
+      "bytes": 16616
     },
     {
       "path": "src/components/app/financeiro/PendencyPaymentPlanner.tsx",
@@ -4747,7 +4747,7 @@
     },
     {
       "path": "src/components/cliente/pedidos/KanbanInvoiceDialog.tsx",
-      "bytes": 38961
+      "bytes": 38979
     },
     {
       "path": "src/components/cliente/pedidos/PedidosKanbanPage.tsx",
@@ -6152,6 +6152,10 @@
     {
       "path": "supabase/migrations/20260123172635_b9f23259-9453-4ff9-9d53-63b7e195fbe0.sql",
       "bytes": 619
+    },
+    {
+      "path": "supabase/migrations/20270118000000_expense_payment_splits_columns.sql",
+      "bytes": 789
     },
     {
       "path": "supabase/migrations/20260219173830_ae2ae626-a899-429b-a9f4-63d110b6cdc8.sql",
@@ -7748,6 +7752,10 @@
     {
       "path": "supabase/migrations/20260226020255_43060271-e994-4914-a8d7-62ffb62044f5.sql",
       "bytes": 78
+    },
+    {
+      "path": "supabase/migrations/20270119000000_rh_employee_access_fix.sql",
+      "bytes": 2527
     },
     {
       "path": "supabase/migrations/20260902152233_91b17d29-ddaa-4eb8-89e8-7159470c7e08.sql",

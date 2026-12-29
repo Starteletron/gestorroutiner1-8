@@ -147,7 +147,7 @@ const BatchEmitInvoiceDialog = ({
     const contribuinte = indicadorIe === "1";
     const consumidorFinal = true;
 
-    const { ufDestino: ufEfetiva } = resolveUfDestino({
+    const { ufDestino: ufEfetiva, ufAssumida } = resolveUfDestino({
       customerUf: customer?.endereco_uf,
       ufEmitente,
       docType,
@@ -159,6 +159,7 @@ const BatchEmitInvoiceDialog = ({
       scenario,
       ufDestino: ufEfetiva,
       ufEmitente,
+      ufAssumida,
       docType,
       coluna: resolveColunaCenario(consumidorFinal, contribuinte),
       consumidorFinal,

@@ -260,6 +260,7 @@ const KanbanInvoiceDialog = ({
       scenario,
       ufDestino: ufEfetiva,
       ufEmitente,
+      ufAssumida,
       docType,
       coluna: resolveColunaCenario(consumidorFinal, contribuinte),
       consumidorFinal,

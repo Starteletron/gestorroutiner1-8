@@ -109,6 +109,8 @@ export interface BuildEmissionItemsInput {
   ufDestino: string | null;
   /** UF do emitente — usada como fallback quando o cliente não tem UF informada. */
   ufEmitente?: string | null;
+  /** Quando o chamador já resolveu a UF e assumiu a do emitente, informe aqui. */
+  ufAssumida?: boolean;
   /** Documento: na NFC-e a operação é sempre interna no estado do emitente. */
   docType?: "NFE" | "NFCE";
   coluna: ColunaCenario;
@@ -167,13 +169,17 @@ const buildPendenciaMessages = (
   if (ufItems.length) {
     const impostos = ufItems.map((d) => TAX_LABEL[d.tax] || d.tax).join(", ");
     const ufRegra = ufItems.find((d) => d.configuredUf)?.configuredUf || "—";
-    const destino = ctx.ufDestino ? `"${ctx.ufDestino}"` : "sem UF informada";
+    const destino = ctx.ufAssumida
+      ? `o cliente está sem UF informada (assumida a UF do emitente "${ctx.ufDestino}")`
+      : ctx.ufDestino
+        ? `o destino está "${ctx.ufDestino}"`
+        : "o destino está sem UF informada";
     const nota =
       ctx.ufAssumida && ctx.docType === "NFCE"
         ? " (Na NFC-e, a UF da empresa foi assumida automaticamente)."
         : "";
     messages.push(
-      `${label}: As regras de ${impostos} no cenário exigem UF "${ufRegra}", mas o destino está ${destino}.${nota}`,
+      `${label}: As regras de ${impostos} no cenário exigem UF "${ufRegra}", mas ${destino}.${nota}`,
     );
   }
 
@@ -226,6 +232,7 @@ export const buildEmissionItems = ({
   scenario,
   ufDestino,
   ufEmitente = null,
+  ufAssumida: ufAssumidaInformada,
   docType = "NFE",
   coluna,
   consumidorFinal,
@@ -239,11 +246,13 @@ export const buildEmissionItems = ({
   const pendencias: string[] = [];
 
   // UF efetiva: cliente → emitente (fallback). Na NFC-e a operação é interna.
-  const { ufDestino: ufEfetiva, ufAssumida } = resolveUfDestino({
+  const resolvida = resolveUfDestino({
     customerUf: ufDestino,
     ufEmitente,
     docType,
   });
+  const ufEfetiva = resolvida.ufDestino;
+  const ufAssumida = ufAssumidaInformada ?? resolvida.ufAssumida;
 
   const payloadItems = items.map((item: any, idx: number) => {
     const base = getFiscal(item);

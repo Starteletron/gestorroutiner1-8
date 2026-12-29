@@ -2213,6 +2213,7 @@ const OrderDetailView = ({
       scenario: activeScenarios.find((s: any) => s.id === scenarioId),
       ufDestino,
       ufEmitente,
+      ufAssumida,
       docType,
       coluna: colunaCenario as any,
       consumidorFinal: consumidorFinalFlag,

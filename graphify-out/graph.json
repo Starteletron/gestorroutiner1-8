@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-29T16:10:41.880132+00:00",
+  "generated_at": "2026-12-29T16:17:12.940201+00:00",
   "files": [
     {
       "path": "last_part.sql",
@@ -2715,7 +2715,7 @@
     },
     {
       "path": "src/components/cliente/SidebarEmployeesList.tsx",
-      "bytes": 11861
+      "bytes": 12099
     },
     {
       "path": "src/components/cliente/KitComponentsEditor.tsx",
@@ -3815,7 +3815,7 @@
     },
     {
       "path": "src/components/app/dp/EmployeesList.tsx",
-      "bytes": 15640
+      "bytes": 16575
     },
     {
       "path": "src/components/app/dp/ContractsTab.tsx",
@@ -5348,6 +5348,10 @@
     {
       "path": "supabase/migrations/20260814005835_ee37febb-11df-4e1d-960f-0bd838f0461f.sql",
       "bytes": 176
+    },
+    {
+      "path": "supabase/migrations/20270117000000_rh_employee_access_fix.sql",
+      "bytes": 4395
     },
     {
       "path": "supabase/migrations/20260113173500_607c6960-b21d-43b7-b9ac-32dc6d786e2c.sql",
@@ -30778,6 +30782,10 @@
     {
       "source": "src/components/app/dp/EmployeesList.tsx",
       "target": "@/contexts/AuthContext"
+    },
+    {
+      "source": "src/components/app/dp/EmployeesList.tsx",
+      "target": "@/contexts/ClientContext"
     },
     {
       "source": "src/components/app/dp/EmployeesList.tsx",

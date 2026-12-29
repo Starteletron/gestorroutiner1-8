@@ -1,6 +1,6 @@
 # Design system
 
-Generated: 2026-12-26T17:47:05.712981+00:00
+Generated: 2026-12-29T16:10:41.880132+00:00
 
 ## Tokens
 - --background: 214 32% 93% (src/index.css)
@@ -491,6 +491,7 @@ Generated: 2026-12-26T17:47:05.712981+00:00
 - src/components/cliente/EmployeeAdvancesPanel.tsx
 - src/components/cliente/EmployeeEmailsConfig.tsx
 - src/components/cliente/EmployeeGoalsTab.tsx
+- src/components/cliente/ExpensePaymentSplitsField.tsx
 - src/components/cliente/FinancialDetailDialog.tsx
 - src/components/cliente/FinancialTransactionLinkField.tsx
 - src/components/cliente/FloatingChat.tsx

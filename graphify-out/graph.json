@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-26T17:47:05.712981+00:00",
+  "generated_at": "2026-12-29T16:10:41.880132+00:00",
   "files": [
     {
       "path": "last_part.sql",
@@ -1502,6 +1502,10 @@
       "bytes": 49753
     },
     {
+      "path": "src/lib/expense-payment-splits.ts",
+      "bytes": 3963
+    },
+    {
       "path": "src/lib/pedidos-report-data.ts",
       "bytes": 11158
     },
@@ -1595,7 +1599,7 @@
     },
     {
       "path": "src/lib/employee-expense-to-financeiro.ts",
-      "bytes": 3297
+      "bytes": 3525
     },
     {
       "path": "src/lib/accounting-categories.ts",
@@ -2622,6 +2626,10 @@
       "bytes": 3348
     },
     {
+      "path": "src/components/cliente/ExpensePaymentSplitsField.tsx",
+      "bytes": 7080
+    },
+    {
       "path": "src/components/cliente/ClienteDisparoMassa.tsx",
       "bytes": 12349
     },
@@ -2683,7 +2691,7 @@
     },
     {
       "path": "src/components/cliente/TransactionCreateDialog.tsx",
-      "bytes": 20203
+      "bytes": 22302
     },
     {
       "path": "src/components/cliente/ClientPendenciesReport.tsx",
@@ -2883,7 +2891,7 @@
     },
     {
       "path": "src/components/cliente/TransactionEditDialog.tsx",
-      "bytes": 16551
+      "bytes": 18706
     },
     {
       "path": "src/components/cliente/ClientTaxesView.tsx",
@@ -4103,7 +4111,7 @@
     },
     {
       "path": "src/components/app/financeiro/TransacoesTab.tsx",
-      "bytes": 223423
+      "bytes": 225515
     },
     {
       "path": "src/components/app/financeiro/FinanceiroAnalises.tsx",
@@ -5016,6 +5024,10 @@
     {
       "path": "supabase/migrations/20260415234416_2ffe30b1-9729-4e38-995c-7bf2c7e3cceb.sql",
       "bytes": 1238
+    },
+    {
+      "path": "supabase/migrations/20270116000000_expense_payment_splits.sql",
+      "bytes": 874
     },
     {
       "path": "supabase/migrations/20260607172719_69f25535-bfec-4249-9691-f57be1f9d3d4.sql",
@@ -10386,6 +10398,10 @@
     {
       "source": "src/lib/dominio-employee-import-template.ts",
       "target": "./employee-import-template"
+    },
+    {
+      "source": "src/lib/expense-payment-splits.ts",
+      "target": "@/lib/payment-methods"
     },
     {
       "source": "src/lib/pedidos-report-data.ts",
@@ -18840,6 +18856,34 @@
       "target": "@/hooks/useServiceInvoices"
     },
     {
+      "source": "src/components/cliente/ExpensePaymentSplitsField.tsx",
+      "target": "lucide-react"
+    },
+    {
+      "source": "src/components/cliente/ExpensePaymentSplitsField.tsx",
+      "target": "@/components/ui/button"
+    },
+    {
+      "source": "src/components/cliente/ExpensePaymentSplitsField.tsx",
+      "target": "@/components/ui/input"
+    },
+    {
+      "source": "src/components/cliente/ExpensePaymentSplitsField.tsx",
+      "target": "@/components/ui/label"
+    },
+    {
+      "source": "src/components/cliente/ExpensePaymentSplitsField.tsx",
+      "target": "@/components/ui/select"
+    },
+    {
+      "source": "src/components/cliente/ExpensePaymentSplitsField.tsx",
+      "target": "@/lib/utils"
+    },
+    {
+      "source": "src/components/cliente/ExpensePaymentSplitsField.tsx",
+      "target": "@/lib/expense-payment-splits"
+    },
+    {
       "source": "src/components/cliente/ClienteDisparoMassa.tsx",
       "target": "react"
     },
@@ -19966,6 +20010,14 @@
     {
       "source": "src/components/cliente/TransactionCreateDialog.tsx",
       "target": "lucide-react"
+    },
+    {
+      "source": "src/components/cliente/TransactionCreateDialog.tsx",
+      "target": "@/components/cliente/ExpensePaymentSplitsField"
+    },
+    {
+      "source": "src/components/cliente/TransactionCreateDialog.tsx",
+      "target": "@/lib/expense-payment-splits"
     },
     {
       "source": "src/components/cliente/ClientPendenciesReport.tsx",
@@ -22654,6 +22706,14 @@
     {
       "source": "src/components/cliente/TransactionEditDialog.tsx",
       "target": "@/lib/storage-urls"
+    },
+    {
+      "source": "src/components/cliente/TransactionEditDialog.tsx",
+      "target": "@/components/cliente/ExpensePaymentSplitsField"
+    },
+    {
+      "source": "src/components/cliente/TransactionEditDialog.tsx",
+      "target": "@/lib/expense-payment-splits"
     },
     {
       "source": "src/components/cliente/ClientTaxesView.tsx",
@@ -34694,6 +34754,14 @@
     {
       "source": "src/components/app/financeiro/TransacoesTab.tsx",
       "target": "@/lib/payment-methods"
+    },
+    {
+      "source": "src/components/app/financeiro/TransacoesTab.tsx",
+      "target": "@/components/cliente/ExpensePaymentSplitsField"
+    },
+    {
+      "source": "src/components/app/financeiro/TransacoesTab.tsx",
+      "target": "@/lib/expense-payment-splits"
     },
     {
       "source": "src/components/app/financeiro/FinanceiroAnalises.tsx",

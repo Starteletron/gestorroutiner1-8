@@ -1,6 +1,6 @@
 # Design system
 
-Generated: 2026-12-29T17:28:45.180770+00:00
+Generated: 2026-12-30T13:06:25.489676+00:00
 
 ## Tokens
 - --background: 214 32% 93% (src/index.css)
@@ -553,6 +553,7 @@ Generated: 2026-12-29T17:28:45.180770+00:00
 - src/components/cliente/armazem/ExpeditionAbcReportDialog.tsx
 - src/components/cliente/armazem/ExpeditionFlowTab.tsx
 - src/components/cliente/armazem/ExpeditionFormDialog.tsx
+- src/components/cliente/armazem/ExpeditionNotasImportDialog.tsx
 - src/components/cliente/armazem/ExpeditionPaymentDialog.tsx
 - src/components/cliente/armazem/ExpeditionReportDialog.tsx
 - src/components/cliente/armazem/ExpeditionSalesDashboard.tsx

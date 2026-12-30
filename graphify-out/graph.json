@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-29T17:28:45.180770+00:00",
+  "generated_at": "2026-12-30T13:06:25.489676+00:00",
   "files": [
     {
       "path": "last_part.sql",
@@ -4523,15 +4523,19 @@
     },
     {
       "path": "src/components/cliente/armazem/WarehouseExpeditionTab.tsx",
-      "bytes": 73806
+      "bytes": 75805
     },
     {
       "path": "src/components/cliente/armazem/StandaloneSerialsTab.tsx",
       "bytes": 53847
     },
     {
+      "path": "src/components/cliente/armazem/ExpeditionNotasImportDialog.tsx",
+      "bytes": 18174
+    },
+    {
       "path": "src/components/cliente/armazem/ExpeditionFormDialog.tsx",
-      "bytes": 134693
+      "bytes": 147204
     },
     {
       "path": "src/components/cliente/armazem/SalesInvoiceAnalyzer.tsx",
@@ -5048,6 +5052,10 @@
     {
       "path": "supabase/migrations/20260718161140_2b5d89ff-dfa1-427f-bc46-36a65841fc5c.sql",
       "bytes": 4652
+    },
+    {
+      "path": "supabase/migrations/20270120000000_expedition_multi_notas.sql",
+      "bytes": 1273
     },
     {
       "path": "supabase/migrations/20260413190919_eed68d0f-6abb-4c5f-8bf4-bf116bba07fe.sql",
@@ -39568,6 +39576,62 @@
       "target": "./BulkEditSerialsDialog"
     },
     {
+      "source": "src/components/cliente/armazem/ExpeditionNotasImportDialog.tsx",
+      "target": "react"
+    },
+    {
+      "source": "src/components/cliente/armazem/ExpeditionNotasImportDialog.tsx",
+      "target": "@/components/ui/dialog"
+    },
+    {
+      "source": "src/components/cliente/armazem/ExpeditionNotasImportDialog.tsx",
+      "target": "@/components/ui/button"
+    },
+    {
+      "source": "src/components/cliente/armazem/ExpeditionNotasImportDialog.tsx",
+      "target": "@/components/ui/input"
+    },
+    {
+      "source": "src/components/cliente/armazem/ExpeditionNotasImportDialog.tsx",
+      "target": "@/components/ui/badge"
+    },
+    {
+      "source": "src/components/cliente/armazem/ExpeditionNotasImportDialog.tsx",
+      "target": "@/components/ui/checkbox"
+    },
+    {
+      "source": "src/components/cliente/armazem/ExpeditionNotasImportDialog.tsx",
+      "target": "@/components/ui/scroll-area"
+    },
+    {
+      "source": "src/components/cliente/armazem/ExpeditionNotasImportDialog.tsx",
+      "target": "lucide-react"
+    },
+    {
+      "source": "src/components/cliente/armazem/ExpeditionNotasImportDialog.tsx",
+      "target": "sonner"
+    },
+    {
+      "source": "src/components/cliente/armazem/ExpeditionNotasImportDialog.tsx",
+      "target": "@/integrations/supabase/client"
+    },
+    {
+      "source": "src/components/cliente/armazem/ExpeditionNotasImportDialog.tsx",
+      "target": "@/lib/utils"
+    },
+    {
+      "source": "src/components/cliente/armazem/ExpeditionNotasImportDialog.tsx",
+      "target": "@/hooks/useClientThemeClasses"
+    },
+    {
+      "source": "src/components/cliente/armazem/ExpeditionNotasImportDialog.tsx",
+      "target": "../NFeAnalyzerDialog"
+    },
+    {
+      "source": "src/components/cliente/armazem/ExpeditionNotasImportDialog.tsx",
+      "target": "@/lib/product-matching"
+    },
+    {
       "source": "src/components/cliente/armazem/ExpeditionFormDialog.tsx",
       "target": "@/hooks/usePersistentFilter"
     },
@@ -39678,6 +39742,10 @@
     {
       "source": "src/components/cliente/armazem/ExpeditionFormDialog.tsx",
       "target": "./ExpeditionSnConfirmDialog"
+    },
+    {
+      "source": "src/components/cliente/armazem/ExpeditionFormDialog.tsx",
+      "target": "./ExpeditionNotasImportDialog"
     },
     {
       "source": "src/components/cliente/armazem/ExpeditionFormDialog.tsx",

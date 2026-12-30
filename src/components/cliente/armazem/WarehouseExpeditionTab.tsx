@@ -410,6 +410,7 @@ const WarehouseExpeditionTab = () => {
       const items = itemsMap[e.id] || [];
       return (
         (e.numero_nota || "").toLowerCase().includes(q) ||
+        (Array.isArray(e.notas_fiscais) && e.notas_fiscais.some((n: any) => (n?.numero || "").toLowerCase().includes(q))) ||
         (e.observacao || "").toLowerCase().includes(q) ||
         (e.cliente_nome || "").toLowerCase().includes(q) ||
         (orderByExpedition[e.id]?.quote_number || "").toLowerCase().includes(q) ||
@@ -1322,7 +1323,20 @@ const WarehouseExpeditionTab = () => {
                         />
                       </TableCell>
                       <TableCell className={cn("font-mono text-xs", theme.textPrimary)}>
-                        {exp.numero_nota || "—"}
+                        {(() => {
+                          const notas: any[] = Array.isArray(exp.notas_fiscais) ? exp.notas_fiscais : [];
+                          if (notas.length > 1) {
+                            return (
+                              <div className="flex flex-col gap-0.5">
+                                <span className="font-semibold">{notas.map((n: any) => n.numero).filter(Boolean).join(" / ")}</span>
+                                <Badge variant="outline" className="text-[9px] w-fit h-4 px-1 border-none bg-indigo-500/15 text-indigo-500">
+                                  {notas.length} notas
+                                </Badge>
+                              </div>
+                            );
+                          }
+                          return exp.numero_nota || "—";
+                        })()}
                       </TableCell>
                       <TableCell className="text-xs">
                         {(() => {
@@ -1364,6 +1378,11 @@ const WarehouseExpeditionTab = () => {
                       <TableCell className={cn("text-xs", theme.textSecondary)}>
                         {items.length} {items.length === 1 ? "item" : "itens"}
                         {totalQty > 0 && ` (${totalQty} un.)`}
+                        {exp.expedicao_parcial && (
+                          <div className="text-[10px] text-amber-500 font-semibold mt-0.5">
+                            Expedição parcial
+                          </div>
+                        )}
                         {isPartialReturn && (
                           <div className="text-[10px] text-emerald-500 font-semibold mt-0.5">
                             Retorno parcial ({returnedQty} un.)
@@ -1517,6 +1536,16 @@ const WarehouseExpeditionTab = () => {
                                         <span className={cn("font-medium", theme.textPrimary)}>{item.product_name}</span>
                                         {!item.isLinked && (
                                           <Badge variant="outline" className="text-[10px] h-4 px-1 text-amber-500 border-amber-500/50">Não Vinculado</Badge>
+                                        )}
+                                        {item.nota_numero && (
+                                          <Badge variant="outline" className="text-[10px] h-4 px-1 font-mono text-indigo-500 border-indigo-500/40">
+                                            NF {item.nota_numero}
+                                          </Badge>
+                                        )}
+                                        {item.nota_qty_original && Number(item.quantity) < Number(item.nota_qty_original) && (
+                                          <Badge variant="outline" className="text-[10px] h-4 px-1 text-amber-500 border-amber-500/40">
+                                            Parcial {item.quantity}/{item.nota_qty_original}
+                                          </Badge>
                                         )}
                                       </div>
                                       {!item.isLinked && canManage && (

@@ -40,6 +40,7 @@ import {
 import { SnImportButton } from "./SnImportButton";
 import { BulkSnImportButton } from "./BulkSnImportButton";
 import ExpeditionSnConfirmDialog, { SnConfirmItem } from "./ExpeditionSnConfirmDialog";
+import ExpeditionNotasImportDialog, { type NotaImportada, type NotaImportItem } from "./ExpeditionNotasImportDialog";
 import type { WarehouseExpeditionRequest } from "@/lib/warehouse-flow";
 
 const MAX_PHOTO_MB = 20;
@@ -73,6 +74,12 @@ interface ProductItem {
   is_unlinked?: boolean;
   components?: any[];
   component_selections?: Record<string, string[]>; // { component_product_id: serial_number_ids[] }
+  /** Nota fiscal de origem (importação de uma ou mais NFs) */
+  nota_numero?: string | null;
+  /** Quantidade original do item na nota (para detectar expedição parcial) */
+  nota_qty_original?: number | null;
+  ncm?: string | null;
+  cfop?: string | null;
 }
 
 interface ExpeditionPayment {
@@ -131,11 +138,12 @@ const ExpeditionFormDialog = ({ open, onOpenChange, expedition, orderPrefill }: 
   const { openMedia } = useMediaViewer();
   const handleOpenChange = (newOpen: boolean) => {
     if (!newOpen) {
-      const hasChanges = 
-        numeroNota !== "" || 
-        valorNota !== "" || 
-        observacao !== "" || 
+      const hasChanges =
+        numeroNota !== "" ||
+        valorNota !== "" ||
+        observacao !== "" ||
         items.length > 0 ||
+        notasImportadas.length > 0 ||
         fotos.length > 0 ||
         termoUrls.length > 0;
         
@@ -176,6 +184,8 @@ const ExpeditionFormDialog = ({ open, onOpenChange, expedition, orderPrefill }: 
   const [snPickerProduct, setSnPickerProduct] = useState<string | null>(null);
   const [snSearch, setSnSearch] = usePersistentFilter("ExpeditionFormDialog:snSearch", "");
   const [nfeDetails, setNfeDetails] = useState<any>(null);
+  const [notasImportadas, setNotasImportadas] = useState<NotaImportada[]>([]);
+  const [notasImportOpen, setNotasImportOpen] = useState(false);
   const [dataEmissao, setDataEmissao] = useState("");
   const [payments, setPayments] = useState<ExpeditionPayment[]>([]);
   const [activeTab, setActiveTab] = useState("produtos");
@@ -211,6 +221,7 @@ const ExpeditionFormDialog = ({ open, onOpenChange, expedition, orderPrefill }: 
   const [importedSeparationId, setImportedSeparationId] = useState<string | null>(null);
 
   const isFromNfe = !!nfeDetails?.chave;
+  const canEditItems = !isFromNfe || notasImportadas.length > 0;
   const isMatriz = !selectedCompany?.matriz_id;
 
   const { data: branches = [] } = useQuery({
@@ -262,7 +273,7 @@ const ExpeditionFormDialog = ({ open, onOpenChange, expedition, orderPrefill }: 
     if (open && companyId && !expedition) {
       const storageKey = `expedition_draft_${companyId}`;
       const draftData: any = {
-        numeroNota, valorNota, observacao, items, fotos, termoUrls, notaFiscalUrl, warehouseId, sourceScope, sourceFilialId, nfeDetails, acaoEm, dataEmissao,
+        numeroNota, valorNota, observacao, items, fotos, termoUrls, notaFiscalUrl, warehouseId, sourceScope, sourceFilialId, nfeDetails, acaoEm, dataEmissao, notasImportadas,
         isEditing: false
       };
 
@@ -278,7 +289,7 @@ const ExpeditionFormDialog = ({ open, onOpenChange, expedition, orderPrefill }: 
 
       localStorage.setItem(storageKey, JSON.stringify(draftData));
     }
-  }, [numeroNota, valorNota, observacao, items, fotos, termoUrls, notaFiscalUrl, warehouseId, sourceScope, sourceFilialId, open, companyId, expedition]);
+  }, [numeroNota, valorNota, observacao, items, fotos, termoUrls, notaFiscalUrl, warehouseId, sourceScope, sourceFilialId, notasImportadas, open, companyId, expedition]);
 
   useEffect(() => {
     if (open && companyId && !expedition) {
@@ -298,6 +309,7 @@ const ExpeditionFormDialog = ({ open, onOpenChange, expedition, orderPrefill }: 
             setSourceScope(draft.sourceScope || "ambas");
             setSourceFilialId(draft.sourceFilialId || "");
             setNfeDetails(draft.nfeDetails || null);
+            setNotasImportadas(Array.isArray(draft.notasImportadas) ? draft.notasImportadas : []);
             setAcaoEm(draft.acaoEm || nowLocal());
             setDataEmissao(draft.dataEmissao || "");
             setImportedSeparationId(draft.importedSeparationId || null);
@@ -322,6 +334,7 @@ const ExpeditionFormDialog = ({ open, onOpenChange, expedition, orderPrefill }: 
       setSourceFilialId(expedition.source_branch_id || "");
       setAcaoEm(toLocalDateTime(expedition.acao_em || expedition.created_at) || nowLocal());
       setDataEmissao(toLocalDateTime(expedition.data_venda || expedition.nfe_details?.dataEmissao));
+      setNotasImportadas(Array.isArray(expedition.notas_fiscais) ? expedition.notas_fiscais : []);
       
       if (expedition.nfe_details) {
         setNfeDetails(expedition.nfe_details);
@@ -392,7 +405,11 @@ const ExpeditionFormDialog = ({ open, onOpenChange, expedition, orderPrefill }: 
               no_sn: (d.serial_number_ids === null || d.serial_number_ids === undefined || d.serial_number_ids.length === 0) && (!d.component_selections || Object.keys(d.component_selections).length === 0),
               source_company_id: d.source_company_id,
               serial_details: sns,
-              component_selections: d.component_selections || {}
+              component_selections: d.component_selections || {},
+              nota_numero: d.nota_numero || null,
+              nota_qty_original: d.nota_qty_original ?? null,
+              ncm: d.ncm || null,
+              cfop: d.cfop || null,
             };
 
           }));
@@ -403,8 +420,12 @@ const ExpeditionFormDialog = ({ open, onOpenChange, expedition, orderPrefill }: 
             product_name: d.product_description || d.product_code || "Produto novo",
             product_code: d.product_code,
             quantity: Number(d.quantity) || 1,
-            unit_price: Number(d.valor_unitario) || 0,
+            unit_price: Number(d.unit_price ?? d.valor_unitario) || 0,
             is_unlinked: true,
+            nota_numero: d.nota_numero || null,
+            nota_qty_original: d.nota_qty_original ?? null,
+            ncm: d.ncm || null,
+            cfop: d.cfop || null,
           }));
 
           // Busca SKU / estoque / preço dos produtos vinculados no mesmo carregamento
@@ -449,14 +470,18 @@ const ExpeditionFormDialog = ({ open, onOpenChange, expedition, orderPrefill }: 
           const draft = JSON.parse(saved);
           if (!draft.isEditing) {
             setItems(draft.items || []);
+            setNotasImportadas(Array.isArray(draft.notasImportadas) ? draft.notasImportadas : []);
           } else {
             setItems([]);
+            setNotasImportadas([]);
           }
         } catch (e) {
           setItems([]);
+          setNotasImportadas([]);
         }
       } else {
         setItems([]);
+        setNotasImportadas([]);
       }
     }
   }, [expedition?.id, open, companyId]);
@@ -623,6 +648,7 @@ const ExpeditionFormDialog = ({ open, onOpenChange, expedition, orderPrefill }: 
   const snTargets = useMemo(() => {
     const map = new Map<string, string>();
     items.forEach((i) => {
+      if (i.is_unlinked) return;
       if (i.product_id) map.set(i.product_id, i.product_name || "");
     });
     return Array.from(map.entries()).map(([product_id, product_name]) => ({ product_id, product_name }));
@@ -798,7 +824,7 @@ const ExpeditionFormDialog = ({ open, onOpenChange, expedition, orderPrefill }: 
 
 
   const addProduct = useCallback(async (product: any, opts?: { keepSearch?: boolean }) => {
-    if (isFromNfe) return;
+    if (isFromNfe && notasImportadas.length === 0) return;
     const term = productSearch.trim();
 
     // Se o termo for um SN deste produto: anexa o SN com dedupe (mesmo fluxo da Separação)
@@ -1077,9 +1103,10 @@ const ExpeditionFormDialog = ({ open, onOpenChange, expedition, orderPrefill }: 
     }
   }, [sourceCompanyIds, companyId]);
 
-  const updateQty = (productId: string, qty: number) => {
+  const updateQty = (productId: string, qty: number, notaNumero?: string | null) => {
     setItems(items.map((i) => {
       if (i.product_id !== productId) return i;
+      if (notaNumero !== undefined && (i.nota_numero || null) !== (notaNumero || null)) return i;
       const newQty = Math.max(1, Math.min(99999, qty));
       // se reduzir abaixo dos SNs selecionados, corta
       const sns = (i.serial_number_ids || []).slice(0, newQty);
@@ -1105,14 +1132,19 @@ const ExpeditionFormDialog = ({ open, onOpenChange, expedition, orderPrefill }: 
   };
 
 
-  const removeItem = (productId: string) => {
-    if (isFromNfe) return;
-    setItems(items.filter((i) => i.product_id !== productId));
+  const removeItem = (productId: string, notaNumero?: string | null) => {
+    if (isFromNfe && notasImportadas.length === 0) return;
+    setItems(items.filter((i) => {
+      if (i.product_id !== productId) return true;
+      if (notaNumero !== undefined && (i.nota_numero || null) !== (notaNumero || null)) return true;
+      return false;
+    }));
   };
 
-  const toggleSerial = (productId: string, serialId: string) => {
+  const toggleSerial = (productId: string, serialId: string, notaNumero?: string | null) => {
     setItems((prev) => prev.map((i) => {
       if (i.product_id !== productId) return i;
+      if (notaNumero !== undefined && (i.nota_numero || null) !== (notaNumero || null)) return i;
       const current = i.serial_number_ids || [];
       const isSelected = current.includes(serialId);
       let next: string[];
@@ -1134,8 +1166,99 @@ const ExpeditionFormDialog = ({ open, onOpenChange, expedition, orderPrefill }: 
     () => items.reduce((s, i) => s + (i.quantity * (i.unit_price ?? 0)), 0),
     [items]
   );
+
+  // Expedição parcial: usa mais de uma nota OU algum item sai com quantidade menor que a da nota
+  const isExpedicaoParcial = useMemo(() => {
+    if (notasImportadas.length > 1) return true;
+    return items.some((i) => {
+      const orig = Number(i.nota_qty_original || 0);
+      return orig > 0 && i.quantity < orig;
+    });
+  }, [items, notasImportadas]);
+
+  const handleNotasImport = async (notas: NotaImportada[], novosItens: NotaImportItem[]) => {
+    setNotasImportadas((prev) => {
+      const map = new Map(prev.map((n) => [n.chave || n.numero, n]));
+      notas.forEach((n) => map.set(n.chave || n.numero, n));
+      return Array.from(map.values());
+    });
+
+    // Busca estoque/preço atual dos produtos vinculados para validar a saída
+    const linkedIds = Array.from(new Set(novosItens.filter((i) => !i.is_unlinked).map((i) => i.product_id)));
+    let stockMap: Record<string, { stock_quantity: number; price: number }> = {};
+    if (linkedIds.length > 0) {
+      const { data } = await supabase
+        .from("products")
+        .select("id, stock_quantity, price")
+        .in("id", linkedIds);
+      (data || []).forEach((p: any) => { stockMap[p.id] = { stock_quantity: Number(p.stock_quantity) || 0, price: Number(p.price) || 0 }; });
+    }
+
+    setItems((prev) => {
+      const next = [...prev];
+      novosItens.forEach((ni) => {
+        const key = ni.product_id;
+        const existingIdx = next.findIndex((i) => i.product_id === key && (i.nota_numero || null) === (ni.nota_numero || null));
+        if (existingIdx >= 0) {
+          const cur = next[existingIdx];
+          const mergedQty = cur.quantity + ni.quantity;
+          next[existingIdx] = {
+            ...cur,
+            quantity: mergedQty,
+            nota_qty_original: (cur.nota_qty_original || 0) + (ni.nota_qty_original || ni.quantity),
+          };
+        } else {
+          const st = stockMap[ni.product_id];
+          next.push({
+            product_id: ni.product_id,
+            product_name: ni.product_name,
+            product_sku: ni.product_sku ?? null,
+            product_code: ni.product_code ?? null,
+            quantity: ni.quantity,
+            unit_price: ni.unit_price || st?.price || 0,
+            stock_quantity: ni.is_unlinked ? undefined : (st?.stock_quantity ?? 0),
+            source_company_id: ni.source_company_id,
+            is_unlinked: ni.is_unlinked,
+            nota_numero: ni.nota_numero,
+            nota_qty_original: ni.nota_qty_original,
+            ncm: ni.ncm ?? null,
+            cfop: ni.cfop ?? null,
+          });
+        }
+      });
+      return next;
+    });
+
+    // Preenche cabeçalho com a primeira nota (se ainda vazio) e soma os valores
+    const primeira = notas[0];
+    if (primeira) {
+      if (!numeroNota.trim()) setNumeroNota(primeira.numero);
+      if (!dataEmissao && primeira.dataEmissao) setDataEmissao(toLocalDateTime(primeira.dataEmissao));
+      if (!nfeDetails) {
+        setNfeDetails({
+          destinatario: primeira.destinatario,
+          emitente: primeira.emitente,
+          totais: primeira.totais,
+          transporte: primeira.transporte,
+          naturezaOperacao: primeira.naturezaOperacao,
+          serie: primeira.serie,
+          infoAdicional: primeira.infoAdicional,
+          chave: primeira.chave,
+          protocolo: primeira.protocolo,
+          dataEmissao: primeira.dataEmissao,
+        });
+      }
+    }
+    const somaNotas = notas.reduce((s, n) => s + (Number(n.valor) || 0), 0);
+    if (somaNotas > 0) {
+      const atual = parseFloat(valorNota) || 0;
+      setValorNota(String(Number((atual + somaNotas).toFixed(2))));
+    }
+    setNotasImportOpen(false);
+    toast.success(`${notas.length} nota(s) importada(s) — ${novosItens.length} item(ns) adicionado(s)`);
+  };
   const hasOverstock = useMemo(
-    () => items.some((i) => (i.stock_quantity ?? 0) < i.quantity),
+    () => items.some((i) => !i.is_unlinked && (i.stock_quantity ?? 0) < i.quantity),
     [items]
   );
 
@@ -1273,24 +1396,39 @@ const ExpeditionFormDialog = ({ open, onOpenChange, expedition, orderPrefill }: 
 
   const saveMutation = useMutation({
     mutationFn: async () => {
-      const parsed = expeditionSchema.safeParse({
+      const linkedForValidation = items.filter((i) => !i.is_unlinked);
+      if (items.length === 0) {
+        setErrors({ items: "Adicione pelo menos um produto" });
+        throw new Error("Adicione pelo menos um produto");
+      }
+      const baseParsed = expeditionSchema.omit({ items: true }).safeParse({
         numeroNota: numeroNota || undefined,
         valorNota: valorNota ? parseFloat(valorNota) : undefined,
         observacao: observacao || undefined,
-        items: items.map(i => ({ product_id: i.product_id, product_name: i.product_name, quantity: i.quantity })),
       });
-      if (!parsed.success) {
+      if (!baseParsed.success) {
         const errs: Record<string, string> = {};
-        parsed.error.issues.forEach(iss => { errs[iss.path.join(".")] = iss.message; });
+        baseParsed.error.issues.forEach(iss => { errs[iss.path.join(".")] = iss.message; });
         setErrors(errs);
-        throw new Error(parsed.error.issues[0].message);
+        throw new Error(baseParsed.error.issues[0].message);
+      }
+      if (linkedForValidation.length > 0) {
+        const itemsParsed = expeditionSchema.shape.items.safeParse(
+          linkedForValidation.map(i => ({ product_id: i.product_id, product_name: i.product_name, quantity: i.quantity }))
+        );
+        if (!itemsParsed.success) {
+          const errs: Record<string, string> = {};
+          itemsParsed.error.issues.forEach(iss => { errs[iss.path.join(".")] = iss.message; });
+          setErrors(errs);
+          throw new Error(itemsParsed.error.issues[0].message);
+        }
       }
       setErrors({});
 
       // Aplica os SNs informados na confirmação de saída
       const overrides = snOverridesRef.current || {};
       const effectiveItems: ProductItem[] = items.map((i) => {
-        const itemKey = i.id || i.product_id;
+        const itemKey = `${i.id || i.product_id}::${i.nota_numero || ""}`;
         // Prioridade: overrides da confirmação > serial_number_ids no estado
         const sns = overrides[itemKey]?.length ? overrides[itemKey] : (i.serial_number_ids || []);
         return { ...i, serial_number_ids: sns, component_selections: {} };
@@ -1318,6 +1456,8 @@ const ExpeditionFormDialog = ({ open, onOpenChange, expedition, orderPrefill }: 
           dataEmissao: dataEmissao ? new Date(dataEmissao).toISOString() : null,
         },
         warehouse_order_id: orderPrefill?.orderId || expedition?.warehouse_order_id || null,
+        notas_fiscais: notasImportadas,
+        expedicao_parcial: isExpedicaoParcial,
       };
 
       let expeditionId = expedition?.id;
@@ -1334,6 +1474,7 @@ const ExpeditionFormDialog = ({ open, onOpenChange, expedition, orderPrefill }: 
         if (!data) throw new Error("A expedição não foi encontrada para atualização.");
         savedExpedition = data;
         await supabase.from("warehouse_expedition_items").delete().eq("expedition_id", expeditionId);
+        await supabase.from("warehouse_expedition_unlinked_items").delete().eq("expedition_id", expeditionId);
       } else {
         const { data, error } = await supabase.from("warehouse_expeditions").insert(payload).select("*").single();
         if (error) throw error;
@@ -1365,9 +1506,13 @@ const ExpeditionFormDialog = ({ open, onOpenChange, expedition, orderPrefill }: 
             serial_number_ids: i.serial_number_ids && i.serial_number_ids.length > 0 ? i.serial_number_ids : null,
             component_selections: null,
             kit_components_snapshot: snapshot,
-            source_company_id: (i.source_company_id && typeof i.source_company_id === 'string' && i.source_company_id !== "undefined" && i.source_company_id.length === 36) 
-              ? i.source_company_id 
+            source_company_id: (i.source_company_id && typeof i.source_company_id === 'string' && i.source_company_id !== "undefined" && i.source_company_id.length === 36)
+              ? i.source_company_id
               : ((sourceFilialId && typeof sourceFilialId === 'string' && sourceFilialId !== "undefined" && sourceFilialId.length === 36) ? sourceFilialId : companyId),
+            nota_numero: i.nota_numero || null,
+            nota_qty_original: i.nota_qty_original ?? null,
+            ncm: i.ncm || null,
+            cfop: i.cfop || null,
           };
 
         });
@@ -1375,6 +1520,24 @@ const ExpeditionFormDialog = ({ open, onOpenChange, expedition, orderPrefill }: 
           ? await supabase.from("warehouse_expedition_items").insert(itemsPayload)
           : { error: null } as any;
         if (error) throw error;
+
+        // Itens importados de NF sem vínculo com o cadastro de produtos
+        const unlinkedPayload = effectiveItems.filter((i) => i.is_unlinked).map((i) => ({
+          expedition_id: expeditionId,
+          product_code: i.product_code || i.product_sku || "S/C",
+          product_description: i.product_name,
+          quantity: i.quantity,
+          unit_price: i.unit_price ?? 0,
+          total_price: (i.unit_price ?? 0) * i.quantity,
+          ncm: i.ncm || null,
+          cfop: i.cfop || null,
+          nota_numero: i.nota_numero || null,
+          nota_qty_original: i.nota_qty_original ?? null,
+        }));
+        if (unlinkedPayload.length > 0) {
+          const { error: unlinkedErr } = await supabase.from("warehouse_expedition_unlinked_items").insert(unlinkedPayload as any);
+          if (unlinkedErr) throw unlinkedErr;
+        }
 
 
         // Marcar SNs da base "Controle de SN" (avulsos) como expedidos nesta nota
@@ -1522,7 +1685,7 @@ const ExpeditionFormDialog = ({ open, onOpenChange, expedition, orderPrefill }: 
         return mainSnMissing;
       })
       .map((i) => ({
-        key: i.id || i.product_id,
+        key: `${i.id || i.product_id}::${i.nota_numero || ""}`,
         product_id: i.product_id,
         product_name: i.product_name,
         quantity: i.quantity,
@@ -1545,7 +1708,7 @@ const ExpeditionFormDialog = ({ open, onOpenChange, expedition, orderPrefill }: 
     snOverridesRef.current = selections;
     setItems((prev) =>
       prev.map((i) => {
-        const itemKey = i.id || i.product_id;
+        const itemKey = `${i.id || i.product_id}::${i.nota_numero || ""}`;
         const nextItem = { ...i };
         if (selections[itemKey]?.length) {
           nextItem.serial_number_ids = selections[itemKey];
@@ -1865,6 +2028,20 @@ const ExpeditionFormDialog = ({ open, onOpenChange, expedition, orderPrefill }: 
                   </div>
 
                   <div className="flex items-center gap-2 flex-wrap">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setNotasImportOpen(true)}
+                      className={cn(
+                        "h-7 text-[10px] gap-1.5 font-medium",
+                        isDark ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-300 hover:bg-emerald-500/20" : "bg-emerald-50 border-emerald-200 text-emerald-700 hover:bg-emerald-100"
+                      )}
+                      title="Importar uma ou mais notas fiscais (XML) e escolher itens/quantidades"
+                    >
+                      <FileText className="h-3 w-3" />
+                      Importar Notas (XML)
+                    </Button>
                     <BulkSnImportButton onScan={processBulkSnTerm} />
                     <div className={cn(
                       "flex items-center divide-x rounded-lg overflow-hidden border",
@@ -1891,12 +2068,12 @@ const ExpeditionFormDialog = ({ open, onOpenChange, expedition, orderPrefill }: 
                           type="button"
                           variant="outline"
                           size="sm"
-                          disabled={isFromNfe}
-                          title={isFromNfe ? "Não é possível adicionar itens a uma expedição importada por NFe" : ""}
+                          disabled={!canEditItems}
+                          title={!canEditItems ? "Não é possível adicionar itens a uma expedição importada por NFe" : ""}
                           className={cn(
                             "h-7 text-[10px] gap-1.5 font-medium",
                             isDark ? "bg-indigo-500/10 border-indigo-500/30 text-indigo-300 hover:bg-indigo-500/20" : "bg-indigo-50 border-indigo-200 text-indigo-700 hover:bg-indigo-100",
-                            isFromNfe && "opacity-50 cursor-not-allowed"
+                            !canEditItems && "opacity-50 cursor-not-allowed"
                           )}
                         >
                           <PackageCheck className="h-3 w-3" />
@@ -1971,13 +2148,62 @@ const ExpeditionFormDialog = ({ open, onOpenChange, expedition, orderPrefill }: 
                 </div>
 
 
+                {/* Notas fiscais importadas (múltiplas) */}
+                {notasImportadas.length > 0 && (
+                  <div className={cn(
+                    "rounded-lg border p-2.5 space-y-2",
+                    isDark ? "bg-emerald-500/5 border-emerald-500/25" : "bg-emerald-50/60 border-emerald-200"
+                  )}>
+                    <div className="flex items-center justify-between gap-2 flex-wrap">
+                      <div className="flex items-center gap-1.5">
+                        <FileText className={cn("h-3.5 w-3.5", isDark ? "text-emerald-300" : "text-emerald-600")} />
+                        <span className={cn("text-[10px] font-bold uppercase tracking-wider", isDark ? "text-emerald-300" : "text-emerald-700")}>
+                          Notas importadas ({notasImportadas.length})
+                        </span>
+                        {isExpedicaoParcial && (
+                          <Badge variant="outline" className="text-[9px] h-4 px-1 border-none bg-amber-500/15 text-amber-600">
+                            Expedição parcial
+                          </Badge>
+                        )}
+                      </div>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        className="h-6 text-[10px] text-destructive hover:bg-destructive/10"
+                        onClick={() => {
+                          setNotasImportadas([]);
+                          setItems((prev) => prev.filter((i) => !i.nota_numero));
+                        }}
+                      >
+                        Remover notas
+                      </Button>
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {notasImportadas.map((n, idx) => (
+                        <Badge
+                          key={`${n.chave || n.numero}-${idx}`}
+                          variant="outline"
+                          className={cn(
+                            "text-[10px] font-mono gap-1",
+                            isDark ? "border-white/15 text-slate-200" : "border-slate-300 text-slate-700"
+                          )}
+                          title={`${n.destinatario?.nome || ""} • ${fmtMoney(Number(n.valor) || 0)}`}
+                        >
+                          NF {n.numero}{n.serie ? `/${n.serie}` : ""}
+                        </Badge>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
                 {/* Busca + Scanner */}
                 <div className={cn(
                   "rounded-lg border p-3 space-y-3",
                   isDark ? "bg-white/5 border-white/10" : "bg-slate-50 border-slate-200",
-                  isFromNfe && "opacity-60"
+                  !canEditItems && "opacity-60"
                 )}>
-                  {isFromNfe && (
+                  {isFromNfe && notasImportadas.length === 0 && (
                     <div className="flex items-center gap-2 text-[10px] text-amber-500 font-medium mb-1">
                       <AlertTriangle className="h-3 w-3" />
                       Itens bloqueados: Esta expedição foi importada via Nota Fiscal.
@@ -2093,13 +2319,14 @@ const ExpeditionFormDialog = ({ open, onOpenChange, expedition, orderPrefill }: 
                       <span className={cn("text-[10px] font-bold uppercase tracking-wider opacity-60", isDark ? "text-slate-400" : "text-slate-500")}>
                         Itens Selecionados ({items.length})
                       </span>
-                      {!isFromNfe && (
-                        <Button 
-                          type="button" 
-                          variant="ghost" 
-                          size="sm" 
+                      {canEditItems && (
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
                           onClick={() => {
                             setItems([]);
+                            setNotasImportadas([]);
                             if (companyId) {
                               const storageKey = `expedition_draft_${companyId}`;
                               try {
@@ -2129,7 +2356,7 @@ const ExpeditionFormDialog = ({ open, onOpenChange, expedition, orderPrefill }: 
                           const selectedSerials = item.serial_number_ids || [];
                           return (
                             <div
-                              key={item.id || item.product_id}
+                              key={`${item.id || item.product_id}::${item.nota_numero || ""}`}
                               className={cn(
                                 "p-2.5 rounded-xl border flex flex-col gap-2 group transition-all",
                                 isDark ? "bg-white/[0.02] border-white/5 hover:border-white/20" : "bg-white border-slate-200 shadow-sm",
@@ -2159,15 +2386,25 @@ const ExpeditionFormDialog = ({ open, onOpenChange, expedition, orderPrefill }: 
                                         Estoque: {stock}
                                       </Badge>
                                     )}
+                                    {item.nota_numero && (
+                                      <Badge variant="outline" className="text-[9px] h-3.5 px-1 border-none bg-indigo-500/10 text-indigo-500 font-mono">
+                                        NF {item.nota_numero}
+                                      </Badge>
+                                    )}
+                                    {item.nota_qty_original && item.quantity < item.nota_qty_original && (
+                                      <Badge variant="outline" className="text-[9px] h-3.5 px-1 border-none bg-amber-500/10 text-amber-600">
+                                        Parcial: {item.quantity}/{item.nota_qty_original}
+                                      </Badge>
+                                    )}
                                   </div>
                                 </div>
-                                {!isFromNfe && (
+                                {canEditItems && (
                                   <Button
                                     type="button"
                                     variant="ghost"
                                     size="icon"
                                     className="h-6 w-6 text-destructive"
-                                    onClick={() => removeItem(item.product_id)}
+                                    onClick={() => removeItem(item.product_id, item.nota_numero)}
                                   >
                                     <X className="h-3.5 w-3.5" />
                                   </Button>
@@ -2176,9 +2413,9 @@ const ExpeditionFormDialog = ({ open, onOpenChange, expedition, orderPrefill }: 
                               <div className="flex items-center justify-between">
                                 <div className={cn(
                                   "flex items-center gap-1 bg-muted/40 rounded-lg p-0.5",
-                                  isFromNfe && "opacity-60"
+                                  !canEditItems && "opacity-60"
                                 )}>
-                                  <Button type="button" variant="ghost" size="icon" className="h-6 w-6" onClick={() => updateQty(item.product_id, item.quantity - 1)} disabled={isFromNfe}>
+                                  <Button type="button" variant="ghost" size="icon" className="h-6 w-6" onClick={() => updateQty(item.product_id, item.quantity - 1, item.nota_numero)} disabled={!canEditItems}>
                                     <Minus className="h-3 w-3" />
                                   </Button>
                                   <Input
@@ -2186,17 +2423,17 @@ const ExpeditionFormDialog = ({ open, onOpenChange, expedition, orderPrefill }: 
                                     min={1}
                                     max={99999}
                                     value={item.quantity}
-                                    readOnly={isFromNfe}
+                                    readOnly={!canEditItems}
                                     onChange={(e) => {
-                                      if (isFromNfe) return;
+                                      if (!canEditItems) return;
                                       const val = Number(e.target.value) || 1;
                                       const stock = item.stock_quantity ?? 0;
                                       if (val > stock && !item.is_unlinked) {
                                         toast.error(`Quantidade (${val}) excede o estoque disponível (${stock}). A saída não pode ser processada para evitar estoque negativo.`);
-                                        updateQty(item.product_id, stock > 0 ? stock : 1);
+                                        updateQty(item.product_id, stock > 0 ? stock : 1, item.nota_numero);
 
                                       } else {
-                                        updateQty(item.product_id, val);
+                                        updateQty(item.product_id, val, item.nota_numero);
                                       }
                                     }}
                                     className={cn(
@@ -2204,22 +2441,22 @@ const ExpeditionFormDialog = ({ open, onOpenChange, expedition, orderPrefill }: 
                                       overStock && !item.is_unlinked ? "text-red-500" : ""
                                     )}
                                   />
-                                  <Button 
-                                    type="button" 
-                                    variant="ghost" 
-                                    size="icon" 
-                                    className="h-6 w-6" 
+                                  <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="icon"
+                                    className="h-6 w-6"
                                     onClick={() => {
-                                      if (isFromNfe) return;
+                                      if (!canEditItems) return;
                                       const next = item.quantity + 1;
                                       const stock = item.stock_quantity ?? 0;
                                       if (next > stock && !item.is_unlinked) {
                                         toast.error("Não é possível exceder o estoque disponível");
                                       } else {
-                                        updateQty(item.product_id, next);
+                                        updateQty(item.product_id, next, item.nota_numero);
                                       }
                                     }}
-                                    disabled={isFromNfe}
+                                    disabled={!canEditItems}
                                   >
                                     <Plus className="h-3 w-3" />
                                   </Button>
@@ -2255,7 +2492,7 @@ const ExpeditionFormDialog = ({ open, onOpenChange, expedition, orderPrefill }: 
                                     className="h-6 px-2 text-[10px] gap-1 text-blue-500 hover:text-blue-600 hover:bg-blue-500/10"
                                     onClick={() => {
                                       const availableKeys = items.map(i => ({
-                                        key: i.id || i.product_id,
+                                        key: `${i.id || i.product_id}::${i.nota_numero || ""}`,
                                         product_id: i.product_id,
                                         product_name: i.product_name,
                                         quantity: i.quantity,
@@ -2278,8 +2515,8 @@ const ExpeditionFormDialog = ({ open, onOpenChange, expedition, orderPrefill }: 
                               {/* Seletor de SNs específicos */}
                               <div className="mt-1">
                                 <Popover
-                                  open={snPickerProduct === item.product_id}
-                                  onOpenChange={(o) => setSnPickerProduct(o ? item.product_id : null)}
+                                  open={snPickerProduct === `${item.product_id}::${item.nota_numero || ""}`}
+                                  onOpenChange={(o) => setSnPickerProduct(o ? `${item.product_id}::${item.nota_numero || ""}` : null)}
                                 >
                                   <PopoverTrigger asChild>
                                     <Button
@@ -2316,7 +2553,7 @@ const ExpeditionFormDialog = ({ open, onOpenChange, expedition, orderPrefill }: 
                                       </div>
 
                                       {availableSerials.length > 0 && (
-                                        <ChevronDown className={cn("h-3 w-3 transition-transform", snPickerProduct === item.product_id && "rotate-180")} />
+                                        <ChevronDown className={cn("h-3 w-3 transition-transform", snPickerProduct === `${item.product_id}::${item.nota_numero || ""}` && "rotate-180")} />
                                       )}
                                     </Button>
                                   </PopoverTrigger>
@@ -2341,7 +2578,7 @@ const ExpeditionFormDialog = ({ open, onOpenChange, expedition, orderPrefill }: 
                                               );
                                               if (exactMatch && !selectedSerials.includes(exactMatch.id)) {
                                                 if (selectedSerials.length < item.quantity) {
-                                                  toggleSerial(item.product_id, exactMatch.id);
+                                                  toggleSerial(item.product_id, exactMatch.id, item.nota_numero);
                                                   setSnSearch("");
                                                   toast.success(`SN ${exactMatch.serial_number} vinculado`);
                                                 } else {
@@ -2362,7 +2599,7 @@ const ExpeditionFormDialog = ({ open, onOpenChange, expedition, orderPrefill }: 
                                               className="h-7 w-full text-[10px] gap-1 border-dashed"
                                               onClick={() => {
                                                 const availableKeys = items.map(i => ({
-                                                  key: i.id || i.product_id,
+                                                  key: `${i.id || i.product_id}::${i.nota_numero || ""}`,
                                                   product_id: i.product_id,
                                                   product_name: i.product_name,
                                                   quantity: i.quantity,
@@ -2383,7 +2620,7 @@ const ExpeditionFormDialog = ({ open, onOpenChange, expedition, orderPrefill }: 
                                               availableSerials={availableSerials}
                                               selectedSerialIds={selectedSerials}
                                               maxQuantity={item.quantity}
-                                              onAdd={(pid, sid) => toggleSerial(pid, sid)}
+                                              onAdd={(pid, sid) => toggleSerial(pid, sid, item.nota_numero)}
                                             />
                                           </div>
                                         </div>
@@ -2396,7 +2633,7 @@ const ExpeditionFormDialog = ({ open, onOpenChange, expedition, orderPrefill }: 
                                                 return (
                                                   <div
                                                     key={sn.id}
-                                                    onClick={() => toggleSerial(item.product_id, sn.id)}
+                                                    onClick={() => toggleSerial(item.product_id, sn.id, item.nota_numero)}
                                                     className={cn(
                                                       "flex items-center justify-between gap-2 p-1.5 rounded text-[11px] cursor-pointer transition-colors",
                                                       isSelected
@@ -2447,7 +2684,7 @@ const ExpeditionFormDialog = ({ open, onOpenChange, expedition, orderPrefill }: 
                                               {sn.serial_number}
                                               <button
                                                 type="button"
-                                                onClick={() => toggleSerial(item.product_id, sid)}
+                                                onClick={() => toggleSerial(item.product_id, sid, item.nota_numero)}
                                                 className="hover:text-destructive transition-colors"
                                               >
                                                 <X className="h-2.5 w-2.5" />
@@ -2686,6 +2923,13 @@ const ExpeditionFormDialog = ({ open, onOpenChange, expedition, orderPrefill }: 
         description="Há produtos sem SN informado nesta nota de saída. Confirme se algum SN sai junto com o produto — os SNs listados vêm do próprio produto ou da base de Controle de SN."
         confirmLabel="Confirmar e salvar"
         onConfirm={handleSnConfirm}
+      />
+
+      <ExpeditionNotasImportDialog
+        open={notasImportOpen}
+        onOpenChange={setNotasImportOpen}
+        companyIds={sourceCompanyIds}
+        onImport={handleNotasImport}
       />
     </Dialog>
   );

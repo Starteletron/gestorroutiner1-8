@@ -189,15 +189,18 @@ export function PayrollSummaryTab({
         </div>
       </section>
 
-      <div className="grid grid-cols-3 gap-2">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
         {[
           ["Total calculado", composition.total],
           ["Total já pago", composition.pago],
           ["Saldo a pagar", composition.saldo],
         ].map(([label, value]) => (
-          <div key={String(label)} className={cn("p-3 rounded-lg border", theme.border, theme.cardBg)}>
+          <div
+            key={String(label)}
+            className={cn("p-3 rounded-xl sm:rounded-lg border flex sm:block items-center justify-between", theme.border, theme.cardBg)}
+          >
             <p className={cn("text-xs", theme.textSecondary)}>{label}</p>
-            <p className="font-semibold text-sm mt-1 tabular-nums" data-testid={`salary-${label}`}>
+            <p className="font-semibold text-sm sm:mt-1 tabular-nums" data-testid={`salary-${label}`}>
               {money(Number(value))}
             </p>
           </div>

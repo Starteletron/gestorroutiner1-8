@@ -298,8 +298,8 @@ export function PayrollTab({ companyId }: PayrollTabProps) {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-col md:flex-row justify-between gap-4 items-end">
-        <div className="flex gap-4 flex-1">
+      <div className="flex flex-col gap-4 lg:flex-row lg:justify-between lg:items-end">
+        <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 flex-1">
           <div className="space-y-1">
             <label className="text-xs font-medium text-muted-foreground uppercase">
               Mês de Referência
@@ -312,10 +312,13 @@ export function PayrollTab({ companyId }: PayrollTabProps) {
                 setSelectedMonth(e.target.value);
                 setEditedEntries({});
               }}
-              className={cn("w-48", isDark && "bg-white/5 border-white/10 text-white")}
+              className={cn(
+                "w-full sm:w-48 h-11 sm:h-10 rounded-xl sm:rounded-md",
+                isDark && "bg-white/5 border-white/10 text-white",
+              )}
             />
           </div>
-          <div className="space-y-1 flex-1 max-w-sm">
+          <div className="space-y-1 flex-1 sm:max-w-sm">
             <label className="text-xs font-medium text-muted-foreground uppercase">Buscar</label>
             <div className="relative">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
@@ -323,12 +326,15 @@ export function PayrollTab({ companyId }: PayrollTabProps) {
                 placeholder="Filtrar por nome ou departamento..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className={cn("pl-9", isDark && "bg-white/5 border-white/10 text-white")}
+                className={cn(
+                  "pl-9 h-11 sm:h-10 rounded-xl sm:rounded-md",
+                  isDark && "bg-white/5 border-white/10 text-white",
+                )}
               />
             </div>
           </div>
         </div>
-        <div className="flex flex-wrap justify-end gap-2">
+        <div className="grid grid-cols-2 sm:flex sm:flex-wrap sm:justify-end gap-2">
           <input
             type="file"
             ref={fileInputRef}
@@ -336,11 +342,21 @@ export function PayrollTab({ companyId }: PayrollTabProps) {
             className="hidden"
             accept=".xlsx, .xls"
           />
-          <Button variant="outline" onClick={() => fileInputRef.current?.click()} title="Importar planilha">
+          <Button
+            variant="outline"
+            onClick={() => fileInputRef.current?.click()}
+            title="Importar planilha"
+            className="h-11 sm:h-10 rounded-xl sm:rounded-md"
+          >
             <FileUp className="h-4 w-4 mr-2" />
             Importar
           </Button>
-          <Button variant="outline" onClick={handleExportTemplate} title="Exportar modelo Excel">
+          <Button
+            variant="outline"
+            onClick={handleExportTemplate}
+            title="Exportar modelo Excel"
+            className="h-11 sm:h-10 rounded-xl sm:rounded-md"
+          >
             <FileDown className="h-4 w-4 mr-2" />
             Modelo
           </Button>
@@ -348,6 +364,7 @@ export function PayrollTab({ companyId }: PayrollTabProps) {
             variant="outline"
             onClick={() => setExportDialogOpen(true)}
             title="Exportação Personalizada"
+            className="h-11 sm:h-10 rounded-xl sm:rounded-md"
           >
             <FileDown className="h-4 w-4 mr-2" />
             Exportar Dados
@@ -357,21 +374,25 @@ export function PayrollTab({ companyId }: PayrollTabProps) {
               variant="outline"
               onClick={handlePullLavaJato}
               disabled={isPulling}
-              className="gap-2"
+              className="gap-2 col-span-2 h-11 sm:h-10 rounded-xl sm:rounded-md"
               title="Preenche a comissão e as diárias com as lavagens concluídas no mês"
             >
               {isPulling ? <Loader2 className="h-4 w-4 animate-spin" /> : <Droplets className="h-4 w-4" />}
               Puxar comissões do Lava-Jato
             </Button>
           )}
-          <Button variant="outline" onClick={handleApplyKPIFormula} className="gap-2">
+          <Button
+            variant="outline"
+            onClick={handleApplyKPIFormula}
+            className="gap-2 h-11 sm:h-10 rounded-xl sm:rounded-md"
+          >
             <Calculator className="h-4 w-4" />
             Fórmulas
           </Button>
           <Button
             onClick={handleSave}
             disabled={isSaving || Object.keys(editedEntries).length === 0}
-            className="btn-gold"
+            className="btn-gold col-span-2 sm:col-span-1 h-11 sm:h-10 rounded-xl sm:rounded-md"
           >
             {isSaving ? (
               <Loader2 className="h-4 w-4 mr-2 animate-spin" />

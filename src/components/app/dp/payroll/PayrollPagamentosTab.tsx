@@ -167,7 +167,7 @@ export function PayrollPagamentosTab({
         >
           <h3 className="font-semibold">Novo pagamento — {selected.ano_mes.split("-").reverse().join("/")}</h3>
           <p className="text-sm">Saldo disponível: {money(balance)}</p>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <Label htmlFor={`${uid}-amount`}>Valor do pagamento (R$)</Label>
               <Input
@@ -218,11 +218,21 @@ export function PayrollPagamentosTab({
               className={theme.selectClass}
             />
           </div>
-          <div className="flex gap-2">
-            <Button type="submit" disabled={payment.isPending || balance <= 0}>
+          <div className="flex flex-col sm:flex-row gap-2">
+            <Button
+              type="submit"
+              disabled={payment.isPending || balance <= 0}
+              className="h-11 sm:h-10 rounded-xl sm:rounded-md"
+            >
               {payment.isPending ? "Registrando..." : "Confirmar pagamento"}
             </Button>
-            <Button type="button" variant="ghost" disabled={payment.isPending} onClick={() => setEntryId("")}>
+            <Button
+              type="button"
+              variant="ghost"
+              disabled={payment.isPending}
+              onClick={() => setEntryId("")}
+              className="h-11 sm:h-10 rounded-xl sm:rounded-md"
+            >
               Cancelar
             </Button>
           </div>

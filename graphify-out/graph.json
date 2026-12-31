@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-31T19:39:09.359205+00:00",
+  "generated_at": "2026-12-31T19:57:56.292965+00:00",
   "files": [
     {
       "path": "AGENTS.md",
@@ -6899,7 +6899,7 @@
     },
     {
       "path": "src/components/app/dp/PayrollTab.tsx",
-      "bytes": 16984
+      "bytes": 21981
     },
     {
       "path": "src/components/app/dp/DecimoConfigDialog.tsx",
@@ -7710,8 +7710,12 @@
       "bytes": 10762
     },
     {
+      "path": "src/components/app/dp/payroll/PayrollEmployeeDetails.tsx",
+      "bytes": 7779
+    },
+    {
       "path": "src/components/app/dp/payroll/types.ts",
-      "bytes": 1268
+      "bytes": 1519
     },
     {
       "path": "src/components/app/dp/payroll/usePayrollEmployeeDetail.ts",
@@ -7731,7 +7735,7 @@
     },
     {
       "path": "src/components/app/dp/payroll/PayrollTable.tsx",
-      "bytes": 28519
+      "bytes": 14216
     },
     {
       "path": "src/components/app/dp/payroll/PayrollHistoricoTab.tsx",
@@ -29121,6 +29125,10 @@
     },
     {
       "source": "src/components/app/dp/PayrollTab.tsx",
+      "target": "@/lib/payroll-payments"
+    },
+    {
+      "source": "src/components/app/dp/PayrollTab.tsx",
       "target": "@/lib/utils"
     },
     {
@@ -39052,6 +39060,26 @@
       "target": "./usePayrollEmployeeDetail"
     },
     {
+      "source": "src/components/app/dp/payroll/PayrollEmployeeDetails.tsx",
+      "target": "@/components/ui/input"
+    },
+    {
+      "source": "src/components/app/dp/payroll/PayrollEmployeeDetails.tsx",
+      "target": "@/components/ui/button"
+    },
+    {
+      "source": "src/components/app/dp/payroll/PayrollEmployeeDetails.tsx",
+      "target": "lucide-react"
+    },
+    {
+      "source": "src/components/app/dp/payroll/PayrollEmployeeDetails.tsx",
+      "target": "@/lib/utils"
+    },
+    {
+      "source": "src/components/app/dp/payroll/PayrollEmployeeDetails.tsx",
+      "target": "./types"
+    },
+    {
       "source": "src/components/app/dp/payroll/usePayrollEmployeeDetail.ts",
       "target": "@tanstack/react-query"
     },
@@ -39129,19 +39157,11 @@
     },
     {
       "source": "src/components/app/dp/payroll/PayrollTable.tsx",
-      "target": "@/components/ui/input"
+      "target": "react"
     },
     {
       "source": "src/components/app/dp/payroll/PayrollTable.tsx",
       "target": "@/components/ui/badge"
-    },
-    {
-      "source": "src/components/app/dp/payroll/PayrollTable.tsx",
-      "target": "@/components/ui/button"
-    },
-    {
-      "source": "src/components/app/dp/payroll/PayrollTable.tsx",
-      "target": "@/components/ui/tooltip"
     },
     {
       "source": "src/components/app/dp/payroll/PayrollTable.tsx",
@@ -39158,6 +39178,10 @@
     {
       "source": "src/components/app/dp/payroll/PayrollTable.tsx",
       "target": "./types"
+    },
+    {
+      "source": "src/components/app/dp/payroll/PayrollTable.tsx",
+      "target": "./PayrollEmployeeDetails"
     },
     {
       "source": "src/components/app/dp/payroll/PayrollHistoricoTab.tsx",

@@ -1,6 +1,6 @@
 # Design system
 
-Generated: 2026-12-31T19:39:09.359205+00:00
+Generated: 2026-12-31T19:57:56.292965+00:00
 
 ## Tokens
 - --background: 214 32% 93% (src/index.css)
@@ -293,6 +293,7 @@ Generated: 2026-12-31T19:39:09.359205+00:00
 - src/components/app/dp/SaasContractDialog.tsx
 - src/components/app/dp/VacationsTab.tsx
 - src/components/app/dp/payroll/PayrollDiariasTab.tsx
+- src/components/app/dp/payroll/PayrollEmployeeDetails.tsx
 - src/components/app/dp/payroll/PayrollHistoricoTab.tsx
 - src/components/app/dp/payroll/PayrollPagamentosTab.tsx
 - src/components/app/dp/payroll/PayrollSummaryTab.tsx

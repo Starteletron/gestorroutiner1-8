@@ -11,6 +11,7 @@ import {
   ShoppingBag,
   Building2,
   Target,
+  TrendingUp,
   Settings,
   type LucideIcon,
 } from "lucide-react";
@@ -40,6 +41,7 @@ export const CLIENTE_FINANCEIRO_SUBMENU: ClienteFinanceiroSubItem[] = [
   { id: "compras", title: "Compras", path: "/cliente/financeiro/compras", icon: ShoppingBag, module: "financeiro" },
   { id: "centros-custo", title: "Centros de Custo", path: "/cliente/financeiro/centros-custo", icon: Building2, module: "financeiro" },
   { id: "planejamento", title: "Planejamento Estratégico", path: "/cliente/financeiro/planejamento", icon: Target, module: "financeiro" },
+  { id: "investimentos", title: "Investimentos", path: "/cliente/financeiro/investimentos", icon: TrendingUp, module: "financeiro" },
   { id: "configuracoes", title: "Configurações", path: "/cliente/financeiro/configuracoes", icon: Settings, module: "financeiro" },
 ];
 

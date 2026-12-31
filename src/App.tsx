@@ -100,6 +100,7 @@ import ClienteFinanceiroNotasFiscais from "./pages/cliente/financeiro/ClienteFin
 import ClienteFinanceiroDespesasFixas from "./pages/cliente/financeiro/ClienteFinanceiroDespesasFixas";
 import ClienteFinanceiroCompras from "./pages/cliente/financeiro/ClienteFinanceiroCompras";
 import ClienteFinanceiroPlanejamento from "./pages/cliente/financeiro/ClienteFinanceiroPlanejamento";
+import ClienteFinanceiroInvestimentos from "./pages/cliente/financeiro/ClienteFinanceiroInvestimentos";
 import ClienteImpostos from "./pages/cliente/ClienteImpostos";
 import ClienteDeclaracoes from "./pages/cliente/ClienteDeclaracoes";
 import ClienteDocumentos from "./pages/cliente/ClienteDocumentos";
@@ -293,6 +294,7 @@ const App = () => {
                           <Route path="financeiro/despesas-fixas" element={<ClienteFinanceiroDespesasFixas />} />
                           <Route path="financeiro/compras" element={<ClienteFinanceiroCompras />} />
                           <Route path="financeiro/planejamento" element={<ClienteFinanceiroPlanejamento />} />
+                          <Route path="financeiro/investimentos" element={<ClienteFinanceiroInvestimentos />} />
                           <Route path="financeiro/extrato" element={<ClienteFinanceiroExtrato />} />
                           <Route path="financeiro/contas-receber" element={<ClienteFinanceiroContasReceber />} />
                           <Route path="financeiro/adiantamentos" element={<ClienteFinanceiroAdiantamentos />} />

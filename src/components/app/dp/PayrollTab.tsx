@@ -7,7 +7,8 @@ import { toast } from "sonner";
 import * as XLSX from "xlsx";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Search, Save, Loader2, Calculator, FileUp, FileDown, Droplets } from "lucide-react";
+import { Search, Save, Loader2, Calculator, FileUp, FileDown, Droplets, Plus, CheckCircle2, Clock, XCircle, Wallet } from "lucide-react";
+import { salaryPaymentSummary } from "@/lib/payroll-payments";
 import { cn } from "@/lib/utils";
 import { EmployeeExportDialog } from "./EmployeeExportDialog";
 import { PayrollPaymentSheet } from "./PayrollPaymentSheet";
@@ -296,13 +297,53 @@ export function PayrollTab({ companyId }: PayrollTabProps) {
 
   const isLoading = loadingEmployees || loadingPayroll;
 
+  const stats = useMemo(() => {
+    let total = 0;
+    let quitados = 0;
+    let parciais = 0;
+    let pendentes = 0;
+    filteredEmployees.forEach((emp) => {
+      const entry = entriesByEmployee[emp.id];
+      if (!entry) return;
+      const totalEntry = Number(entry.total) || 0;
+      total += totalEntry;
+      const summary = entry.id
+        ? salaryPaymentSummary(entry.id, totalEntry, monthPayments)
+        : { status: "Pendente" };
+      if (summary.status === "Quitado") quitados++;
+      else if (summary.status === "Parcial") parciais++;
+      else pendentes++;
+    });
+    return { total, quitados, parciais, pendentes };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [filteredEmployees, entriesByEmployee, monthPayments]);
+
+  const handleNewLaunch = () => {
+    if (!employees.length) {
+      toast.info("Cadastre um colaborador antes de iniciar um lançamento.");
+      return;
+    }
+    setEditedEntries((prev) => {
+      const next = { ...prev };
+      employees.forEach((emp) => {
+        if (next[emp.id]) return;
+        const dbEntry = payrollEntries.find((e: any) => e.employee_id === emp.id);
+        if (dbEntry) return;
+        next[emp.id] = defaultEntry(emp.id);
+      });
+      return next;
+    });
+    toast.info("Lançamentos do mês iniciados com os valores padrão do cadastro. Revise e clique em Salvar.");
+  };
+
   return (
     <div className="space-y-4">
-      <div className="flex flex-col gap-4 lg:flex-row lg:justify-between lg:items-end">
-        <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 flex-1">
-          <div className="space-y-1">
-            <label className="text-xs font-medium text-muted-foreground uppercase">
-              Mês de Referência
+      {/* ===== Filtros e ações ===== */}
+      <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
+        <div className="flex flex-col md:flex-row gap-3 md:gap-3 flex-1">
+          <div className="space-y-1 md:w-44">
+            <label className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wide">
+              Mês de referência
             </label>
             <Input
               type="month"
@@ -313,13 +354,15 @@ export function PayrollTab({ companyId }: PayrollTabProps) {
                 setEditedEntries({});
               }}
               className={cn(
-                "w-full sm:w-48 h-11 sm:h-10 rounded-xl sm:rounded-md",
+                "w-full h-11 md:h-10 rounded-xl md:rounded-lg",
                 isDark && "bg-white/5 border-white/10 text-white",
               )}
             />
           </div>
-          <div className="space-y-1 flex-1 sm:max-w-sm">
-            <label className="text-xs font-medium text-muted-foreground uppercase">Buscar</label>
+          <div className="space-y-1 flex-1 md:max-w-sm">
+            <label className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wide">
+              Buscar
+            </label>
             <div className="relative">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input
@@ -327,81 +370,180 @@ export function PayrollTab({ companyId }: PayrollTabProps) {
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 className={cn(
-                  "pl-9 h-11 sm:h-10 rounded-xl sm:rounded-md",
+                  "pl-9 h-11 md:h-10 rounded-xl md:rounded-lg",
                   isDark && "bg-white/5 border-white/10 text-white",
                 )}
               />
             </div>
           </div>
         </div>
-        <div className="grid grid-cols-2 sm:flex sm:flex-wrap sm:justify-end gap-2">
-          <input
-            type="file"
-            ref={fileInputRef}
-            onChange={handleImportSheet}
-            className="hidden"
-            accept=".xlsx, .xls"
-          />
-          <Button
-            variant="outline"
-            onClick={() => fileInputRef.current?.click()}
-            title="Importar planilha"
-            className="h-11 sm:h-10 rounded-xl sm:rounded-md"
-          >
-            <FileUp className="h-4 w-4 mr-2" />
-            Importar
-          </Button>
-          <Button
-            variant="outline"
-            onClick={handleExportTemplate}
-            title="Exportar modelo Excel"
-            className="h-11 sm:h-10 rounded-xl sm:rounded-md"
-          >
-            <FileDown className="h-4 w-4 mr-2" />
-            Modelo
-          </Button>
+        <div className="grid grid-cols-2 md:flex md:flex-wrap md:justify-end gap-2">
           <Button
             variant="outline"
             onClick={() => setExportDialogOpen(true)}
-            title="Exportação Personalizada"
-            className="h-11 sm:h-10 rounded-xl sm:rounded-md"
+            title="Exportar dados da folha"
+            className="h-11 md:h-10 rounded-xl md:rounded-lg"
           >
             <FileDown className="h-4 w-4 mr-2" />
-            Exportar Dados
-          </Button>
-          {hasLavaJato && (
-            <Button
-              variant="outline"
-              onClick={handlePullLavaJato}
-              disabled={isPulling}
-              className="gap-2 col-span-2 h-11 sm:h-10 rounded-xl sm:rounded-md"
-              title="Preenche a comissão e as diárias com as lavagens concluídas no mês"
-            >
-              {isPulling ? <Loader2 className="h-4 w-4 animate-spin" /> : <Droplets className="h-4 w-4" />}
-              Puxar comissões do Lava-Jato
-            </Button>
-          )}
-          <Button
-            variant="outline"
-            onClick={handleApplyKPIFormula}
-            className="gap-2 h-11 sm:h-10 rounded-xl sm:rounded-md"
-          >
-            <Calculator className="h-4 w-4" />
-            Fórmulas
+            Exportar
           </Button>
           <Button
-            onClick={handleSave}
-            disabled={isSaving || Object.keys(editedEntries).length === 0}
-            className="btn-gold col-span-2 sm:col-span-1 h-11 sm:h-10 rounded-xl sm:rounded-md"
+            onClick={handleNewLaunch}
+            className="h-11 md:h-10 rounded-xl md:rounded-lg"
           >
-            {isSaving ? (
-              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-            ) : (
-              <Save className="h-4 w-4 mr-2" />
-            )}
-            Salvar
+            <Plus className="h-4 w-4 mr-2" />
+            Novo lançamento
           </Button>
         </div>
+      </div>
+
+      {/* ===== Indicadores financeiros ===== */}
+      <div className="grid grid-cols-3 gap-2 md:grid-cols-4 md:gap-3">
+        <div
+          className={cn(
+            "col-span-3 md:col-span-1 rounded-xl border p-3 flex items-center gap-3",
+            isDark ? "border-blue-500/20 bg-blue-500/10" : "border-blue-100 bg-blue-50",
+          )}
+        >
+          <div
+            className={cn(
+              "h-9 w-9 shrink-0 rounded-lg flex items-center justify-center",
+              isDark ? "bg-blue-500/20 text-blue-300" : "bg-blue-100 text-blue-700",
+            )}
+          >
+            <Wallet className="h-4 w-4" />
+          </div>
+          <div className="min-w-0">
+            <p className={cn("text-[11px] font-medium", isDark ? "text-white/60" : "text-slate-500")}>
+              Total da folha
+            </p>
+            <p
+              className={cn(
+                "text-lg font-bold tabular-nums leading-tight",
+                isDark ? "text-blue-400" : "text-blue-700",
+              )}
+            >
+              {formatCurrency(stats.total)}
+            </p>
+          </div>
+        </div>
+        {[
+          {
+            label: "Quitados",
+            value: stats.quitados,
+            icon: CheckCircle2,
+            cls: isDark
+              ? "border-emerald-500/20 bg-emerald-500/10 text-emerald-400"
+              : "border-emerald-100 bg-emerald-50 text-emerald-700",
+            iconCls: isDark ? "bg-emerald-500/20 text-emerald-300" : "bg-emerald-100 text-emerald-700",
+          },
+          {
+            label: "Parciais",
+            value: stats.parciais,
+            icon: Clock,
+            cls: isDark
+              ? "border-amber-500/20 bg-amber-500/10 text-amber-300"
+              : "border-amber-100 bg-amber-50 text-amber-700",
+            iconCls: isDark ? "bg-amber-500/20 text-amber-300" : "bg-amber-100 text-amber-700",
+          },
+          {
+            label: "Pendentes",
+            value: stats.pendentes,
+            icon: XCircle,
+            cls: isDark
+              ? "border-red-500/20 bg-red-500/10 text-red-400"
+              : "border-red-100 bg-red-50 text-red-700",
+            iconCls: isDark ? "bg-red-500/20 text-red-300" : "bg-red-100 text-red-700",
+          },
+        ].map((card) => (
+          <div
+            key={card.label}
+            className={cn("rounded-xl border p-2.5 md:p-3 flex items-center gap-2 md:gap-3", card.cls)}
+          >
+            <div
+              className={cn(
+                "h-8 w-8 md:h-9 md:w-9 shrink-0 rounded-lg flex items-center justify-center",
+                card.iconCls,
+              )}
+            >
+              <card.icon className="h-4 w-4" />
+            </div>
+            <div className="min-w-0">
+              <p
+                className={cn(
+                  "text-[10px] md:text-[11px] font-medium truncate",
+                  isDark ? "text-white/60" : "text-slate-500",
+                )}
+              >
+                {card.label}
+              </p>
+              <p className="text-base md:text-lg font-bold tabular-nums leading-tight">
+                {card.value}
+              </p>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* ===== Ações secundárias ===== */}
+      <div className="grid grid-cols-2 md:flex md:flex-wrap md:justify-end gap-2">
+        <input
+          type="file"
+          ref={fileInputRef}
+          onChange={handleImportSheet}
+          className="hidden"
+          accept=".xlsx, .xls"
+        />
+        <Button
+          variant="outline"
+          onClick={() => fileInputRef.current?.click()}
+          title="Importar planilha"
+          className="h-10 rounded-xl md:rounded-lg"
+        >
+          <FileUp className="h-4 w-4 mr-2" />
+          Importar
+        </Button>
+        <Button
+          variant="outline"
+          onClick={handleExportTemplate}
+          title="Exportar modelo Excel"
+          className="h-10 rounded-xl md:rounded-lg"
+        >
+          <FileDown className="h-4 w-4 mr-2" />
+          Modelo
+        </Button>
+        {hasLavaJato && (
+          <Button
+            variant="outline"
+            onClick={handlePullLavaJato}
+            disabled={isPulling}
+            className="gap-2 col-span-2 h-10 rounded-xl md:rounded-lg"
+            title="Preenche a comissão e as diárias com as lavagens concluídas no mês"
+          >
+            {isPulling ? <Loader2 className="h-4 w-4 animate-spin" /> : <Droplets className="h-4 w-4" />}
+            Puxar comissões do Lava-Jato
+          </Button>
+        )}
+        <Button
+          variant="outline"
+          onClick={handleApplyKPIFormula}
+          className="gap-2 h-10 rounded-xl md:rounded-lg"
+        >
+          <Calculator className="h-4 w-4" />
+          Fórmulas
+        </Button>
+        <Button
+          onClick={handleSave}
+          disabled={isSaving || Object.keys(editedEntries).length === 0}
+          className="btn-gold col-span-2 md:col-span-1 h-10 rounded-xl md:rounded-lg"
+        >
+          {isSaving ? (
+            <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+          ) : (
+            <Save className="h-4 w-4 mr-2" />
+          )}
+          Salvar
+        </Button>
       </div>
 
       {isLoading ? (

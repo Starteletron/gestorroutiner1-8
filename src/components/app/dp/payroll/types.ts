@@ -47,6 +47,17 @@ export interface PayrollWeeklyRow {
   notes: string | null;
 }
 
+export interface PayrollTableEmployee {
+  id: string;
+  nome: string;
+  cargo?: string | null;
+  departamento?: string | null;
+  status?: string | null;
+  codigo_folha?: string | null;
+  tem_diaria?: boolean | null;
+  valor_diaria?: number | null;
+}
+
 export interface PayrollSheetEmployee {
   id: string;
   nome: string;

@@ -54,8 +54,12 @@ export interface PayrollTableEmployee {
   departamento?: string | null;
   status?: string | null;
   codigo_folha?: string | null;
+  salario_base?: number | null;
+  is_seller?: boolean | null;
   tem_diaria?: boolean | null;
   valor_diaria?: number | null;
+  transport_allowance?: number | null;
+  food_allowance?: number | null;
 }
 
 export interface PayrollSheetEmployee {

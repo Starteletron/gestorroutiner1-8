@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-31T20:16:38.866474+00:00",
+  "generated_at": "2026-12-31T20:21:53.488681+00:00",
   "files": [
     {
       "path": "AGENTS.md",
@@ -107,7 +107,7 @@
     },
     {
       "path": "src/App.tsx",
-      "bytes": 26763
+      "bytes": 27042
     },
     {
       "path": "src/index.css",
@@ -5766,6 +5766,10 @@
       "bytes": 550
     },
     {
+      "path": "src/pages/cliente/rh/RhComissaoDetalhamento.tsx",
+      "bytes": 20626
+    },
+    {
       "path": "src/pages/cliente/financeiro/ClienteFinanceiroProducao.tsx",
       "bytes": 676
     },
@@ -7714,16 +7718,12 @@
       "bytes": 4151
     },
     {
-      "path": "src/components/app/dp/payroll/PayrollCommissionBreakdownDialog.tsx",
-      "bytes": 13451
-    },
-    {
       "path": "src/components/app/dp/payroll/PayrollPagamentosTab.tsx",
       "bytes": 10762
     },
     {
       "path": "src/components/app/dp/payroll/PayrollEmployeeDetails.tsx",
-      "bytes": 11463
+      "bytes": 11264
     },
     {
       "path": "src/components/app/dp/payroll/types.ts",
@@ -8822,6 +8822,10 @@
     {
       "source": "src/App.tsx",
       "target": "./pages/cliente/rh/RhSalariosDiarias"
+    },
+    {
+      "source": "src/App.tsx",
+      "target": "./pages/cliente/rh/RhComissaoDetalhamento"
     },
     {
       "source": "src/App.tsx",
@@ -17546,6 +17550,70 @@
     {
       "source": "src/pages/cliente/rh/RhMetas.tsx",
       "target": "@/components/cliente/EmployeeGoalsTab"
+    },
+    {
+      "source": "src/pages/cliente/rh/RhComissaoDetalhamento.tsx",
+      "target": "react"
+    },
+    {
+      "source": "src/pages/cliente/rh/RhComissaoDetalhamento.tsx",
+      "target": "react-router-dom"
+    },
+    {
+      "source": "src/pages/cliente/rh/RhComissaoDetalhamento.tsx",
+      "target": "@tanstack/react-query"
+    },
+    {
+      "source": "src/pages/cliente/rh/RhComissaoDetalhamento.tsx",
+      "target": "@/integrations/supabase/client"
+    },
+    {
+      "source": "src/pages/cliente/rh/RhComissaoDetalhamento.tsx",
+      "target": "@/contexts/ClientContext"
+    },
+    {
+      "source": "src/pages/cliente/rh/RhComissaoDetalhamento.tsx",
+      "target": "@/hooks/useClientThemeClasses"
+    },
+    {
+      "source": "src/pages/cliente/rh/RhComissaoDetalhamento.tsx",
+      "target": "@/hooks/usePersistentFilter"
+    },
+    {
+      "source": "src/pages/cliente/rh/RhComissaoDetalhamento.tsx",
+      "target": "@/components/ui/button"
+    },
+    {
+      "source": "src/pages/cliente/rh/RhComissaoDetalhamento.tsx",
+      "target": "@/components/ui/input"
+    },
+    {
+      "source": "src/pages/cliente/rh/RhComissaoDetalhamento.tsx",
+      "target": "@/components/ui/badge"
+    },
+    {
+      "source": "src/pages/cliente/rh/RhComissaoDetalhamento.tsx",
+      "target": "@/components/ui/tabs"
+    },
+    {
+      "source": "src/pages/cliente/rh/RhComissaoDetalhamento.tsx",
+      "target": "lucide-react"
+    },
+    {
+      "source": "src/pages/cliente/rh/RhComissaoDetalhamento.tsx",
+      "target": "@/lib/utils"
+    },
+    {
+      "source": "src/pages/cliente/rh/RhComissaoDetalhamento.tsx",
+      "target": "@/hooks/useLavaJato"
+    },
+    {
+      "source": "src/pages/cliente/rh/RhComissaoDetalhamento.tsx",
+      "target": "@/lib/payroll-activity"
+    },
+    {
+      "source": "src/pages/cliente/rh/RhComissaoDetalhamento.tsx",
+      "target": "@/components/app/dp/payroll/types"
     },
     {
       "source": "src/pages/cliente/financeiro/ClienteFinanceiroProducao.tsx",
@@ -39064,42 +39132,6 @@
       "target": "@/lib/central-rules"
     },
     {
-      "source": "src/components/app/dp/payroll/PayrollCommissionBreakdownDialog.tsx",
-      "target": "@tanstack/react-query"
-    },
-    {
-      "source": "src/components/app/dp/payroll/PayrollCommissionBreakdownDialog.tsx",
-      "target": "@/integrations/supabase/client"
-    },
-    {
-      "source": "src/components/app/dp/payroll/PayrollCommissionBreakdownDialog.tsx",
-      "target": "@/components/ui/dialog"
-    },
-    {
-      "source": "src/components/app/dp/payroll/PayrollCommissionBreakdownDialog.tsx",
-      "target": "@/components/ui/badge"
-    },
-    {
-      "source": "src/components/app/dp/payroll/PayrollCommissionBreakdownDialog.tsx",
-      "target": "lucide-react"
-    },
-    {
-      "source": "src/components/app/dp/payroll/PayrollCommissionBreakdownDialog.tsx",
-      "target": "@/lib/utils"
-    },
-    {
-      "source": "src/components/app/dp/payroll/PayrollCommissionBreakdownDialog.tsx",
-      "target": "@/hooks/useLavaJato"
-    },
-    {
-      "source": "src/components/app/dp/payroll/PayrollCommissionBreakdownDialog.tsx",
-      "target": "@/lib/payroll-activity"
-    },
-    {
-      "source": "src/components/app/dp/payroll/PayrollCommissionBreakdownDialog.tsx",
-      "target": "./types"
-    },
-    {
       "source": "src/components/app/dp/payroll/PayrollPagamentosTab.tsx",
       "target": "react"
     },
@@ -39161,6 +39193,10 @@
     },
     {
       "source": "src/components/app/dp/payroll/PayrollEmployeeDetails.tsx",
+      "target": "react-router-dom"
+    },
+    {
+      "source": "src/components/app/dp/payroll/PayrollEmployeeDetails.tsx",
       "target": "@/components/ui/input"
     },
     {
@@ -39178,10 +39214,6 @@
     {
       "source": "src/components/app/dp/payroll/PayrollEmployeeDetails.tsx",
       "target": "./types"
-    },
-    {
-      "source": "src/components/app/dp/payroll/PayrollEmployeeDetails.tsx",
-      "target": "./PayrollCommissionBreakdownDialog"
     },
     {
       "source": "src/components/app/dp/payroll/usePayrollEmployeeDetail.ts",

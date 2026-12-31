@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { activePaymentMethods, normalizePaymentMethod, paymentMethodLabel, toDbPaymentMethod } from "@/lib/payment-methods";
 import { createReceitaFromSale, registerSalePayment } from "@/lib/sales-to-financeiro";
 import { normalizeLavaJatoItems, fetchItemPriceLookups } from "@/lib/lavajato-item-values";
+import { decorateLavaJatoItems, distributeWasherCommissionToItems, orderDisplayValue } from "@/lib/lavajato-item-display";
 
 export type LavaJatoStatus =
   | "aguardando"
@@ -384,11 +385,11 @@ export const useLavaJatoOrders = (
       const allItems = rows.flatMap((r: any) => (Array.isArray(r.lavajato_order_items) ? r.lavajato_order_items : []));
       const { servicePrices, addonPrices } = await fetchItemPriceLookups(db, allItems);
       for (const row of rows as any[]) {
-        row.lavajato_order_items = normalizeLavaJatoItems(row.lavajato_order_items || [], servicePrices, addonPrices);
-        const totalOrder = Number(row.total ?? 0) || 0;
-        const subtotalOrder = Number(row.subtotal ?? 0) || 0;
-        const somaItens = row.lavajato_order_items.reduce((s: number, it: any) => s + (Number(it.total ?? 0) || 0), 0);
-        const valorServico = totalOrder > 0 ? totalOrder : subtotalOrder > 0 ? subtotalOrder : somaItens;
+        const normalized = normalizeLavaJatoItems(row.lavajato_order_items || [], servicePrices, addonPrices);
+        // Garante em cada item o preço do serviço (nunca a comissão) e a comissão rateada do lavador.
+        const withCommission = distributeWasherCommissionToItems(row, normalized);
+        row.lavajato_order_items = decorateLavaJatoItems(withCommission);
+        const valorServico = orderDisplayValue(row, row.lavajato_order_items);
         row.valor_servico = valorServico;
         row.valor_total = valorServico;
       }

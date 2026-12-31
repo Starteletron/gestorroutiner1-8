@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import type { PayrollEntryRow, PayrollPaymentRow, PayrollWeeklyRow } from "./types";
 import { employeeOrderCommission } from "@/lib/payroll-activity";
 import { normalizeLavaJatoItems, fetchItemPriceLookups, orderServiceValue } from "@/lib/lavajato-item-values";
+import { decorateLavaJatoItems, distributeWasherCommissionToItems } from "@/lib/lavajato-item-display";
 
 export interface PayrollBonusRow {
   id: string;
@@ -151,10 +152,15 @@ async function buildWeeklyFromLavaJato(
 
   const byWeek = new Map<string, { commission: number; count: number; services: number }>();
   rows.forEach((order) => {
-    const items: any[] = normalizeLavaJatoItems(
-      Array.isArray(order.lavajato_order_items) ? order.lavajato_order_items : [],
-      servicePrices,
-      addonPrices,
+    const items: any[] = decorateLavaJatoItems(
+      distributeWasherCommissionToItems(
+        order,
+        normalizeLavaJatoItems(
+          Array.isArray(order.lavajato_order_items) ? order.lavajato_order_items : [],
+          servicePrices,
+          addonPrices,
+        ),
+      ),
     );
     // Comissão do funcionário: cabeçalho da lavagem (quando ele é o lavador) + adicionais
     // em que ele foi o executor. Usa o cálculo oficial e, se vier zerado, o valor do banco.

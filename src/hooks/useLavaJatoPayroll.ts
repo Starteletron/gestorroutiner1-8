@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { lavaJatoPayByEmployee, type PayrollOrder } from "@/lib/payroll-rules";
 import { normalizeLavaJatoItems, fetchItemPriceLookups, orderServiceValue, type PriceLookup } from "@/lib/lavajato-item-values";
+import { decorateLavaJatoItems, distributeWasherCommissionToItems } from "@/lib/lavajato-item-display";
 
 const PAGE = 500;
 
@@ -32,48 +33,17 @@ const distributeWasherCommission = (
       servicePrices,
       addonPrices,
     );
-    const base = {
-      ...order,
-      lavajato_order_items: items,
-      // Valor do serviço da lavagem (faturamento), nunca a comissão.
-      valor_servico: orderServiceValue(order, items),
-      valor_total: orderServiceValue(order, items),
-    };
-    if (!items.length || washerAmount <= 0) return base;
-
-    const serviceItems = items.filter(
-      (it) =>
-        it.tipo === "servico" &&
-        Number(it.executor_commission_amount ?? 0) <= 0 &&
-        (!it.executor_employee_id || it.executor_employee_id === order.washer_employee_id),
-    );
-    if (!serviceItems.length) return base;
-
-    const totalService = serviceItems.reduce((sum, it) => sum + Math.max(Number(it.total ?? 0), 0), 0);
-    let remaining = washerAmount;
-    const shares = new Map<string, number>();
-    serviceItems.forEach((it, index) => {
-      const isLast = index === serviceItems.length - 1;
-      const share = isLast
-        ? Math.round(remaining * 100) / 100
-        : Math.round((totalService > 0 ? (washerAmount * Math.max(Number(it.total ?? 0), 0)) / totalService : washerAmount / serviceItems.length) * 100) / 100;
-      remaining = Math.round((remaining - share) * 100) / 100;
-      shares.set(it.id, share);
-    });
-
+    // Rateia a comissão do lavador entre os serviços e garante em cada item o preço do
+    // serviço (nunca a comissão) e a comissão do item.
+    const withCommission = distributeWasherCommissionToItems(order, items);
+    const decorated = decorateLavaJatoItems(withCommission);
+    const valorServico = orderServiceValue(order, decorated);
     return {
-      ...base,
-      lavajato_order_items: items.map((it) =>
-        shares.has(it.id)
-          ? {
-              ...it,
-              executor_employee_id: it.executor_employee_id || order.washer_employee_id || null,
-              executor_name: it.executor_name || order.washer_name || null,
-              executor_commission_percent: washerPercent,
-              executor_commission_amount: shares.get(it.id),
-            }
-          : it,
-      ),
+      ...order,
+      lavajato_order_items: decorated,
+      // Valor do serviço da lavagem (faturamento), nunca a comissão.
+      valor_servico: valorServico,
+      valor_total: valorServico,
     };
   });
 

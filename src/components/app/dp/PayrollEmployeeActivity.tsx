@@ -13,6 +13,7 @@ import LavaJatoContractBadge from '@/components/lavajato/LavaJatoContractBadge';
 import { cn } from '@/lib/utils';
 import { resolveStorageUrl } from '@/lib/storage-urls';
 import { normalizeLavaJatoItems, fetchItemPriceLookups, orderServiceValue } from '@/lib/lavajato-item-values';
+import { decorateLavaJatoItems, distributeWasherCommissionToItems, itemServiceValue } from '@/lib/lavajato-item-display';
 import { toast } from 'sonner';
 
 const money = (v: unknown) => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
@@ -65,7 +66,8 @@ export function PayrollEmployeeActivity({ companyId, employeeId, start, end, day
       const allItems = orders.flatMap((o: any) => (Array.isArray(o.lavajato_order_items) ? o.lavajato_order_items : []));
       const { servicePrices, addonPrices } = await fetchItemPriceLookups(supabase, allItems);
       for (const row of orders as any[]) {
-        row.lavajato_order_items = normalizeLavaJatoItems(row.lavajato_order_items || [], servicePrices, addonPrices);
+        const normalized = normalizeLavaJatoItems(row.lavajato_order_items || [], servicePrices, addonPrices);
+        row.lavajato_order_items = decorateLavaJatoItems(distributeWasherCommissionToItems(row, normalized));
       }
       return orders;
     },
@@ -90,7 +92,7 @@ function ActivityOrder({ order, employeeId }: { order: LavaJatoOrder; employeeId
   return <article className={cn('border rounded-lg p-3 space-y-3', theme.border, theme.cardBg)} aria-label={`Lavagem ${formatOrderNumber(order.numero)}`}>
     <div className="flex justify-between gap-2 items-start"><div className="min-w-0"><div className="flex flex-wrap items-center gap-1.5"><strong className="text-sm">{formatOrderNumber(order.numero)} · {order.placa || 'Sem placa'}</strong>{!expanded && <LavaJatoContractBadge contractId={order.contract_id} contractName={(order.contract_id ? contractNames[order.contract_id] : null) || order.contract_name || null} />}</div><p className={cn('text-xs', theme.textSecondary)}>{order.cliente_nome || 'Cliente não informado'} · {date(order.fim_at)}</p></div><Badge variant="secondary">{LAVAJATO_STATUS.find(s => s.key === order.status)?.label || order.status}</Badge></div>
     <p className="text-xs">Atuação: {order.washer_employee_id === employeeId ? 'Lavador' : 'Responsável por adicional ou etapa'} · Comissão do funcionário: <strong>{money(employeeOrderCommission(order, employeeId))}</strong></p>
-    <ul className="space-y-1 text-sm">{items.map(i => <li key={i.id} className="flex justify-between gap-2"><span>{i.nome || 'Item sem nome'} <span className={theme.textSecondary}>({i.tipo === 'adicional' ? 'Adicional' : 'Serviço'})</span></span><span className="text-right"><span className="block">Valor do serviço: <strong>{money(i.total)}</strong></span><span className={cn('block text-xs', theme.textSecondary)}>Comissão: {money(i.executor_commission_amount)}</span></span></li>)}</ul>
+    <ul className="space-y-1 text-sm">{items.map(i => <li key={i.id} className="flex justify-between gap-2"><span>{i.nome || 'Item sem nome'} <span className={theme.textSecondary}>({i.tipo === 'adicional' ? 'Adicional' : 'Serviço'})</span></span><span className="text-right"><span className="block">Valor do serviço: <strong>{money(itemServiceValue(i))}</strong></span><span className={cn('block text-xs', theme.textSecondary)}>Comissão: {money(i.executor_commission_amount)}</span></span></li>)}</ul>
     {!items.length && <p className="text-xs">Lavador vinculado à ordem; serviços não individualizados neste registro.</p>}
     <p className={cn('text-xs', theme.textSecondary)}>Valor do serviço (lavagem): <strong>{money(orderServiceValue(order, items))}</strong> · Comissão do funcionário: <strong>{money(employeeOrderCommission(order, employeeId))}</strong></p>
     <Button size="sm" variant="outline" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>{expanded ? 'Ocultar detalhes' : 'Ver todos os dados da lavagem'}</Button>
@@ -140,7 +142,7 @@ function OrderData({ order }: { order: LavaJatoOrder }) {
     <h4 className="font-semibold">Todos os serviços e adicionais da ordem</h4>
     {(order.lavajato_order_items || []).map(i => <div key={i.id} className={cn('border rounded p-2 space-y-1', theme.border)}>
       <p className="font-medium">{i.nome} · {i.tipo === 'adicional' ? 'Adicional' : 'Serviço'}</p>
-      <p className="text-xs">Quantidade: {i.quantidade ?? 1} · Unitário: {money(i.preco_unitario)} · Total: {money(i.total)}</p>
+      <p className="text-xs">Quantidade: {i.quantidade ?? 1} · Unitário: {money(i.preco_unitario)} · Total: {money(itemServiceValue(i))}</p>
       <p className="text-xs">Responsável: {i.executor_name || (i.tipo === 'servico' ? order.washer_name : null) || 'Não informado'} · Comissão do item: {i.executor_commission_percent ?? 0}% · {money(i.executor_commission_amount)}</p>
       <p className="text-xs">Etapa: {STAGE_LABEL[i.etapa_status] || i.etapa_status || 'Não informada'} · Início: {date(i.etapa_inicio_at)} · Fim: {date(i.etapa_fim_at)}</p>
     </div>)}

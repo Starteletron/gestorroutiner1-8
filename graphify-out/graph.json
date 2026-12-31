@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-31T20:33:31.722721+00:00",
+  "generated_at": "2026-12-31T20:34:27.507759+00:00",
   "files": [
     {
       "path": "AGENTS.md",
@@ -5159,7 +5159,7 @@
     },
     {
       "path": "src/integrations/supabase/types.ts",
-      "bytes": 670798
+      "bytes": 671304
     },
     {
       "path": "src/integrations/supabase/client.ts",

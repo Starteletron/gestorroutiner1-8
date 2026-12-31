@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-31T21:54:14.535651+00:00",
+  "generated_at": "2026-12-31T22:18:35.315953+00:00",
   "files": [
     {
       "path": "last_part.sql",
@@ -3859,7 +3859,7 @@
     },
     {
       "path": "src/components/app/dp/PayrollEmployeeActivity.tsx",
-      "bytes": 14720
+      "bytes": 15688
     },
     {
       "path": "src/components/app/dp/FileAttachmentButton.tsx",
@@ -4495,11 +4495,11 @@
     },
     {
       "path": "src/components/app/dp/payroll/usePayrollEmployeeDetail.ts",
-      "bytes": 12238
+      "bytes": 12747
     },
     {
       "path": "src/components/app/dp/payroll/PayrollDiariasTab.tsx",
-      "bytes": 4977
+      "bytes": 6900
     },
     {
       "path": "src/components/app/dp/payroll/payroll-export.ts",

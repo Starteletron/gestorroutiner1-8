@@ -252,23 +252,12 @@ export default function LavaJatoApp() {
     };
   }, [app, slug]);
 
-  if (isLoading || sessionLoading) {
+  // O login público não depende da consulta do slug: renderize-o assim que a sessão responder.
+  if (sessionLoading || (!!user && isLoading)) {
     return <Center><Loader2 className="h-8 w-8 animate-spin text-sky-400" /></Center>;
   }
 
-  if (isError || !app) {
-    return (
-      <Center>
-        <div className="text-center space-y-2 px-6">
-          <Droplets className="h-10 w-10 mx-auto text-sky-400" />
-          <h1 className="text-lg font-bold text-foreground">App não encontrado</h1>
-          <p className="text-sm text-muted-foreground">Verifique o endereço informado pelo lava-jato.</p>
-        </div>
-      </Center>
-    );
-  }
-
-  if (!user) {
+  if (!user && !isError && (isLoading || app)) {
     return (
       <Center>
         <div className="text-center space-y-5 px-6 w-full max-w-xs">
@@ -276,7 +265,7 @@ export default function LavaJatoApp() {
             <Droplets className="h-10 w-10 text-sky-400" />
           </div>
           <div>
-            <h1 className="text-xl font-bold text-foreground">{app.app_nome || "Lava-Jato"}</h1>
+            <h1 className="text-xl font-bold text-foreground">{app?.app_nome || "Lava-Jato"}</h1>
             <p className="text-sm text-muted-foreground mt-1">Entre com sua conta de operador para continuar.</p>
           </div>
           <Button
@@ -289,6 +278,18 @@ export default function LavaJatoApp() {
           >
             <LogIn className="h-4 w-4 mr-2" /> Entrar
           </Button>
+        </div>
+      </Center>
+    );
+  }
+
+  if (isError || !app) {
+    return (
+      <Center>
+        <div className="text-center space-y-2 px-6">
+          <Droplets className="h-10 w-10 mx-auto text-sky-400" />
+          <h1 className="text-lg font-bold text-foreground">App não encontrado</h1>
+          <p className="text-sm text-muted-foreground">Verifique o endereço informado pelo lava-jato.</p>
         </div>
       </Center>
     );

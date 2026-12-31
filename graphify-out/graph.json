@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-31T19:30:39.093234+00:00",
+  "generated_at": "2026-12-31T19:39:09.359205+00:00",
   "files": [
     {
       "path": "AGENTS.md",
@@ -6899,7 +6899,7 @@
     },
     {
       "path": "src/components/app/dp/PayrollTab.tsx",
-      "bytes": 16252
+      "bytes": 16984
     },
     {
       "path": "src/components/app/dp/DecimoConfigDialog.tsx",
@@ -7707,7 +7707,7 @@
     },
     {
       "path": "src/components/app/dp/payroll/PayrollPagamentosTab.tsx",
-      "bytes": 10488
+      "bytes": 10762
     },
     {
       "path": "src/components/app/dp/payroll/types.ts",
@@ -7719,7 +7719,7 @@
     },
     {
       "path": "src/components/app/dp/payroll/PayrollSummaryTab.tsx",
-      "bytes": 8813
+      "bytes": 8923
     },
     {
       "path": "src/components/app/dp/payroll/payroll-export.ts",
@@ -7731,7 +7731,7 @@
     },
     {
       "path": "src/components/app/dp/payroll/PayrollTable.tsx",
-      "bytes": 15993
+      "bytes": 28519
     },
     {
       "path": "src/components/app/dp/payroll/PayrollHistoricoTab.tsx",

@@ -16,6 +16,8 @@ interface Props {
 
 export function PayrollDiariasTab({ entries, weekly, theme }: Props) {
   const monthly = entries.filter((e) => (Number(e.diaria_dias) || 0) > 0 || (Number(e.diaria_total) || 0) > 0);
+  // Lançamentos semanais que têm comissão (salvos em rh_weekly_payments ou calculados pelas lavagens).
+  const weeklyCommissions = weekly.filter((w) => (Number(w.commission_amount) || 0) > 0);
   const totalDias = monthly.reduce((s, e) => s + (Number(e.diaria_dias) || 0), 0);
   const totalValor =
     monthly.reduce((s, e) => s + (Number(e.diaria_total) || 0), 0) +
@@ -102,6 +104,43 @@ export function PayrollDiariasTab({ entries, weekly, theme }: Props) {
                     {w.status === "pago" ? "Pago" : "Pendente"}
                   </Badge>
                 </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+
+      <section className="space-y-2">
+        <h3 className="font-semibold">Comissões semanais</h3>
+        {!weeklyCommissions.length ? (
+          <p className={cn("text-sm", theme.textSecondary)}>
+            Nenhuma comissão semanal lançada neste período.
+          </p>
+        ) : (
+          <div className="space-y-2">
+            {weeklyCommissions.map((w) => (
+              <div
+                key={`com-${w.id}`}
+                className={cn("rounded-lg border p-3 space-y-1", theme.border, theme.cardBg)}
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium">
+                      Semana {dayLabel(w.week_start)} a {dayLabel(w.week_end)}
+                    </p>
+                    <p className={cn("text-xs", theme.textSecondary)}>
+                      {w.orders_count != null ? `${w.orders_count} lavagem(ns)` : "Lavagens do período"}
+                      {w.services_total != null ? ` · Serviços ${money(w.services_total)}` : ""}
+                    </p>
+                  </div>
+                  <div className="text-right shrink-0">
+                    <p className="text-sm font-semibold tabular-nums">{money(w.commission_amount)}</p>
+                    <Badge className={w.status === "pago" ? theme.badgePaid : theme.badgePending}>
+                      {w.status === "pago" ? "Pago" : "Pendente"}
+                    </Badge>
+                  </div>
+                </div>
+                {w.notes ? <p className={cn("text-xs", theme.textSecondary)}>{w.notes}</p> : null}
               </div>
             ))}
           </div>

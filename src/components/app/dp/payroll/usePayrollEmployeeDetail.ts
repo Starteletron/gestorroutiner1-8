@@ -225,11 +225,24 @@ async function fetchWeekly(companyId: string, employeeId: string, start: string,
     .order("week_start", { ascending: false });
   if (error) throw error;
   const saved = (data || []) as PayrollWeeklyRow[];
-  // Completa com as semanas calculadas pelas lavagens que ainda não têm lançamento salvo.
+  // Completa com as semanas calculadas pelas lavagens que ainda não têm lançamento salvo e
+  // enriquece os lançamentos salvos com a quantidade de lavagens e o valor dos serviços da
+  // semana (dados que não ficam gravados em rh_weekly_payments).
   const computed = await buildWeeklyFromLavaJato(companyId, employeeId, start, end);
+  const computedByWeek = new Map(computed.map((w) => [w.week_start, w]));
+  const enriched = saved.map((w) => {
+    const calc = computedByWeek.get(w.week_start);
+    if (!calc) return w;
+    return {
+      ...w,
+      orders_count: calc.orders_count,
+      services_total: calc.services_total,
+      notes: w.notes || calc.notes,
+    };
+  });
   const savedWeeks = new Set(saved.map((w) => w.week_start));
   const missing = computed.filter((w) => !savedWeeks.has(w.week_start));
-  return [...saved, ...missing].sort((a, b) => b.week_start.localeCompare(a.week_start));
+  return [...enriched, ...missing].sort((a, b) => b.week_start.localeCompare(a.week_start));
 }
 
 async function fetchBonuses(companyId: string, employeeId: string, start: string, end: string) {

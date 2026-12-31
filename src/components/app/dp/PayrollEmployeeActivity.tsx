@@ -72,13 +72,19 @@ export function PayrollEmployeeActivity({ companyId, employeeId, start, end, day
       return orders;
     },
   });
-  const orders = (query.data || []).filter(o => inDailyRange(o.fim_at, dayStart, dayEnd));
+  // O detalhamento de comissões mostra somente as lavagens que de fato geraram comissão
+  // para o funcionário (lavagem sem comissão não entra na lista).
+  const orders = (query.data || [])
+    .filter(o => inDailyRange(o.fim_at, dayStart, dayEnd))
+    .filter(o => employeeOrderCommission(o, employeeId) > 0);
+  const totalCommission = orders.reduce((sum, o) => sum + employeeOrderCommission(o, employeeId), 0);
+  const totalServices = orders.reduce((sum, o) => sum + orderServiceValue(o, o.lavajato_order_items || []), 0);
   return <section className="space-y-3" aria-label="Serviços executados pelo funcionário">
     <h3 className="font-semibold">Serviços e lavagens do funcionário</h3>
-    <p className={cn('text-xs', theme.textSecondary)}>Lavagens concluídas no período selecionado, pela data de conclusão em Brasília. Inclui as lavagens dele e os adicionais ou etapas em que ele foi responsável, mesmo sem comissão. Os valores não alteram a folha salva.</p>
+    <p className={cn('text-xs', theme.textSecondary)}>Lavagens concluídas no período selecionado, pela data de conclusão em Brasília, que geraram comissão para este funcionário. Os valores não alteram a folha salva.</p>
     {query.isPending ? <p role="status">Carregando serviços...</p> : query.isError ? <div role="alert"><p>Não foi possível carregar os serviços.</p><Button variant="outline" onClick={() => query.refetch()}>Tentar carregar serviços novamente</Button></div> : <>
-      <p className="text-sm">{orders.length} lavagem(ns) · Comissão registrada: <strong>{money(orders.reduce((sum, o) => sum + employeeOrderCommission(o, employeeId), 0))}</strong></p>
-      {!orders.length && <p className={theme.textSecondary}>Nenhuma lavagem ou adicional deste funcionário no período.</p>}
+      <p className="text-sm">{orders.length} lavagem(ns) com comissão · Comissão calculada: <strong>{money(totalCommission)}</strong> · Valor dos serviços: <strong>{money(totalServices)}</strong></p>
+      {!orders.length && <p className={theme.textSecondary}>Nenhuma lavagem com comissão deste funcionário no período.</p>}
       {orders.map(order => <ActivityOrder key={order.id} order={order} employeeId={employeeId} />)}
     </>}
   </section>;
@@ -89,12 +95,40 @@ function ActivityOrder({ order, employeeId }: { order: LavaJatoOrder; employeeId
   const [expanded, setExpanded] = useState(false);
   const items = employeeOrderItems(order, employeeId);
   const { data: contractNames = {} } = useLavaJatoContractNames(order.company_id, !!order.contract_id);
+  const commission = employeeOrderCommission(order, employeeId);
+  const serviceValue = orderServiceValue(order, order.lavajato_order_items || []);
   return <article className={cn('border rounded-lg p-3 space-y-3', theme.border, theme.cardBg)} aria-label={`Lavagem ${formatOrderNumber(order.numero)}`}>
-    <div className="flex justify-between gap-2 items-start"><div className="min-w-0"><div className="flex flex-wrap items-center gap-1.5"><strong className="text-sm">{formatOrderNumber(order.numero)} · {order.placa || 'Sem placa'}</strong>{!expanded && <LavaJatoContractBadge contractId={order.contract_id} contractName={(order.contract_id ? contractNames[order.contract_id] : null) || order.contract_name || null} />}</div><p className={cn('text-xs', theme.textSecondary)}>{order.cliente_nome || 'Cliente não informado'} · {date(order.fim_at)}</p></div><Badge variant="secondary">{LAVAJATO_STATUS.find(s => s.key === order.status)?.label || order.status}</Badge></div>
-    <p className="text-xs">Atuação: {order.washer_employee_id === employeeId ? 'Lavador' : 'Responsável por adicional ou etapa'} · Comissão do funcionário: <strong>{money(employeeOrderCommission(order, employeeId))}</strong></p>
-    <ul className="space-y-1 text-sm">{items.map(i => <li key={i.id} className="flex justify-between gap-2"><span>{i.nome || 'Item sem nome'} <span className={theme.textSecondary}>({i.tipo === 'adicional' ? 'Adicional' : 'Serviço'})</span></span><span className="text-right"><span className="block">Valor do serviço: <strong>{money(itemServiceValue(i))}</strong></span><span className={cn('block text-xs', theme.textSecondary)}>Comissão: {money(i.executor_commission_amount)}</span></span></li>)}</ul>
+    <div className="flex justify-between gap-2 items-start">
+      <div className="min-w-0">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <strong className="text-sm">{formatOrderNumber(order.numero)} · {order.placa || 'Sem placa'}</strong>
+          {!expanded && <LavaJatoContractBadge contractId={order.contract_id} contractName={(order.contract_id ? contractNames[order.contract_id] : null) || order.contract_name || null} />}
+        </div>
+        <p className={cn('text-xs', theme.textSecondary)}>{order.cliente_nome || 'Cliente não informado'} · {date(order.fim_at)}</p>
+      </div>
+      <div className="text-right shrink-0">
+        <p className="text-base font-bold tabular-nums">{money(commission)}</p>
+        <p className={cn('text-[11px]', theme.textSecondary)}>Comissão calculada</p>
+      </div>
+    </div>
+    <div className="flex flex-wrap items-center gap-2">
+      <Badge variant="secondary">{LAVAJATO_STATUS.find(s => s.key === order.status)?.label || order.status}</Badge>
+      <span className="text-xs">Atuação: {order.washer_employee_id === employeeId ? 'Lavador' : 'Responsável por adicional ou etapa'}</span>
+    </div>
+    <ul className="space-y-1 text-sm">
+      {items.map(i => {
+        const itemCommission = Number(i.executor_commission_amount || 0);
+        return <li key={i.id} className="flex justify-between gap-2">
+          <span>{i.nome || 'Item sem nome'} <span className={theme.textSecondary}>({i.tipo === 'adicional' ? 'Adicional' : 'Serviço'})</span></span>
+          <span className="text-right">
+            <span className="block">Valor do serviço: <strong>{money(itemServiceValue(i))}</strong></span>
+            {itemCommission > 0 && <span className={cn('block text-xs', theme.textSecondary)}>Comissão: {money(itemCommission)}</span>}
+          </span>
+        </li>;
+      })}
+    </ul>
     {!items.length && <p className="text-xs">Lavador vinculado à ordem; serviços não individualizados neste registro.</p>}
-    <p className={cn('text-xs', theme.textSecondary)}>Valor do serviço (lavagem): <strong>{money(orderServiceValue(order, items))}</strong> · Comissão do funcionário: <strong>{money(employeeOrderCommission(order, employeeId))}</strong></p>
+    <p className={cn('text-xs', theme.textSecondary)}>Valor do serviço (lavagem): <strong>{money(serviceValue)}</strong> · Comissão do funcionário: <strong>{money(commission)}</strong></p>
     <Button size="sm" variant="outline" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>{expanded ? 'Ocultar detalhes' : 'Ver todos os dados da lavagem'}</Button>
     {expanded && <OrderData order={order} />}
   </article>;

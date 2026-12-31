@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import type { PayrollEntryRow, PayrollPaymentRow, PayrollWeeklyRow } from "./types";
+import { employeeOrderCommission } from "@/lib/payroll-activity";
 
 export interface PayrollBonusRow {
   id: string;
@@ -87,6 +88,94 @@ async function fetchPayments(companyId: string, entryIds: string[]) {
   return rows;
 }
 
+/** Data (YYYY-MM-DD) em Brasília a partir de um timestamp ISO. */
+function brasiliaDate(iso: string | null | undefined): string {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  return d.toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
+}
+
+/** Segunda-feira (YYYY-MM-DD) da semana de uma data YYYY-MM-DD. */
+function mondayOf(ymd: string): string {
+  const [y, m, d] = ymd.split("-").map(Number);
+  const date = new Date(Date.UTC(y, m - 1, d));
+  const dow = date.getUTCDay(); // 0 = domingo
+  const diff = dow === 0 ? -6 : 1 - dow;
+  date.setUTCDate(date.getUTCDate() + diff);
+  return date.toISOString().slice(0, 10);
+}
+
+function addDaysYmd(ymd: string, days: number): string {
+  const [y, m, d] = ymd.split("-").map(Number);
+  const date = new Date(Date.UTC(y, m - 1, d));
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().slice(0, 10);
+}
+
+/**
+ * Quando ainda não há pagamentos semanais salvos em rh_weekly_payments, monta as
+ * comissões semanais a partir das lavagens concluídas do funcionário no período,
+ * agrupadas por semana (segunda a domingo). Assim a aba "Comissões semanais" do
+ * detalhamento nunca fica vazia enquanto houver lavagens com comissão.
+ */
+async function buildWeeklyFromLavaJato(
+  companyId: string,
+  employeeId: string,
+  start: string,
+  end: string,
+): Promise<PayrollWeeklyRow[]> {
+  const rows: any[] = [];
+  for (let offset = 0; ; offset += PAGE) {
+    const { data, error } = await (supabase as any)
+      .from("lavajato_orders")
+      .select(
+        "id, fim_at, washer_employee_id, washer_name, washer_commission_percent, washer_commission_amount, lavajato_order_items(id, tipo, total, executor_employee_id, executor_name, executor_commission_percent, executor_commission_amount)",
+      )
+      .eq("company_id", companyId)
+      .in("status", ["aguardando_retirada", "finalizada"])
+      .gte("fim_at", `${start}-01T00:00:00-03:00`)
+      .lt("fim_at", `${nextMonthStart(end)}T00:00:00-03:00`)
+      .order("fim_at")
+      .order("id")
+      .range(offset, offset + PAGE - 1);
+    if (error) throw error;
+    rows.push(...(data || []));
+    if (!data || data.length < PAGE) break;
+  }
+
+  const byWeek = new Map<string, { commission: number; count: number }>();
+  rows.forEach((order) => {
+    const commission = Number(employeeOrderCommission(order, employeeId)) || 0;
+    if (commission <= 0) return;
+    const day = brasiliaDate(order.fim_at);
+    if (!day) return;
+    const weekStart = mondayOf(day);
+    const current = byWeek.get(weekStart) || { commission: 0, count: 0 };
+    current.commission = Math.round((current.commission + commission) * 100) / 100;
+    current.count += 1;
+    byWeek.set(weekStart, current);
+  });
+
+  return Array.from(byWeek.entries())
+    .map(([weekStart, info]) => ({
+      id: `lavajato-${weekStart}`,
+      week_start: weekStart,
+      week_end: addDaysYmd(weekStart, 6),
+      diaria_days: 0,
+      diaria_amount: 0,
+      commission_amount: info.commission,
+      extra_amount: 0,
+      discount_amount: 0,
+      total_amount: info.commission,
+      status: "pendente",
+      paid_at: null,
+      payment_method: null,
+      notes: `Calculado pelas lavagens concluídas (${info.count} lavagem(ns))`,
+    }))
+    .sort((a, b) => b.week_start.localeCompare(a.week_start));
+}
+
 async function fetchWeekly(companyId: string, employeeId: string, start: string, end: string) {
   // week_start é DATE: usa intervalo [primeiro dia do mês inicial, primeiro dia do mês seguinte)
   // para nunca montar datas inválidas como "2026-02-31".
@@ -101,7 +190,9 @@ async function fetchWeekly(companyId: string, employeeId: string, start: string,
     .lt("week_start", nextMonthStart(end))
     .order("week_start", { ascending: false });
   if (error) throw error;
-  return (data || []) as PayrollWeeklyRow[];
+  const saved = (data || []) as PayrollWeeklyRow[];
+  if (saved.length) return saved;
+  return buildWeeklyFromLavaJato(companyId, employeeId, start, end);
 }
 
 async function fetchBonuses(companyId: string, employeeId: string, start: string, end: string) {

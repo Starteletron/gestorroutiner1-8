@@ -1,4 +1,4 @@
-import { useId } from "react";
+import { useId, useState } from "react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
@@ -9,6 +9,19 @@ import type { PayrollEntryRow, PayrollPaymentRow, PayrollWeeklyRow } from "./typ
 
 const money = (v: number) =>
   new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(Number(v) || 0);
+
+const MAX_INTERVAL_DAYS = 60;
+
+/** Data de hoje em Brasília no formato YYYY-MM-DD. */
+const todayYmd = () => new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
+
+/** Soma (ou subtrai) dias a uma data YYYY-MM-DD sem sofrer com fuso horário. */
+const shiftYmd = (ymd: string, days: number) => {
+  const [y, m, d] = ymd.split("-").map(Number);
+  const date = new Date(Date.UTC(y, m - 1, d));
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().slice(0, 10);
+};
 
 export interface PayrollFilters {
   start: string;
@@ -41,6 +54,7 @@ export function PayrollSummaryTab({
   dirty,
 }: Props) {
   const uid = useId();
+  const [intervalDays, setIntervalDays] = useState("");
   const composition = entries.reduce(
     (acc, e) => {
       const s = salaryPaymentSummary(e.id, Number(e.total) || 0, payments);
@@ -131,7 +145,14 @@ export function PayrollSummaryTab({
             id={`${uid}-day-start`}
             type="date"
             value={filters.dayStart}
-            onChange={(e) => filters.setFilter("salarios_dia_inicio", e.target.value)}
+            onChange={(e) => {
+              const value = e.target.value;
+              filters.setFilter("salarios_dia_inicio", value);
+              // Mantém o intervalo dentro do limite de 60 dias.
+              if (value && filters.dayEnd && filters.dayEnd > shiftYmd(value, MAX_INTERVAL_DAYS - 1)) {
+                filters.setFilter("salarios_dia_fim", shiftYmd(value, MAX_INTERVAL_DAYS - 1));
+              }
+            }}
             className={theme.selectClass}
           />
         </div>
@@ -141,18 +162,93 @@ export function PayrollSummaryTab({
             id={`${uid}-day-end`}
             type="date"
             value={filters.dayEnd}
-            onChange={(e) => filters.setFilter("salarios_dia_fim", e.target.value)}
+            onChange={(e) => {
+              const value = e.target.value;
+              filters.setFilter("salarios_dia_fim", value);
+              // Mantém o intervalo dentro do limite de 60 dias.
+              if (value && filters.dayStart && filters.dayStart < shiftYmd(value, -(MAX_INTERVAL_DAYS - 1))) {
+                filters.setFilter("salarios_dia_inicio", shiftYmd(value, -(MAX_INTERVAL_DAYS - 1)));
+              }
+            }}
             className={theme.selectClass}
           />
         </div>
       </div>
+      <div className="space-y-2">
+        <Label htmlFor={`${uid}-interval`}>Intervalo de dias (até {MAX_INTERVAL_DAYS} dias)</Label>
+        <div className="flex flex-wrap items-center gap-2">
+          <Input
+            id={`${uid}-interval`}
+            type="number"
+            min={1}
+            max={MAX_INTERVAL_DAYS}
+            step={1}
+            inputMode="numeric"
+            placeholder="Ex.: 30"
+            value={intervalDays}
+            onChange={(e) => setIntervalDays(e.target.value)}
+            className={cn("w-24", theme.selectClass)}
+          />
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              const n = Math.floor(Number(intervalDays) || 0);
+              if (n < 1) return;
+              const days = Math.min(MAX_INTERVAL_DAYS, n);
+              setIntervalDays(String(days));
+              const end = todayYmd();
+              filters.setFilter("salarios_dia_inicio", shiftYmd(end, -(days - 1)));
+              filters.setFilter("salarios_dia_fim", end);
+            }}
+          >
+            Aplicar intervalo
+          </Button>
+          {[7, 15, 30, 60].map((d) => (
+            <Button
+              key={d}
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                setIntervalDays(String(d));
+                const end = todayYmd();
+                filters.setFilter("salarios_dia_inicio", shiftYmd(end, -(d - 1)));
+                filters.setFilter("salarios_dia_fim", end);
+              }}
+            >
+              Últimos {d} dias
+            </Button>
+          ))}
+        </div>
+        {filters.dayStart && filters.dayEnd && filters.dayStart <= filters.dayEnd && (
+          <p className={cn("text-xs", theme.textSecondary)}>
+            Intervalo selecionado:{" "}
+            {Math.round(
+              (Date.parse(`${filters.dayEnd}T00:00:00Z`) - Date.parse(`${filters.dayStart}T00:00:00Z`)) /
+                86400000,
+            ) + 1}{" "}
+            dia(s) — de {filters.dayStart.split("-").reverse().join("/")} a{" "}
+            {filters.dayEnd.split("-").reverse().join("/")}.
+          </p>
+        )}
+      </div>
       <p className={cn("text-xs", theme.textSecondary)}>
         As datas filtram o histórico pela data do pagamento e as lavagens pela conclusão em Brasília,
         incluindo o dia inicial e final. Para consultar um único dia, use a mesma data nos dois
-        campos. Sem datas, aparecem todos os registros das competências escolhidas.
+        campos. O intervalo pode ter até {MAX_INTERVAL_DAYS} dias. Sem datas, aparecem todos os
+        registros das competências escolhidas.
       </p>
       {(filters.dayStart || filters.dayEnd) && (
-        <Button variant="ghost" size="sm" onClick={filters.clearDays}>
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => {
+            setIntervalDays("");
+            filters.clearDays();
+          }}
+        >
           Limpar filtro de dias
         </Button>
       )}

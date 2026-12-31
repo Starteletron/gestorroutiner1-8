@@ -3168,6 +3168,7 @@ export type Database = {
           emitir_nf: boolean
           fiscal_invoice_id: string | null
           forma_pagamento: string | null
+          forma_pagamento_detalhe: Json | null
           gross_amount: number | null
           hora_lancamento: string | null
           id: string
@@ -3225,6 +3226,7 @@ export type Database = {
           emitir_nf?: boolean
           fiscal_invoice_id?: string | null
           forma_pagamento?: string | null
+          forma_pagamento_detalhe?: Json | null
           gross_amount?: number | null
           hora_lancamento?: string | null
           id?: string
@@ -3281,6 +3283,7 @@ export type Database = {
           emitir_nf?: boolean
           fiscal_invoice_id?: string | null
           forma_pagamento?: string | null
+          forma_pagamento_detalhe?: Json | null
           gross_amount?: number | null
           hora_lancamento?: string | null
           id?: string
@@ -6520,6 +6523,7 @@ export type Database = {
           data_despesa: string
           descricao: string
           forma_pagamento: string | null
+          forma_pagamento_detalhe: Json | null
           foto_url: string | null
           id: string
           member_id: string
@@ -6538,6 +6542,7 @@ export type Database = {
           data_despesa?: string
           descricao: string
           forma_pagamento?: string | null
+          forma_pagamento_detalhe?: Json | null
           foto_url?: string | null
           id?: string
           member_id: string
@@ -6555,6 +6560,7 @@ export type Database = {
           data_despesa?: string
           descricao?: string
           forma_pagamento?: string | null
+          forma_pagamento_detalhe?: Json | null
           foto_url?: string | null
           id?: string
           member_id?: string
@@ -15821,6 +15827,104 @@ export type Database = {
           },
         ]
       }
+      rh_weekly_payments: {
+        Row: {
+          beneficiary_key: string
+          beneficiary_name: string
+          beneficiary_type: string
+          commission_amount: number
+          company_id: string
+          created_at: string
+          created_by: string | null
+          diaria_amount: number
+          diaria_days: number
+          discount_amount: number
+          employee_id: string | null
+          extra_amount: number
+          id: string
+          notes: string | null
+          paid_at: string | null
+          paid_by: string | null
+          payment_method: string | null
+          status: string
+          total_amount: number
+          updated_at: string
+          week_end: string
+          week_start: string
+        }
+        ComputedFields: never
+        Insert: {
+          beneficiary_key: string
+          beneficiary_name: string
+          beneficiary_type?: string
+          commission_amount?: number
+          company_id: string
+          created_at?: string
+          created_by?: string | null
+          diaria_amount?: number
+          diaria_days?: number
+          discount_amount?: number
+          employee_id?: string | null
+          extra_amount?: number
+          id?: string
+          notes?: string | null
+          paid_at?: string | null
+          paid_by?: string | null
+          payment_method?: string | null
+          status?: string
+          total_amount?: number
+          updated_at?: string
+          week_end: string
+          week_start: string
+        }
+        Update: {
+          beneficiary_key?: string
+          beneficiary_name?: string
+          beneficiary_type?: string
+          commission_amount?: number
+          company_id?: string
+          created_at?: string
+          created_by?: string | null
+          diaria_amount?: number
+          diaria_days?: number
+          discount_amount?: number
+          employee_id?: string | null
+          extra_amount?: number
+          id?: string
+          notes?: string | null
+          paid_at?: string | null
+          paid_by?: string | null
+          payment_method?: string | null
+          status?: string
+          total_amount?: number
+          updated_at?: string
+          week_end?: string
+          week_start?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rh_weekly_payments_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "rh_weekly_payments_employee_id_fkey"
+            columns: ["employee_id"]
+            isOneToOne: false
+            referencedRelation: "employees"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "rh_weekly_payments_employee_id_fkey"
+            columns: ["employee_id"]
+            isOneToOne: false
+            referencedRelation: "employees_safe"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       routine_template_subtasks: {
         Row: {
           created_at: string
@@ -18584,6 +18688,8 @@ export type Database = {
           kit_components_snapshot: Json | null
           kit_replacement_serial_id: string | null
           ncm: string | null
+          nota_numero: string | null
+          nota_qty_original: number | null
           order_item_id: string | null
           product_id: string
           product_name: string
@@ -18608,6 +18714,8 @@ export type Database = {
           kit_components_snapshot?: Json | null
           kit_replacement_serial_id?: string | null
           ncm?: string | null
+          nota_numero?: string | null
+          nota_qty_original?: number | null
           order_item_id?: string | null
           product_id: string
           product_name: string
@@ -18631,6 +18739,8 @@ export type Database = {
           kit_components_snapshot?: Json | null
           kit_replacement_serial_id?: string | null
           ncm?: string | null
+          nota_numero?: string | null
+          nota_qty_original?: number | null
           order_item_id?: string | null
           product_id?: string
           product_name?: string
@@ -18747,6 +18857,8 @@ export type Database = {
           expedition_id: string | null
           id: string
           ncm: string | null
+          nota_numero: string | null
+          nota_qty_original: number | null
           product_code: string
           product_description: string
           quantity: number
@@ -18760,6 +18872,8 @@ export type Database = {
           expedition_id?: string | null
           id?: string
           ncm?: string | null
+          nota_numero?: string | null
+          nota_qty_original?: number | null
           product_code: string
           product_description: string
           quantity: number
@@ -18772,6 +18886,8 @@ export type Database = {
           expedition_id?: string | null
           id?: string
           ncm?: string | null
+          nota_numero?: string | null
+          nota_qty_original?: number | null
           product_code?: string
           product_description?: string
           quantity?: number
@@ -18798,12 +18914,14 @@ export type Database = {
           created_at: string
           created_by: string | null
           data_venda: string | null
+          expedicao_parcial: boolean
           fotos: string[] | null
           id: string
           issuer_company_id: string | null
           nfe_details: Json | null
           nota_fiscal_url: string | null
           nota_fiscal_xml_url: string | null
+          notas_fiscais: NonNullable<Json>
           numero_nota: string | null
           observacao: string | null
           pedido_numero: string | null
@@ -18831,12 +18949,14 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           data_venda?: string | null
+          expedicao_parcial?: boolean
           fotos?: string[] | null
           id?: string
           issuer_company_id?: string | null
           nfe_details?: Json | null
           nota_fiscal_url?: string | null
           nota_fiscal_xml_url?: string | null
+          notas_fiscais?: NonNullable<Json>
           numero_nota?: string | null
           observacao?: string | null
           pedido_numero?: string | null
@@ -18863,12 +18983,14 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           data_venda?: string | null
+          expedicao_parcial?: boolean
           fotos?: string[] | null
           id?: string
           issuer_company_id?: string | null
           nfe_details?: Json | null
           nota_fiscal_url?: string | null
           nota_fiscal_xml_url?: string | null
+          notas_fiscais?: NonNullable<Json>
           numero_nota?: string | null
           observacao?: string | null
           pedido_numero?: string | null
@@ -20479,6 +20601,7 @@ export type Database = {
         Args: { p_company_id: string; p_tipo: string }
         Returns: string
       }
+      normalize_sefaz_competencia: { Args: { p: string }; Returns: string }
       process_merchandise_return: {
         Args: {
           p_expedition_id: string

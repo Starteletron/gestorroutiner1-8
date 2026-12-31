@@ -1,6 +1,6 @@
 # Design system
 
-Generated: 2026-12-31T18:06:08.696168+00:00
+Generated: 2026-12-31T18:39:53.922016+00:00
 
 ## Tokens
 - --background: 214 32% 93% (src/index.css)

@@ -76,10 +76,10 @@ export const useRhWeeklyPayrollData = (companyId: string | undefined, weekStart:
       const endDate = new Date(`${weekEnd}T00:00:00-03:00`);
       endDate.setDate(endDate.getDate() + 1);
       const endIso = endDate.toISOString();
-      return fetchAll<RhLavaOrder>((from, to) =>
+      const rows = await fetchAll<RhLavaOrder>((from, to) =>
         (supabase as any)
           .from("lavajato_orders")
-          .select("id, fim_at, washer_employee_id, washer_name, washer_commission_amount, lavajato_order_items(tipo, executor_employee_id, executor_name, executor_commission_amount)")
+          .select("id, fim_at, washer_employee_id, washer_name, washer_commission_percent, washer_commission_amount, lavajato_order_items(id, tipo, total, executor_employee_id, executor_name, executor_commission_amount)")
           .eq("company_id", companyId!)
           .in("status", ["aguardando_retirada", "finalizada"])
           .gte("fim_at", startIso)
@@ -88,6 +88,44 @@ export const useRhWeeklyPayrollData = (companyId: string | undefined, weekStart:
           .order("id")
           .range(from, to)
       );
+      // O banco guarda a comissão do lavador no cabeçalho da ordem; rateia entre os serviços
+      // para o detalhamento exibir o valor em cada item em vez de R$ 0,00.
+      return rows.map((order: any) => {
+        const washerAmount = Number(order.washer_commission_amount ?? 0);
+        const items: any[] = Array.isArray(order.lavajato_order_items) ? order.lavajato_order_items : [];
+        if (washerAmount <= 0 || !items.length) return order;
+        const services = items.filter(
+          (it) =>
+            it.tipo === "servico" &&
+            Number(it.executor_commission_amount ?? 0) <= 0 &&
+            (!it.executor_employee_id || it.executor_employee_id === order.washer_employee_id),
+        );
+        if (!services.length) return order;
+        const totalService = services.reduce((sum, it) => sum + Math.max(Number(it.total ?? 0), 0), 0);
+        let remaining = washerAmount;
+        const shares = new Map<string, number>();
+        services.forEach((it, index) => {
+          const isLast = index === services.length - 1;
+          const share = isLast
+            ? Math.round(remaining * 100) / 100
+            : Math.round((totalService > 0 ? (washerAmount * Math.max(Number(it.total ?? 0), 0)) / totalService : washerAmount / services.length) * 100) / 100;
+          remaining = Math.round((remaining - share) * 100) / 100;
+          shares.set(it.id, share);
+        });
+        return {
+          ...order,
+          lavajato_order_items: items.map((it) =>
+            shares.has(it.id)
+              ? {
+                  ...it,
+                  executor_employee_id: it.executor_employee_id || order.washer_employee_id || null,
+                  executor_name: it.executor_name || order.washer_name || null,
+                  executor_commission_amount: shares.get(it.id),
+                }
+              : it,
+          ),
+        };
+      });
     },
   });
 

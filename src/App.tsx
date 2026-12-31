@@ -128,6 +128,7 @@ import RhFuncionarios from "./pages/cliente/rh/RhFuncionarios";
 import RhSalarios from "./pages/cliente/rh/RhSalarios";
 import RhSalariosFolha from "./pages/cliente/rh/RhSalariosFolha";
 import RhSalariosDiarias from "./pages/cliente/rh/RhSalariosDiarias";
+import RhComissaoDetalhamento from "./pages/cliente/rh/RhComissaoDetalhamento";
 import RhMetas from "./pages/cliente/rh/RhMetas";
 import RhAdiantamentos from "./pages/cliente/rh/RhAdiantamentos";
 import RhContratos from "./pages/cliente/rh/RhContratos";
@@ -339,8 +340,10 @@ const App = () => {
                           <Route path="rh/salarios" element={<RhSalarios />} />
                           <Route path="rh/salarios/folha" element={<RhSalariosFolha />} />
                           <Route path="rh/salarios/diarias" element={<RhSalariosDiarias />} />
+                          <Route path="rh/salarios/comissao" element={<RhComissaoDetalhamento />} />
                           <Route path="salarios/folha" element={<RhSalariosFolha />} />
                           <Route path="salarios/diarias" element={<RhSalariosDiarias />} />
+                          <Route path="salarios/comissao" element={<RhComissaoDetalhamento />} />
                           <Route path="rh/metas" element={<RhMetas />} />
                           <Route path="rh/adiantamentos" element={<RhAdiantamentos />} />
                           <Route path="rh/contratos" element={<RhContratos />} />

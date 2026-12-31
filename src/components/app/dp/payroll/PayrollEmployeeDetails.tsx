@@ -1,10 +1,10 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Plus, Wallet, ReceiptText } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { PayrollTableEmployee } from "./types";
-import { PayrollCommissionBreakdownDialog } from "./PayrollCommissionBreakdownDialog";
 
 const formatCurrency = (value: number) =>
   new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(Number(value) || 0);
@@ -30,8 +30,8 @@ export function PayrollEmployeeDetails({
   onInputChange,
   onOpenEmployee,
 }: Props) {
+  const navigate = useNavigate();
   const [forceDesconto, setForceDesconto] = useState(false);
-  const [showBreakdown, setShowBreakdown] = useState(false);
 
   const inputCls = cn(
     "h-9 text-sm text-right tabular-nums rounded-lg",
@@ -96,7 +96,11 @@ export function PayrollEmployeeDetails({
                 {companyId && (
                   <button
                     type="button"
-                    onClick={() => setShowBreakdown(true)}
+                    onClick={() =>
+                      navigate(
+                        `/cliente/rh/salarios/comissao?employeeId=${encodeURIComponent(emp.id)}&month=${encodeURIComponent(selectedMonth)}`,
+                      )
+                    }
                     className={cn(
                       "inline-flex items-center gap-1 text-[11px] font-semibold rounded-md px-1.5 py-0.5 transition-colors",
                       isDark
@@ -299,17 +303,6 @@ export function PayrollEmployeeDetails({
         </div>
       </div>
 
-      {companyId && (
-        <PayrollCommissionBreakdownDialog
-          open={showBreakdown}
-          onOpenChange={setShowBreakdown}
-          companyId={companyId}
-          employee={emp}
-          month={selectedMonth}
-          entryCommission={Number(entry.comissao) || 0}
-          isDark={isDark}
-        />
-      )}
     </div>
   );
 }

@@ -1,43 +1,44 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { lavaJatoPayByEmployee, type PayrollOrder } from "@/lib/payroll-rules";
+import { normalizeLavaJatoItems, fetchItemPriceLookups, orderServiceValue, type PriceLookup } from "@/lib/lavajato-item-values";
 
 const PAGE = 500;
 
 /**
  * Normaliza os itens da lavagem: o valor do serviço é o `total` gravado no item e, quando ele
- * vier vazio/zero, usa `preco_unitario × quantidade` (o preço real do serviço na lavagem).
- * `valor_servico` fica explícito para o detalhamento nunca exibir R$ 0,00 tendo preço.
+ * vier vazio/zero, usa `preco_unitario × quantidade` e, por fim, o preço cadastrado do serviço
+ * em `lavajato_services` / `lavajato_addons`. `valor_servico` fica explícito para o detalhamento
+ * nunca exibir R$ 0,00 tendo preço.
  */
-const normalizeItems = (items: any[]): any[] =>
-  items.map((it) => {
-    const quantidade = Number(it.quantidade ?? 1) || 1;
-    const precoUnitario = Number(it.preco_unitario ?? 0) || 0;
-    const totalInformado = Number(it.total ?? 0) || 0;
-    const total = totalInformado > 0 ? totalInformado : Math.round(precoUnitario * quantidade * 100) / 100;
-    return {
-      ...it,
-      quantidade,
-      preco_unitario: precoUnitario,
-      total,
-      // Aliases para o detalhamento: valor do serviço (faturamento) nunca fica zerado tendo preço.
-      valor_servico: total,
-      valor_total: total,
-      valor: total,
-    };
-  });
+const normalizeItems = (items: any[], servicePrices: PriceLookup = {}, addonPrices: PriceLookup = {}): any[] =>
+  normalizeLavaJatoItems(items, servicePrices, addonPrices);
 
 /**
  * O banco grava a comissão do lavador no cabeçalho da ordem (washer_commission_amount) e só
  * preenche executor_commission_amount nos adicionais. Para o detalhamento mostrar o valor em
  * cada serviço, rateamos a comissão do lavador entre os serviços executados por ele.
  */
-const distributeWasherCommission = (rows: PayrollOrder[]): PayrollOrder[] =>
+const distributeWasherCommission = (
+  rows: PayrollOrder[],
+  servicePrices: PriceLookup = {},
+  addonPrices: PriceLookup = {},
+): PayrollOrder[] =>
   rows.map((order: any) => {
     const washerAmount = Number(order.washer_commission_amount ?? 0);
     const washerPercent = Number(order.washer_commission_percent ?? 0);
-    const items = normalizeItems(Array.isArray(order.lavajato_order_items) ? order.lavajato_order_items : []);
-    const base = { ...order, lavajato_order_items: items };
+    const items = normalizeItems(
+      Array.isArray(order.lavajato_order_items) ? order.lavajato_order_items : [],
+      servicePrices,
+      addonPrices,
+    );
+    const base = {
+      ...order,
+      lavajato_order_items: items,
+      // Valor do serviço da lavagem (faturamento), nunca a comissão.
+      valor_servico: orderServiceValue(order, items),
+      valor_total: orderServiceValue(order, items),
+    };
     if (!items.length || washerAmount <= 0) return base;
 
     const serviceItems = items.filter(
@@ -85,7 +86,7 @@ export const fetchLavaJatoMonthOrders = async (companyId: string, month: string)
   for (let page = 0; ; page++) {
     const { data, error } = await (supabase as any)
       .from("lavajato_orders")
-      .select("id, numero, placa, cliente_nome, entrada_at, inicio_at, fim_at, saida_at, status, subtotal, desconto_tipo, desconto_valor, total, washer_employee_id, washer_name, washer_commission_percent, washer_commission_amount, lavajato_order_items(id, tipo, nome, quantidade, preco_unitario, total, executor_employee_id, executor_name, executor_commission_percent, executor_commission_amount)")
+      .select("id, numero, placa, cliente_nome, entrada_at, inicio_at, fim_at, saida_at, status, subtotal, desconto_tipo, desconto_valor, total, washer_employee_id, washer_name, washer_commission_percent, washer_commission_amount, lavajato_order_items(id, tipo, nome, quantidade, preco_unitario, total, service_id, addon_id, executor_employee_id, executor_name, executor_commission_percent, executor_commission_amount)")
       .eq("company_id", companyId)
       .in("status", ["aguardando_retirada", "finalizada"])
       .gte("fim_at", `${month}-01T00:00:00-03:00`)
@@ -97,7 +98,10 @@ export const fetchLavaJatoMonthOrders = async (companyId: string, month: string)
     rows.push(...((data || []) as PayrollOrder[]));
     if (!data || data.length < PAGE) break;
   }
-  return distributeWasherCommission(rows);
+  // Preços cadastrados dos serviços/adicionais: recupera o valor real quando o item veio zerado.
+  const allItems = rows.flatMap((o: any) => (Array.isArray(o.lavajato_order_items) ? o.lavajato_order_items : []));
+  const { servicePrices, addonPrices } = await fetchItemPriceLookups(supabase, allItems);
+  return distributeWasherCommission(rows, servicePrices, addonPrices);
 };
 
 export type LavaJatoPayMap = ReturnType<typeof lavaJatoPayByEmployee>;

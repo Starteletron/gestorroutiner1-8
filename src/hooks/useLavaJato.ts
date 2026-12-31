@@ -4,6 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { activePaymentMethods, normalizePaymentMethod, paymentMethodLabel, toDbPaymentMethod } from "@/lib/payment-methods";
 import { createReceitaFromSale, registerSalePayment } from "@/lib/sales-to-financeiro";
+import { normalizeLavaJatoItems, fetchItemPriceLookups } from "@/lib/lavajato-item-values";
 
 export type LavaJatoStatus =
   | "aguardando"
@@ -376,6 +377,20 @@ export const useLavaJatoOrders = (
           row.contract_start_date = c.start_date ?? null;
           row.contract_end_date = c.end_date ?? null;
         }
+      }
+      // Valor real do serviço em cada item (total gravado, preço unitário × quantidade e, por
+      // fim, o preço cadastrado do serviço/adicional). Também expõe `valor_servico`/`valor_total`/
+      // `valor` para que qualquer tela de detalhamento nunca mostre R$ 0,00 tendo preço.
+      const allItems = rows.flatMap((r: any) => (Array.isArray(r.lavajato_order_items) ? r.lavajato_order_items : []));
+      const { servicePrices, addonPrices } = await fetchItemPriceLookups(db, allItems);
+      for (const row of rows as any[]) {
+        row.lavajato_order_items = normalizeLavaJatoItems(row.lavajato_order_items || [], servicePrices, addonPrices);
+        const totalOrder = Number(row.total ?? 0) || 0;
+        const subtotalOrder = Number(row.subtotal ?? 0) || 0;
+        const somaItens = row.lavajato_order_items.reduce((s: number, it: any) => s + (Number(it.total ?? 0) || 0), 0);
+        const valorServico = totalOrder > 0 ? totalOrder : subtotalOrder > 0 ? subtotalOrder : somaItens;
+        row.valor_servico = valorServico;
+        row.valor_total = valorServico;
       }
       return rows;
     },

@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import type { RhEmployee, RhLavaOrder, RhSale, RhSalesperson, RhWeeklyPayment } from "@/lib/rh-payroll";
+import { normalizeLavaJatoItems, fetchItemPriceLookups, orderServiceValue, type PriceLookup } from "@/lib/lavajato-item-values";
 
 const PAGE = 500;
 
@@ -79,7 +80,7 @@ export const useRhWeeklyPayrollData = (companyId: string | undefined, weekStart:
       const rows = await fetchAll<RhLavaOrder>((from, to) =>
         (supabase as any)
           .from("lavajato_orders")
-          .select("id, fim_at, total, subtotal, washer_employee_id, washer_name, washer_commission_percent, washer_commission_amount, lavajato_order_items(id, tipo, nome, quantidade, preco_unitario, total, executor_employee_id, executor_name, executor_commission_amount)")
+          .select("id, fim_at, total, subtotal, washer_employee_id, washer_name, washer_commission_percent, washer_commission_amount, lavajato_order_items(id, tipo, nome, quantidade, preco_unitario, total, service_id, addon_id, executor_employee_id, executor_name, executor_commission_amount)")
           .eq("company_id", companyId!)
           .in("status", ["aguardando_retirada", "finalizada"])
           .gte("fim_at", startIso)
@@ -90,18 +91,18 @@ export const useRhWeeklyPayrollData = (companyId: string | undefined, weekStart:
       );
       // O banco guarda a comissão do lavador no cabeçalho da ordem; rateia entre os serviços
       // para o detalhamento exibir o valor em cada item em vez de R$ 0,00.
+      const allItems = rows.flatMap((o: any) => (Array.isArray(o.lavajato_order_items) ? o.lavajato_order_items : []));
+      const { servicePrices, addonPrices } = await fetchItemPriceLookups(supabase, allItems);
       return rows.map((order: any) => {
         const washerAmount = Number(order.washer_commission_amount ?? 0);
         const rawItems: any[] = Array.isArray(order.lavajato_order_items) ? order.lavajato_order_items : [];
-        // Valor do serviço: total do item ou, se vazio, preço unitário × quantidade.
-        const items = rawItems.map((it) => {
-          const quantidade = Number(it.quantidade ?? 1) || 1;
-          const precoUnitario = Number(it.preco_unitario ?? 0) || 0;
-          const totalInformado = Number(it.total ?? 0) || 0;
-          const total = totalInformado > 0 ? totalInformado : Math.round(precoUnitario * quantidade * 100) / 100;
-          return { ...it, quantidade, preco_unitario: precoUnitario, total, valor_servico: total, valor_total: total, valor: total };
-        });
-        if (washerAmount <= 0 || !items.length) return { ...order, lavajato_order_items: items };
+        // Valor do serviço: total do item ou, se vazio, preço unitário × quantidade e, por fim,
+        // o preço cadastrado do serviço/adicional.
+        const items = normalizeLavaJatoItems(rawItems, servicePrices, addonPrices);
+        const orderValue = orderServiceValue(order, items);
+        if (washerAmount <= 0 || !items.length) {
+          return { ...order, lavajato_order_items: items, valor_servico: orderValue, valor_total: orderValue };
+        }
         const services = items.filter(
           (it) =>
             it.tipo === "servico" &&

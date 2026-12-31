@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import type { PayrollEntryRow, PayrollPaymentRow, PayrollWeeklyRow } from "./types";
 import { employeeOrderCommission } from "@/lib/payroll-activity";
+import { normalizeLavaJatoItems, fetchItemPriceLookups, orderServiceValue } from "@/lib/lavajato-item-values";
 
 export interface PayrollBonusRow {
   id: string;
@@ -130,7 +131,7 @@ async function buildWeeklyFromLavaJato(
     const { data, error } = await (supabase as any)
       .from("lavajato_orders")
       .select(
-        "id, fim_at, total, subtotal, washer_employee_id, washer_name, washer_commission_percent, washer_commission_amount, lavajato_order_items(id, tipo, nome, quantidade, preco_unitario, total, executor_employee_id, executor_name, executor_commission_percent, executor_commission_amount)",
+        "id, fim_at, total, subtotal, washer_employee_id, washer_name, washer_commission_percent, washer_commission_amount, lavajato_order_items(id, tipo, nome, quantidade, preco_unitario, total, service_id, addon_id, executor_employee_id, executor_name, executor_commission_percent, executor_commission_amount)",
       )
       .eq("company_id", companyId)
       .in("status", ["aguardando_retirada", "finalizada"])
@@ -144,9 +145,17 @@ async function buildWeeklyFromLavaJato(
     if (!data || data.length < PAGE) break;
   }
 
+  // Preços cadastrados dos serviços/adicionais: recupera o valor real quando o item veio zerado.
+  const allItems = rows.flatMap((o: any) => (Array.isArray(o.lavajato_order_items) ? o.lavajato_order_items : []));
+  const { servicePrices, addonPrices } = await fetchItemPriceLookups(supabase, allItems);
+
   const byWeek = new Map<string, { commission: number; count: number; services: number }>();
   rows.forEach((order) => {
-    const items: any[] = Array.isArray(order.lavajato_order_items) ? order.lavajato_order_items : [];
+    const items: any[] = normalizeLavaJatoItems(
+      Array.isArray(order.lavajato_order_items) ? order.lavajato_order_items : [],
+      servicePrices,
+      addonPrices,
+    );
     // Comissão do funcionário: cabeçalho da lavagem (quando ele é o lavador) + adicionais
     // em que ele foi o executor. Usa o cálculo oficial e, se vier zerado, o valor do banco.
     let commission = Number(employeeOrderCommission(order, employeeId)) || 0;
@@ -167,8 +176,8 @@ async function buildWeeklyFromLavaJato(
     const current = byWeek.get(weekStart) || { commission: 0, count: 0, services: 0 };
     current.commission = Math.round((current.commission + commission) * 100) / 100;
     current.count += 1;
-    // Valor dos serviços da lavagem: total da ordem (ou subtotal, se o total vier vazio).
-    const orderValue = Number(order.total ?? 0) || Number(order.subtotal ?? 0) || 0;
+    // Valor dos serviços da lavagem: total da ordem, subtotal ou soma dos itens já normalizados.
+    const orderValue = orderServiceValue(order, items);
     current.services = Math.round((current.services + orderValue) * 100) / 100;
     byWeek.set(weekStart, current);
   });

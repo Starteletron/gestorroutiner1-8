@@ -114,10 +114,10 @@ function addDaysYmd(ymd: string, days: number): string {
 }
 
 /**
- * Quando ainda não há pagamentos semanais salvos em rh_weekly_payments, monta as
- * comissões semanais a partir das lavagens concluídas do funcionário no período,
- * agrupadas por semana (segunda a domingo). Assim a aba "Comissões semanais" do
- * detalhamento nunca fica vazia enquanto houver lavagens com comissão.
+ * Monta as comissões semanais a partir das lavagens concluídas do funcionário no período,
+ * agrupadas por semana (segunda a domingo). Usado para completar semanas que ainda não têm
+ * lançamento salvo em rh_weekly_payments, para a aba "Comissões semanais" nunca ficar vazia
+ * enquanto houver lavagens com comissão.
  */
 async function buildWeeklyFromLavaJato(
   companyId: string,
@@ -130,7 +130,7 @@ async function buildWeeklyFromLavaJato(
     const { data, error } = await (supabase as any)
       .from("lavajato_orders")
       .select(
-        "id, fim_at, washer_employee_id, washer_name, washer_commission_percent, washer_commission_amount, lavajato_order_items(id, tipo, total, executor_employee_id, executor_name, executor_commission_percent, executor_commission_amount)",
+        "id, fim_at, total, subtotal, washer_employee_id, washer_name, washer_commission_percent, washer_commission_amount, lavajato_order_items(id, tipo, nome, quantidade, preco_unitario, total, executor_employee_id, executor_name, executor_commission_percent, executor_commission_amount)",
       )
       .eq("company_id", companyId)
       .in("status", ["aguardando_retirada", "finalizada"])
@@ -144,16 +144,32 @@ async function buildWeeklyFromLavaJato(
     if (!data || data.length < PAGE) break;
   }
 
-  const byWeek = new Map<string, { commission: number; count: number }>();
+  const byWeek = new Map<string, { commission: number; count: number; services: number }>();
   rows.forEach((order) => {
-    const commission = Number(employeeOrderCommission(order, employeeId)) || 0;
+    const items: any[] = Array.isArray(order.lavajato_order_items) ? order.lavajato_order_items : [];
+    // Comissão do funcionário: cabeçalho da lavagem (quando ele é o lavador) + adicionais
+    // em que ele foi o executor. Usa o cálculo oficial e, se vier zerado, o valor do banco.
+    let commission = Number(employeeOrderCommission(order, employeeId)) || 0;
+    if (commission <= 0) {
+      if (order.washer_employee_id === employeeId) {
+        commission += Number(order.washer_commission_amount ?? 0) || 0;
+      }
+      items.forEach((it) => {
+        if (it.executor_employee_id === employeeId && it.executor_employee_id !== order.washer_employee_id) {
+          commission += Number(it.executor_commission_amount ?? 0) || 0;
+        }
+      });
+    }
     if (commission <= 0) return;
     const day = brasiliaDate(order.fim_at);
     if (!day) return;
     const weekStart = mondayOf(day);
-    const current = byWeek.get(weekStart) || { commission: 0, count: 0 };
+    const current = byWeek.get(weekStart) || { commission: 0, count: 0, services: 0 };
     current.commission = Math.round((current.commission + commission) * 100) / 100;
     current.count += 1;
+    // Valor dos serviços da lavagem: total da ordem (ou subtotal, se o total vier vazio).
+    const orderValue = Number(order.total ?? 0) || Number(order.subtotal ?? 0) || 0;
+    current.services = Math.round((current.services + orderValue) * 100) / 100;
     byWeek.set(weekStart, current);
   });
 
@@ -171,14 +187,17 @@ async function buildWeeklyFromLavaJato(
       status: "pendente",
       paid_at: null,
       payment_method: null,
-      notes: `Calculado pelas lavagens concluídas (${info.count} lavagem(ns))`,
+      notes: `Calculado pelas lavagens concluídas (${info.count} lavagem(ns) · serviços ${info.services.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })})`,
+      orders_count: info.count,
+      services_total: info.services,
     }))
     .sort((a, b) => b.week_start.localeCompare(a.week_start));
 }
 
 async function fetchWeekly(companyId: string, employeeId: string, start: string, end: string) {
   // week_start é DATE: usa intervalo [primeiro dia do mês inicial, primeiro dia do mês seguinte)
-  // para nunca montar datas inválidas como "2026-02-31".
+  // para nunca montar datas inválidas como "2026-02-31". Começa 6 dias antes para pegar a
+  // semana que começa no mês anterior e termina dentro do mês selecionado.
   const { data, error } = await (supabase as any)
     .from("rh_weekly_payments")
     .select(
@@ -186,13 +205,16 @@ async function fetchWeekly(companyId: string, employeeId: string, start: string,
     )
     .eq("company_id", companyId)
     .eq("employee_id", employeeId)
-    .gte("week_start", `${start}-01`)
+    .gte("week_start", addDaysYmd(`${start}-01`, -6))
     .lt("week_start", nextMonthStart(end))
     .order("week_start", { ascending: false });
   if (error) throw error;
   const saved = (data || []) as PayrollWeeklyRow[];
-  if (saved.length) return saved;
-  return buildWeeklyFromLavaJato(companyId, employeeId, start, end);
+  // Completa com as semanas calculadas pelas lavagens que ainda não têm lançamento salvo.
+  const computed = await buildWeeklyFromLavaJato(companyId, employeeId, start, end);
+  const savedWeeks = new Set(saved.map((w) => w.week_start));
+  const missing = computed.filter((w) => !savedWeeks.has(w.week_start));
+  return [...saved, ...missing].sort((a, b) => b.week_start.localeCompare(a.week_start));
 }
 
 async function fetchBonuses(companyId: string, employeeId: string, start: string, end: string) {

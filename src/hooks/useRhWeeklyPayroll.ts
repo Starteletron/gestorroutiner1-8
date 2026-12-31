@@ -79,7 +79,7 @@ export const useRhWeeklyPayrollData = (companyId: string | undefined, weekStart:
       const rows = await fetchAll<RhLavaOrder>((from, to) =>
         (supabase as any)
           .from("lavajato_orders")
-          .select("id, fim_at, washer_employee_id, washer_name, washer_commission_percent, washer_commission_amount, lavajato_order_items(id, tipo, total, executor_employee_id, executor_name, executor_commission_amount)")
+          .select("id, fim_at, total, subtotal, washer_employee_id, washer_name, washer_commission_percent, washer_commission_amount, lavajato_order_items(id, tipo, nome, quantidade, preco_unitario, total, executor_employee_id, executor_name, executor_commission_amount)")
           .eq("company_id", companyId!)
           .in("status", ["aguardando_retirada", "finalizada"])
           .gte("fim_at", startIso)
@@ -92,8 +92,16 @@ export const useRhWeeklyPayrollData = (companyId: string | undefined, weekStart:
       // para o detalhamento exibir o valor em cada item em vez de R$ 0,00.
       return rows.map((order: any) => {
         const washerAmount = Number(order.washer_commission_amount ?? 0);
-        const items: any[] = Array.isArray(order.lavajato_order_items) ? order.lavajato_order_items : [];
-        if (washerAmount <= 0 || !items.length) return order;
+        const rawItems: any[] = Array.isArray(order.lavajato_order_items) ? order.lavajato_order_items : [];
+        // Valor do serviço: total do item ou, se vazio, preço unitário × quantidade.
+        const items = rawItems.map((it) => {
+          const quantidade = Number(it.quantidade ?? 1) || 1;
+          const precoUnitario = Number(it.preco_unitario ?? 0) || 0;
+          const totalInformado = Number(it.total ?? 0) || 0;
+          const total = totalInformado > 0 ? totalInformado : Math.round(precoUnitario * quantidade * 100) / 100;
+          return { ...it, quantidade, preco_unitario: precoUnitario, total, valor_servico: total, valor_total: total, valor: total };
+        });
+        if (washerAmount <= 0 || !items.length) return { ...order, lavajato_order_items: items };
         const services = items.filter(
           (it) =>
             it.tipo === "servico" &&

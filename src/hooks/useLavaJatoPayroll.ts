@@ -5,6 +5,29 @@ import { lavaJatoPayByEmployee, type PayrollOrder } from "@/lib/payroll-rules";
 const PAGE = 500;
 
 /**
+ * Normaliza os itens da lavagem: o valor do serviço é o `total` gravado no item e, quando ele
+ * vier vazio/zero, usa `preco_unitario × quantidade` (o preço real do serviço na lavagem).
+ * `valor_servico` fica explícito para o detalhamento nunca exibir R$ 0,00 tendo preço.
+ */
+const normalizeItems = (items: any[]): any[] =>
+  items.map((it) => {
+    const quantidade = Number(it.quantidade ?? 1) || 1;
+    const precoUnitario = Number(it.preco_unitario ?? 0) || 0;
+    const totalInformado = Number(it.total ?? 0) || 0;
+    const total = totalInformado > 0 ? totalInformado : Math.round(precoUnitario * quantidade * 100) / 100;
+    return {
+      ...it,
+      quantidade,
+      preco_unitario: precoUnitario,
+      total,
+      // Aliases para o detalhamento: valor do serviço (faturamento) nunca fica zerado tendo preço.
+      valor_servico: total,
+      valor_total: total,
+      valor: total,
+    };
+  });
+
+/**
  * O banco grava a comissão do lavador no cabeçalho da ordem (washer_commission_amount) e só
  * preenche executor_commission_amount nos adicionais. Para o detalhamento mostrar o valor em
  * cada serviço, rateamos a comissão do lavador entre os serviços executados por ele.
@@ -13,8 +36,9 @@ const distributeWasherCommission = (rows: PayrollOrder[]): PayrollOrder[] =>
   rows.map((order: any) => {
     const washerAmount = Number(order.washer_commission_amount ?? 0);
     const washerPercent = Number(order.washer_commission_percent ?? 0);
-    const items: any[] = Array.isArray(order.lavajato_order_items) ? order.lavajato_order_items : [];
-    if (!items.length || washerAmount <= 0) return order;
+    const items = normalizeItems(Array.isArray(order.lavajato_order_items) ? order.lavajato_order_items : []);
+    const base = { ...order, lavajato_order_items: items };
+    if (!items.length || washerAmount <= 0) return base;
 
     const serviceItems = items.filter(
       (it) =>
@@ -22,7 +46,7 @@ const distributeWasherCommission = (rows: PayrollOrder[]): PayrollOrder[] =>
         Number(it.executor_commission_amount ?? 0) <= 0 &&
         (!it.executor_employee_id || it.executor_employee_id === order.washer_employee_id),
     );
-    if (!serviceItems.length) return order;
+    if (!serviceItems.length) return base;
 
     const totalService = serviceItems.reduce((sum, it) => sum + Math.max(Number(it.total ?? 0), 0), 0);
     let remaining = washerAmount;
@@ -37,7 +61,7 @@ const distributeWasherCommission = (rows: PayrollOrder[]): PayrollOrder[] =>
     });
 
     return {
-      ...order,
+      ...base,
       lavajato_order_items: items.map((it) =>
         shares.has(it.id)
           ? {
@@ -61,7 +85,7 @@ export const fetchLavaJatoMonthOrders = async (companyId: string, month: string)
   for (let page = 0; ; page++) {
     const { data, error } = await (supabase as any)
       .from("lavajato_orders")
-      .select("id, numero, placa, cliente_nome, fim_at, washer_employee_id, washer_name, washer_commission_percent, washer_commission_amount, lavajato_order_items(id, tipo, nome, quantidade, preco_unitario, total, executor_employee_id, executor_name, executor_commission_percent, executor_commission_amount)")
+      .select("id, numero, placa, cliente_nome, entrada_at, inicio_at, fim_at, saida_at, status, subtotal, desconto_tipo, desconto_valor, total, washer_employee_id, washer_name, washer_commission_percent, washer_commission_amount, lavajato_order_items(id, tipo, nome, quantidade, preco_unitario, total, executor_employee_id, executor_name, executor_commission_percent, executor_commission_amount)")
       .eq("company_id", companyId)
       .in("status", ["aguardando_retirada", "finalizada"])
       .gte("fim_at", `${month}-01T00:00:00-03:00`)

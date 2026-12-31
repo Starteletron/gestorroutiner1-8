@@ -45,6 +45,10 @@ export interface PayrollWeeklyRow {
   paid_at: string | null;
   payment_method: string | null;
   notes: string | null;
+  /** Quantidade de lavagens concluídas na semana (quando calculado pelas lavagens). */
+  orders_count?: number;
+  /** Soma do valor dos serviços (faturamento) das lavagens da semana. */
+  services_total?: number;
 }
 
 export interface PayrollTableEmployee {

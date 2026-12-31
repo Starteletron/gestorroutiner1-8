@@ -97,6 +97,9 @@ interface Employee {
   commission_percent?: number | null;
   tem_diaria?: boolean | null;
   valor_diaria?: number | null;
+  transport_allowance?: number | null;
+  food_allowance?: number | null;
+  kpi_meta_percent?: number | null;
 }
 
 interface EmployeeFormDialogProps {
@@ -213,6 +216,10 @@ const getInitialFormData = () => ({
   commission_percent: "",
   tem_diaria: false,
   valor_diaria: "",
+  // Benefícios e meta de KPI (usados automaticamente na folha mensal)
+  transport_allowance: "",
+  food_allowance: "",
+  kpi_meta_percent: "",
 });
 
 const isLavadorCargo = (cargo?: string | null) => {
@@ -309,6 +316,18 @@ export function EmployeeFormDialog({
         commission_percent: employee.commission_percent?.toString() || "",
         tem_diaria: employee.tem_diaria ?? false,
         valor_diaria: employee.valor_diaria?.toString() || "",
+        transport_allowance:
+          employee.transport_allowance != null && Number(employee.transport_allowance) > 0
+            ? String(employee.transport_allowance)
+            : "",
+        food_allowance:
+          employee.food_allowance != null && Number(employee.food_allowance) > 0
+            ? String(employee.food_allowance)
+            : "",
+        kpi_meta_percent:
+          employee.kpi_meta_percent != null && Number(employee.kpi_meta_percent) > 0
+            ? String(employee.kpi_meta_percent)
+            : "",
       });
     } else {
       setFormData(getInitialFormData());
@@ -377,6 +396,9 @@ export function EmployeeFormDialog({
         commission_percent: formData.commission_percent ? parseFloat(formData.commission_percent) : 0,
         tem_diaria: formData.tem_diaria,
         valor_diaria: formData.valor_diaria ? parseFloat(formData.valor_diaria) : 0,
+        transport_allowance: formData.transport_allowance ? parseFloat(formData.transport_allowance) : 0,
+        food_allowance: formData.food_allowance ? parseFloat(formData.food_allowance) : 0,
+        kpi_meta_percent: formData.kpi_meta_percent ? parseFloat(formData.kpi_meta_percent) : 0,
       };
 
       if (isPrestador) {
@@ -1297,6 +1319,36 @@ export function EmployeeFormDialog({
             />
             <Label htmlFor="vale_transporte">Opta por Vale Transporte</Label>
           </div>
+          <div>
+            <Label htmlFor="transport_allowance">Vale Transporte (R$/mês)</Label>
+            <Input
+              id="transport_allowance"
+              type="number"
+              step="0.01"
+              min="0"
+              value={formData.transport_allowance}
+              onChange={(e) => setFormData({ ...formData, transport_allowance: e.target.value })}
+              placeholder="0,00"
+            />
+            <p className="text-[11px] text-muted-foreground mt-1">
+              Entra automaticamente na folha mensal. Deixe vazio ou 0 se não houver benefício.
+            </p>
+          </div>
+          <div>
+            <Label htmlFor="food_allowance">Vale Alimentação (R$/mês)</Label>
+            <Input
+              id="food_allowance"
+              type="number"
+              step="0.01"
+              min="0"
+              value={formData.food_allowance}
+              onChange={(e) => setFormData({ ...formData, food_allowance: e.target.value })}
+              placeholder="0,00"
+            />
+            <p className="text-[11px] text-muted-foreground mt-1">
+              Entra automaticamente na folha mensal. Deixe vazio ou 0 se não houver benefício.
+            </p>
+          </div>
           <div className="col-span-3 rounded-lg border bg-muted/30 p-4 space-y-4">
             <div className="flex items-center justify-between gap-3">
               <div>
@@ -1325,6 +1377,22 @@ export function EmployeeFormDialog({
                     onChange={(e) => setFormData({ ...formData, commission_percent: e.target.value })}
                     placeholder="Ex: 40"
                   />
+                </div>
+                <div>
+                  <Label htmlFor="kpi_meta_percent">Meta de KPI (%)</Label>
+                  <Input
+                    id="kpi_meta_percent"
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    max="100"
+                    value={formData.kpi_meta_percent}
+                    onChange={(e) => setFormData({ ...formData, kpi_meta_percent: e.target.value })}
+                    placeholder="0"
+                  />
+                  <p className="text-[11px] text-muted-foreground mt-1">
+                    Usada automaticamente na folha. Deixe 0 se não houver meta.
+                  </p>
                 </div>
                 <div className="flex items-center gap-2 pt-6">
                   <Switch

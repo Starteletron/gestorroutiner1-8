@@ -7,7 +7,7 @@ import { toast } from "sonner";
 import * as XLSX from "xlsx";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Search, Save, Loader2, Calculator, FileUp, FileDown, Droplets, Plus, CheckCircle2, Clock, XCircle, Wallet } from "lucide-react";
+import { Search, Save, Loader2, FileUp, FileDown, Droplets, Plus, CheckCircle2, Clock, XCircle, Wallet } from "lucide-react";
 import { salaryPaymentSummary } from "@/lib/payroll-payments";
 import { cn } from "@/lib/utils";
 import { EmployeeExportDialog } from "./EmployeeExportDialog";
@@ -39,9 +39,7 @@ export function PayrollTab({ companyId }: PayrollTabProps) {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("employees")
-        .select(
-          "id, nome, cargo, departamento, status, salario_base, cpf, codigo_folha, is_seller, tem_diaria, valor_diaria, diaria_presenca_modo, transport_allowance, food_allowance",
-        )
+        .select("*")
         .eq("company_id", companyId)
         .eq("status", "ativo")
         .order("nome");
@@ -88,6 +86,9 @@ export function PayrollTab({ companyId }: PayrollTabProps) {
   const formatCurrency = (value: number) =>
     new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(Number(value) || 0);
 
+  // Meta de KPI cadastrada no colaborador (coluna criada pela migration 20270125000000)
+  const kpiMetaOf = (emp: any) => Number(emp?.kpi_meta_percent) || 0;
+
   const defaultEntry = (employeeId: string) => {
     const emp = employees.find((e) => e.id === employeeId);
     const entry = {
@@ -95,7 +96,7 @@ export function PayrollTab({ companyId }: PayrollTabProps) {
       company_id: companyId,
       ano_mes: selectedMonth,
       salario_fixo: Number(emp?.salario_base) || 0,
-      kpi_porcentagem_alvo: 30,
+      kpi_porcentagem_alvo: kpiMetaOf(emp),
       kpi_alcancado: 0,
       kpi_valor: 0,
       comissao: 0,
@@ -165,19 +166,48 @@ export function PayrollTab({ companyId }: PayrollTabProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hasLavaJato, lavaPay, employees, payrollEntries, selectedMonth]);
 
-  const handleApplyKPIFormula = () => {
-    let count = 0;
-    employees.forEach((emp) => {
-      const isSales =
-        emp.departamento?.toLowerCase().includes("venda") ||
-        emp.cargo?.toLowerCase().includes("vendedor");
-      handleInputChange(emp.id, "kpi_porcentagem_alvo", isSales ? 50 : 30);
-      handleInputChange(emp.id, "vale_transporte", isSales ? 0 : 350);
-      handleInputChange(emp.id, "vale_alimentacao", 400);
-      count++;
+  // Benefícios, salário e meta de KPI vêm sempre do cadastro do colaborador.
+  // Se o cadastro não tiver o valor, a folha permanece zerada (nunca preenche valor fixo).
+  useEffect(() => {
+    if (!employees.length) return;
+    setEditedEntries((prev) => {
+      let next: Record<string, any> | null = null;
+      employees.forEach((emp) => {
+        if (prev[emp.id]) return; // já editado manualmente nesta sessão
+        const dbEntry = payrollEntries.find((e: any) => e.employee_id === emp.id);
+        const base = dbEntry || defaultEntry(emp.id);
+        const vt = Number(emp.transport_allowance) || 0;
+        const va = Number(emp.food_allowance) || 0;
+        const salario = Number(emp.salario_base) || 0;
+        const kpiMeta = kpiMetaOf(emp);
+        const updated: any = { ...base };
+        let changed = false;
+        if (Number(base.vale_transporte || 0) === 0 && vt > 0) {
+          updated.vale_transporte = vt;
+          changed = true;
+        }
+        if (Number(base.vale_alimentacao || 0) === 0 && va > 0) {
+          updated.vale_alimentacao = va;
+          changed = true;
+        }
+        if (Number(base.salario_fixo || 0) === 0 && salario > 0) {
+          updated.salario_fixo = salario;
+          changed = true;
+        }
+        if (Number(base.kpi_porcentagem_alvo || 0) === 0 && kpiMeta > 0) {
+          updated.kpi_porcentagem_alvo = kpiMeta;
+          changed = true;
+        }
+        if (!changed) return;
+        updated.kpi_valor = kpiValue(updated);
+        updated.total = payrollTotal(updated);
+        if (!next) next = { ...prev };
+        next[emp.id] = updated;
+      });
+      return next || prev;
     });
-    toast.info(`Fórmulas padrão aplicadas a ${count} colaboradores.`);
-  };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [employees, payrollEntries, selectedMonth]);
 
   const handleExportTemplate = () => {
     const templateData = employees.map((emp) => ({
@@ -185,14 +215,14 @@ export function PayrollTab({ companyId }: PayrollTabProps) {
       CPF: emp.cpf || "",
       COLABORADOR: emp.nome,
       DEPARTAMENTO: emp.departamento || "Geral",
-      "SALÁRIO FIXO": emp.salario_base || 0,
-      "KPI META %": 30,
+      "SALÁRIO FIXO": Number(emp.salario_base) || 0,
+      "KPI META %": kpiMetaOf(emp),
       "KPI ALCANÇADO %": 0,
       COMISSÃO: 0,
       DESCONTO: 0,
       "DESCONTO DESCRIÇÃO": "",
-      "VALE TRANSPORTE": emp.departamento?.toLowerCase().includes("venda") ? 0 : 350,
-      "VALE ALIMENTAÇÃO": 400,
+      "VALE TRANSPORTE": Number(emp.transport_allowance) || 0,
+      "VALE ALIMENTAÇÃO": Number(emp.food_allowance) || 0,
     }));
     const ws = XLSX.utils.json_to_sheet(templateData);
     const wb = XLSX.utils.book_new();
@@ -236,14 +266,30 @@ export function PayrollTab({ companyId }: PayrollTabProps) {
                 e.nome.toLowerCase() === String(row["COLABORADOR"]).toLowerCase()),
           );
           if (emp) {
-            handleInputChange(emp.id, "salario_fixo", row["SALÁRIO FIXO"] ?? emp.salario_base ?? 0);
-            handleInputChange(emp.id, "kpi_porcentagem_alvo", row["KPI META %"] ?? 30);
+            handleInputChange(
+              emp.id,
+              "salario_fixo",
+              row["SALÁRIO FIXO"] ?? (Number(emp.salario_base) || 0),
+            );
+            handleInputChange(
+              emp.id,
+              "kpi_porcentagem_alvo",
+              row["KPI META %"] ?? kpiMetaOf(emp),
+            );
             handleInputChange(emp.id, "kpi_alcancado", row["KPI ALCANÇADO %"] ?? 0);
             handleInputChange(emp.id, "comissao", row["COMISSÃO"] ?? 0);
             handleInputChange(emp.id, "desconto", row["DESCONTO"] ?? 0);
             handleInputChange(emp.id, "desconto_descricao", row["DESCONTO DESCRIÇÃO"] ?? "");
-            handleInputChange(emp.id, "vale_transporte", row["VALE TRANSPORTE"] ?? 0);
-            handleInputChange(emp.id, "vale_alimentacao", row["VALE ALIMENTAÇÃO"] ?? 400);
+            handleInputChange(
+              emp.id,
+              "vale_transporte",
+              row["VALE TRANSPORTE"] ?? (Number(emp.transport_allowance) || 0),
+            );
+            handleInputChange(
+              emp.id,
+              "vale_alimentacao",
+              row["VALE ALIMENTAÇÃO"] ?? (Number(emp.food_allowance) || 0),
+            );
             importedCount++;
           }
         });
@@ -534,14 +580,6 @@ export function PayrollTab({ companyId }: PayrollTabProps) {
             Comissões do Lava-Jato automáticas
           </div>
         )}
-        <Button
-          variant="outline"
-          onClick={handleApplyKPIFormula}
-          className="gap-2 h-10 rounded-xl md:rounded-lg"
-        >
-          <Calculator className="h-4 w-4" />
-          Fórmulas
-        </Button>
         <Button
           onClick={handleSave}
           disabled={isSaving || Object.keys(editedEntries).length === 0}

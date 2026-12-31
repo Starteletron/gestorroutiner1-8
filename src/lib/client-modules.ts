@@ -203,6 +203,13 @@ export const CLIENT_CARGOS: CargoDefinition[] = [
     defaultModules: ["pdv", "pdv_vendas", "pdv_clientes", "pdv_historico", "cadastro", "demandas"],
   },
   {
+    id: "lavador",
+    label: "Lavador",
+    description: "Operador de lavagem de veículos. Atua na execução de lavagens, etapas e serviços adicionais, com apuração de comissões e diárias.",
+    role_cliente: "cliente_pdv",
+    defaultModules: ["lavajato"],
+  },
+  {
     id: "pos_venda",
     label: "Pós-Venda",
     description: "Responsável pelo atendimento pós-venda. Acessa solicitações, histórico de vendas e documentos. Não realiza vendas diretamente.",

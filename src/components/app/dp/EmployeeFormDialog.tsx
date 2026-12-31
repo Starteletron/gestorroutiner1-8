@@ -93,6 +93,10 @@ interface Employee {
   vale_transporte: boolean | null;
   dependentes: number | null;
   sexo: string | null;
+  is_seller?: boolean | null;
+  commission_percent?: number | null;
+  tem_diaria?: boolean | null;
+  valor_diaria?: number | null;
 }
 
 interface EmployeeFormDialogProps {
@@ -204,7 +208,22 @@ const getInitialFormData = () => ({
   tipo_salario: "mensal",
   vale_transporte: false,
   dependentes: "0",
+  // Lava-Jato / comissões e diária
+  is_seller: false,
+  commission_percent: "",
+  tem_diaria: false,
+  valor_diaria: "",
 });
+
+const isLavadorCargo = (cargo?: string | null) => {
+  const c = String(cargo || "").trim().toLowerCase();
+  return c === "lavador" || c.includes("lavador");
+};
+
+const isVendedorCargo = (cargo?: string | null) => {
+  const c = String(cargo || "").trim().toLowerCase();
+  return c === "vendedor" || c === "funcionario_pdv";
+};
 
 export function EmployeeFormDialog({
   open,
@@ -286,11 +305,25 @@ export function EmployeeFormDialog({
         tipo_salario: employee.tipo_salario || "mensal",
         vale_transporte: employee.vale_transporte || false,
         dependentes: employee.dependentes?.toString() || "0",
+        is_seller: employee.is_seller ?? (isLavadorCargo(employee.cargo) || isVendedorCargo(employee.cargo)),
+        commission_percent: employee.commission_percent?.toString() || "",
+        tem_diaria: employee.tem_diaria ?? false,
+        valor_diaria: employee.valor_diaria?.toString() || "",
       });
     } else {
       setFormData(getInitialFormData());
     }
   }, [employee, open]);
+
+  const handleCargoChange = (value: string) => {
+    const cargo = value === "__custom__" ? "" : value;
+    const autoSeller = isLavadorCargo(cargo) || isVendedorCargo(cargo);
+    setFormData((prev) => ({
+      ...prev,
+      cargo,
+      is_seller: autoSeller ? true : prev.is_seller,
+    }));
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -340,6 +373,10 @@ export function EmployeeFormDialog({
         banco_conta: formData.banco_conta || null,
         banco_tipo_conta: formData.banco_tipo_conta || null,
         banco_pix: formData.banco_pix || null,
+        is_seller: formData.is_seller || isLavadorCargo(formData.cargo) || isVendedorCargo(formData.cargo),
+        commission_percent: formData.commission_percent ? parseFloat(formData.commission_percent) : 0,
+        tem_diaria: formData.tem_diaria,
+        valor_diaria: formData.valor_diaria ? parseFloat(formData.valor_diaria) : 0,
       };
 
       if (isPrestador) {
@@ -587,7 +624,7 @@ export function EmployeeFormDialog({
               <Label htmlFor="cargo">Função/Serviço</Label>
               <Select
                 value={formData.cargo || ""}
-                onValueChange={(value) => setFormData({ ...formData, cargo: value === "__custom__" ? "" : value })}
+                onValueChange={handleCargoChange}
               >
                 <SelectTrigger>
                   <SelectValue placeholder="Selecione o cargo..." />
@@ -1148,7 +1185,7 @@ export function EmployeeFormDialog({
             <Label htmlFor="cargo">Cargo *</Label>
             <Select
               value={formData.cargo || ""}
-              onValueChange={(value) => setFormData({ ...formData, cargo: value === "__custom__" ? "" : value })}
+              onValueChange={handleCargoChange}
             >
               <SelectTrigger>
                 <SelectValue placeholder="Selecione o cargo..." />
@@ -1259,6 +1296,60 @@ export function EmployeeFormDialog({
               onCheckedChange={(checked) => setFormData({ ...formData, vale_transporte: checked })}
             />
             <Label htmlFor="vale_transporte">Opta por Vale Transporte</Label>
+          </div>
+          <div className="col-span-3 rounded-lg border bg-muted/30 p-4 space-y-4">
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <Label htmlFor="is_seller" className="text-sm font-medium">Habilitar para Lava-Jato / Comissões de Venda</Label>
+                <p className="text-xs text-muted-foreground">
+                  Colaboradores com cargo Lavador ou Vendedor entram automaticamente na fila de lavadores do Lava-Jato.
+                </p>
+              </div>
+              <Switch
+                id="is_seller"
+                checked={formData.is_seller || isLavadorCargo(formData.cargo) || isVendedorCargo(formData.cargo)}
+                onCheckedChange={(checked) => setFormData({ ...formData, is_seller: checked })}
+              />
+            </div>
+            {(formData.is_seller || isLavadorCargo(formData.cargo) || isVendedorCargo(formData.cargo)) && (
+              <div className="grid grid-cols-3 gap-4">
+                <div>
+                  <Label htmlFor="commission_percent">Comissão padrão (%)</Label>
+                  <Input
+                    id="commission_percent"
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    max="100"
+                    value={formData.commission_percent}
+                    onChange={(e) => setFormData({ ...formData, commission_percent: e.target.value })}
+                    placeholder="Ex: 40"
+                  />
+                </div>
+                <div className="flex items-center gap-2 pt-6">
+                  <Switch
+                    id="tem_diaria"
+                    checked={formData.tem_diaria}
+                    onCheckedChange={(checked) => setFormData({ ...formData, tem_diaria: checked })}
+                  />
+                  <Label htmlFor="tem_diaria">Recebe diária</Label>
+                </div>
+                {formData.tem_diaria && (
+                  <div>
+                    <Label htmlFor="valor_diaria">Valor da diária (R$)</Label>
+                    <Input
+                      id="valor_diaria"
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      value={formData.valor_diaria}
+                      onChange={(e) => setFormData({ ...formData, valor_diaria: e.target.value })}
+                      placeholder="Ex: 80,00"
+                    />
+                  </div>
+                )}
+              </div>
+            )}
           </div>
           <div className="col-span-3">
             <Label htmlFor="observacoes">Observações</Label>

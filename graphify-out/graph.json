@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-31T19:57:56.292965+00:00",
+  "generated_at": "2026-12-31T20:05:32.090698+00:00",
   "files": [
     {
       "path": "AGENTS.md",
@@ -107,7 +107,7 @@
     },
     {
       "path": "src/App.tsx",
-      "bytes": 26261
+      "bytes": 26763
     },
     {
       "path": "src/index.css",
@@ -5734,8 +5734,16 @@
       "bytes": 5600
     },
     {
+      "path": "src/pages/cliente/rh/RhSalariosFolha.tsx",
+      "bytes": 1446
+    },
+    {
       "path": "src/pages/cliente/rh/RhContratos.tsx",
       "bytes": 571
+    },
+    {
+      "path": "src/pages/cliente/rh/RhSalariosDiarias.tsx",
+      "bytes": 1510
     },
     {
       "path": "src/pages/cliente/rh/RhFuncionarios.tsx",
@@ -7791,7 +7799,7 @@
     },
     {
       "path": "src/components/cliente/rh/RhSubnav.ts",
-      "bytes": 2053
+      "bytes": 2600
     },
     {
       "path": "src/components/cliente/installments/InstallmentPaymentsTable.tsx",
@@ -8802,6 +8810,14 @@
     {
       "source": "src/App.tsx",
       "target": "./pages/cliente/rh/RhSalarios"
+    },
+    {
+      "source": "src/App.tsx",
+      "target": "./pages/cliente/rh/RhSalariosFolha"
+    },
+    {
+      "source": "src/App.tsx",
+      "target": "./pages/cliente/rh/RhSalariosDiarias"
     },
     {
       "source": "src/App.tsx",
@@ -17392,6 +17408,26 @@
       "target": "lucide-react"
     },
     {
+      "source": "src/pages/cliente/rh/RhSalariosFolha.tsx",
+      "target": "lucide-react"
+    },
+    {
+      "source": "src/pages/cliente/rh/RhSalariosFolha.tsx",
+      "target": "@/components/ui/card"
+    },
+    {
+      "source": "src/pages/cliente/rh/RhSalariosFolha.tsx",
+      "target": "@/contexts/ClientContext"
+    },
+    {
+      "source": "src/pages/cliente/rh/RhSalariosFolha.tsx",
+      "target": "@/components/cliente/rh/RhPageHeader"
+    },
+    {
+      "source": "src/pages/cliente/rh/RhSalariosFolha.tsx",
+      "target": "@/components/app/dp/PayrollTab"
+    },
+    {
       "source": "src/pages/cliente/rh/RhContratos.tsx",
       "target": "@/contexts/ClientContext"
     },
@@ -17402,6 +17438,26 @@
     {
       "source": "src/pages/cliente/rh/RhContratos.tsx",
       "target": "@/components/app/dp/ContractsTab"
+    },
+    {
+      "source": "src/pages/cliente/rh/RhSalariosDiarias.tsx",
+      "target": "lucide-react"
+    },
+    {
+      "source": "src/pages/cliente/rh/RhSalariosDiarias.tsx",
+      "target": "@/components/ui/card"
+    },
+    {
+      "source": "src/pages/cliente/rh/RhSalariosDiarias.tsx",
+      "target": "@/contexts/ClientContext"
+    },
+    {
+      "source": "src/pages/cliente/rh/RhSalariosDiarias.tsx",
+      "target": "@/components/cliente/rh/RhPageHeader"
+    },
+    {
+      "source": "src/pages/cliente/rh/RhSalariosDiarias.tsx",
+      "target": "@/components/cliente/RhWeeklyPayrollTab"
     },
     {
       "source": "src/pages/cliente/rh/RhFuncionarios.tsx",

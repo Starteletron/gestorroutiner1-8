@@ -16,6 +16,7 @@ interface Props {
   entriesByEmployee: Record<string, any>;
   payments: PayrollPaymentRow[];
   isDark: boolean;
+  companyId?: string;
   selectedMonth: string;
   onInputChange: (employeeId: string, field: string, value: any) => void;
   onOpenEmployee: (employee: PayrollTableEmployee) => void;
@@ -37,6 +38,7 @@ export function PayrollTable({
   entriesByEmployee,
   payments,
   isDark,
+  companyId,
   selectedMonth,
   onInputChange,
   onOpenEmployee,
@@ -157,6 +159,7 @@ export function PayrollTable({
                     employee={emp}
                     entry={entry}
                     isDark={isDark}
+                    companyId={companyId}
                     selectedMonth={selectedMonth}
                     layout="mobile"
                     onInputChange={onInputChange}
@@ -321,6 +324,7 @@ export function PayrollTable({
                           employee={emp}
                           entry={entry}
                           isDark={isDark}
+                          companyId={companyId}
                           selectedMonth={selectedMonth}
                           layout="desktop"
                           onInputChange={onInputChange}

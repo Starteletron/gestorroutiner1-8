@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Plus, Wallet } from "lucide-react";
+import { Plus, Wallet, ReceiptText } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { PayrollTableEmployee } from "./types";
+import { PayrollCommissionBreakdownDialog } from "./PayrollCommissionBreakdownDialog";
 
 const formatCurrency = (value: number) =>
   new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(Number(value) || 0);
@@ -12,6 +13,7 @@ interface Props {
   employee: PayrollTableEmployee;
   entry: any;
   isDark: boolean;
+  companyId?: string;
   selectedMonth: string;
   layout?: "mobile" | "desktop";
   onInputChange: (employeeId: string, field: string, value: any) => void;
@@ -22,12 +24,14 @@ export function PayrollEmployeeDetails({
   employee: emp,
   entry,
   isDark,
+  companyId,
   selectedMonth,
   layout = "desktop",
   onInputChange,
   onOpenEmployee,
 }: Props) {
   const [forceDesconto, setForceDesconto] = useState(false);
+  const [showBreakdown, setShowBreakdown] = useState(false);
 
   const inputCls = cn(
     "h-9 text-sm text-right tabular-nums rounded-lg",
@@ -87,7 +91,25 @@ export function PayrollEmployeeDetails({
           )}
           {hasComissao && (
             <div className="space-y-1">
-              <label className={labelCls}>Comissão</label>
+              <div className="flex items-center justify-between gap-2">
+                <label className={labelCls}>Comissão</label>
+                {companyId && (
+                  <button
+                    type="button"
+                    onClick={() => setShowBreakdown(true)}
+                    className={cn(
+                      "inline-flex items-center gap-1 text-[11px] font-semibold rounded-md px-1.5 py-0.5 transition-colors",
+                      isDark
+                        ? "text-blue-400 hover:bg-blue-500/15"
+                        : "text-blue-700 hover:bg-blue-50",
+                    )}
+                    title="Ver de onde vem a comissão deste funcionário"
+                  >
+                    <ReceiptText className="h-3.5 w-3.5" />
+                    Detalhamento
+                  </button>
+                )}
+              </div>
               <Input
                 type="number"
                 inputMode="decimal"
@@ -276,6 +298,18 @@ export function PayrollEmployeeDetails({
           </Button>
         </div>
       </div>
+
+      {companyId && (
+        <PayrollCommissionBreakdownDialog
+          open={showBreakdown}
+          onOpenChange={setShowBreakdown}
+          companyId={companyId}
+          employee={emp}
+          month={selectedMonth}
+          entryCommission={Number(entry.comissao) || 0}
+          isDark={isDark}
+        />
+      )}
     </div>
   );
 }

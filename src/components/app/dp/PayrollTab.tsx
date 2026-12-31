@@ -556,6 +556,7 @@ export function PayrollTab({ companyId }: PayrollTabProps) {
           entriesByEmployee={entriesByEmployee}
           payments={monthPayments}
           isDark={isDark}
+          companyId={companyId}
           selectedMonth={selectedMonth}
           onInputChange={handleInputChange}
           onOpenEmployee={(emp) => setPaymentEmployee(emp)}

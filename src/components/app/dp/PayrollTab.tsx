@@ -1,5 +1,5 @@
 import { usePersistentFilter } from "@/hooks/usePersistentFilter";
-import { useState, useRef, useMemo } from "react";
+import { useState, useRef, useMemo, useEffect } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useClientThemeClasses } from "@/hooks/useClientThemeClasses";
@@ -14,8 +14,8 @@ import { EmployeeExportDialog } from "./EmployeeExportDialog";
 import { PayrollPaymentSheet } from "./PayrollPaymentSheet";
 import { PayrollTable, type PayrollTableEmployee } from "./payroll/PayrollTable";
 import type { PayrollPaymentRow } from "./payroll/types";
-import { fetchLavaJatoMonthOrders, useCompanyHasLavaJato } from "@/hooks/useLavaJatoPayroll";
-import { diariaDays, diariaTotal, kpiValue, lavaJatoPayByEmployee, payrollTotal } from "@/lib/payroll-rules";
+import { useCompanyHasLavaJato, useLavaJatoMonthPay } from "@/hooks/useLavaJatoPayroll";
+import { diariaDays, diariaTotal, kpiValue, payrollTotal } from "@/lib/payroll-rules";
 
 interface PayrollTabProps {
   companyId: string;
@@ -30,9 +30,9 @@ export function PayrollTab({ companyId }: PayrollTabProps) {
   const [isSaving, setIsSaving] = useState(false);
   const [exportDialogOpen, setExportDialogOpen] = useState(false);
   const [editedEntries, setEditedEntries] = useState<Record<string, any>>({});
-  const [isPulling, setIsPulling] = useState(false);
   const [paymentEmployee, setPaymentEmployee] = useState<PayrollTableEmployee | null>(null);
   const { data: hasLavaJato = false } = useCompanyHasLavaJato(companyId);
+  const { data: lavaPay, isLoading: loadingLavaPay } = useLavaJatoMonthPay(companyId, selectedMonth, hasLavaJato);
 
   const { data: employees = [], isLoading: loadingEmployees } = useQuery({
     queryKey: ["employees-payroll", companyId],
@@ -130,36 +130,40 @@ export function PayrollTab({ companyId }: PayrollTabProps) {
     });
   };
 
-  const handlePullLavaJato = async () => {
-    setIsPulling(true);
-    try {
-      const pay = lavaJatoPayByEmployee(await fetchLavaJatoMonthOrders(companyId, selectedMonth));
-      let count = 0;
-      let total = 0;
+  // Preenche comissões e diárias do Lava-Jato automaticamente ao abrir o mês,
+  // sem sobrescrever o que já foi lançado/salvo ou editado manualmente.
+  useEffect(() => {
+    if (!hasLavaJato || !lavaPay || !employees.length) return;
+    setEditedEntries((prev) => {
+      let next: Record<string, any> | null = null;
       employees.forEach((emp) => {
-        const p = pay.get(emp.id);
-        const autoDiaria = emp.tem_diaria && emp.diaria_presenca_modo !== "manual";
-        if (!p && !emp.is_seller && !autoDiaria) return;
-        handleInputChange(emp.id, "comissao", p?.comissao ?? 0);
+        const p = lavaPay.get(emp.id);
+        const autoDiaria = !!emp.tem_diaria && emp.diaria_presenca_modo !== "manual";
+        if (!p && !autoDiaria) return;
+        if (prev[emp.id]) return; // já editado manualmente nesta sessão
+        const dbEntry = payrollEntries.find((e: any) => e.employee_id === emp.id);
+        if (dbEntry && Number(dbEntry.comissao) > 0) return; // comissão já lançada e salva
+        const base = dbEntry || defaultEntry(emp.id);
+        const updated: any = { ...base };
+        if (p) updated.comissao = p.comissao;
         if (autoDiaria) {
-          handleInputChange(emp.id, "diaria_dias", diariaDays(p?.porDia));
+          updated.diaria_dias = diariaDays(p?.porDia);
+          updated.diaria_total = diariaTotal(updated.diaria_dias, emp.valor_diaria);
         }
-        count++;
-        total += p?.comissao ?? 0;
+        updated.kpi_valor = kpiValue(updated);
+        updated.total = payrollTotal(updated);
+        if (
+          Number(updated.comissao) === Number(base.comissao ?? 0) &&
+          Number(updated.diaria_dias) === Number(base.diaria_dias ?? 0)
+        )
+          return;
+        if (!next) next = { ...prev };
+        next[emp.id] = updated;
       });
-      if (count === 0) toast.info("Nenhum funcionário com comissão do Lava-Jato neste mês.");
-      else
-        toast.success(
-          `Comissões do Lava-Jato trazidas para ${count} funcionário(s): ${formatCurrency(total)}. Confira e clique em Salvar.`,
-        );
-    } catch (error: any) {
-      toast.error(
-        "Não foi possível buscar as comissões do Lava-Jato: " + (error?.message || "tente novamente"),
-      );
-    } finally {
-      setIsPulling(false);
-    }
-  };
+      return next || prev;
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hasLavaJato, lavaPay, employees, payrollEntries, selectedMonth]);
 
   const handleApplyKPIFormula = () => {
     let count = 0;
@@ -513,16 +517,22 @@ export function PayrollTab({ companyId }: PayrollTabProps) {
           Modelo
         </Button>
         {hasLavaJato && (
-          <Button
-            variant="outline"
-            onClick={handlePullLavaJato}
-            disabled={isPulling}
-            className="gap-2 col-span-2 h-10 rounded-xl md:rounded-lg"
-            title="Preenche a comissão e as diárias com as lavagens concluídas no mês"
+          <div
+            className={cn(
+              "col-span-2 md:col-span-1 h-10 px-3 rounded-xl md:rounded-lg border flex items-center justify-center gap-2 text-xs font-medium",
+              isDark
+                ? "border-blue-500/20 bg-blue-500/10 text-blue-300"
+                : "border-blue-100 bg-blue-50 text-blue-700",
+            )}
+            title="A comissão e as diárias são preenchidas sozinhas com as lavagens concluídas no mês"
           >
-            {isPulling ? <Loader2 className="h-4 w-4 animate-spin" /> : <Droplets className="h-4 w-4" />}
-            Puxar comissões do Lava-Jato
-          </Button>
+            {loadingLavaPay ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <Droplets className="h-4 w-4" />
+            )}
+            Comissões do Lava-Jato automáticas
+          </div>
         )}
         <Button
           variant="outline"

@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import type { PayrollOrder } from "@/lib/payroll-rules";
+import { lavaJatoPayByEmployee, type PayrollOrder } from "@/lib/payroll-rules";
 
 const PAGE = 500;
 
@@ -28,7 +28,22 @@ export const fetchLavaJatoMonthOrders = async (companyId: string, month: string)
   return rows;
 };
 
-/** A empresa usa o Lava-Jato? Decide se a folha oferece puxar as comissões de lá. */
+export type LavaJatoPayMap = ReturnType<typeof lavaJatoPayByEmployee>;
+
+/**
+ * Comissões e diárias do Lava-Jato já calculadas para o mês.
+ * A folha usa este hook para preencher tudo sozinha, sem botão de "puxar".
+ */
+export const useLavaJatoMonthPay = (companyId: string | undefined, month: string, enabled = true) =>
+  useQuery({
+    queryKey: ["lavajato-month-pay", companyId, month],
+    enabled: !!companyId && !!month && enabled,
+    staleTime: 60_000,
+    queryFn: async (): Promise<LavaJatoPayMap> =>
+      lavaJatoPayByEmployee(await fetchLavaJatoMonthOrders(companyId!, month)),
+  });
+
+/** A empresa usa o Lava-Jato? Decide se a folha preenche as comissões de lá automaticamente. */
 export const useCompanyHasLavaJato = (companyId?: string) =>
   useQuery({
     queryKey: ["company-has-lavajato", companyId],

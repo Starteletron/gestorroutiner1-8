@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-31T20:34:27.507759+00:00",
+  "generated_at": "2026-12-31T20:44:56.684649+00:00",
   "files": [
     {
       "path": "AGENTS.md",
@@ -1804,6 +1804,10 @@
     {
       "path": "supabase/migrations/20260220204604_204362d7-596d-40d1-9ed4-d3daf6a8b205.sql",
       "bytes": 2764
+    },
+    {
+      "path": "supabase/migrations/20270124000000_rh_weekly_commission_from_lavajato.sql",
+      "bytes": 4737
     },
     {
       "path": "supabase/migrations/20260302105927_4bb610ea-5cf4-4861-bb57-0c758b8bc5d2.sql",
@@ -7731,11 +7735,11 @@
     },
     {
       "path": "src/components/app/dp/payroll/usePayrollEmployeeDetail.ts",
-      "bytes": 6369
+      "bytes": 9897
     },
     {
       "path": "src/components/app/dp/payroll/PayrollSummaryTab.tsx",
-      "bytes": 8923
+      "bytes": 12616
     },
     {
       "path": "src/components/app/dp/payroll/payroll-export.ts",
@@ -39226,6 +39230,10 @@
     {
       "source": "src/components/app/dp/payroll/usePayrollEmployeeDetail.ts",
       "target": "./types"
+    },
+    {
+      "source": "src/components/app/dp/payroll/usePayrollEmployeeDetail.ts",
+      "target": "@/lib/payroll-activity"
     },
     {
       "source": "src/components/app/dp/payroll/PayrollSummaryTab.tsx",

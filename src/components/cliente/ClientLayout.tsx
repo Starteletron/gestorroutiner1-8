@@ -444,7 +444,7 @@ const ClientLayout = () => {
 
     // Notas Fiscais agora é submenu do Financeiro (ver CLIENTE_FINANCEIRO_SUBMENU).
 
-    // RH / Funcionários access (submenus: Dashboard, Lista, Salários, Metas, Adiantamentos, Contratos, Folha e Recibos)
+    // RH / Funcionários access (submenus: Dashboard, Lista, Folha mensal, Diárias e comissões semanais, Metas, Adiantamentos, Contratos, Folha e Recibos)
     if (isRH || canAccess("rh") || canAccess("funcionarios")) {
       items.push({ icon: Users, title: t.employeesTitle, path: RH_PATH });
 

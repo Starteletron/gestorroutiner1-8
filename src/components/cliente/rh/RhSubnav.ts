@@ -24,7 +24,6 @@ export const RH_PATH = "/cliente/rh";
 export const RH_SUBMENU: RhSubItem[] = [
   { id: "dashboard", title: "Dashboard", path: "/cliente/rh", icon: LayoutDashboard, module: "rh_dashboard" },
   { id: "lista", title: "Lista de Funcionários", path: "/cliente/rh/funcionarios", icon: Users, module: "rh_lista" },
-  { id: "salarios", title: "Salários", path: "/cliente/rh/salarios", icon: Wallet, module: "rh_salarios" },
   {
     id: "salarios-folha",
     title: "Folha mensal",
@@ -50,8 +49,8 @@ export const isRhPath = (p: string) => p === RH_PATH || p.startsWith(`${RH_PATH}
 export const isRhSubActive = (pathname: string, subPath: string) => {
   const clean = pathname.replace(/\/+$/, "");
   if (subPath === RH_PATH) return clean === RH_PATH;
-  // "Salários" é o item pai dos submenus Folha mensal / Diárias e comissões semanais:
-  // só fica ativo quando a rota é exatamente /cliente/rh/salarios.
+  // O antigo item "Salários" foi removido do menu; a rota /cliente/rh/salarios
+  // continua existindo apenas como redirecionamento/legado.
   if (subPath === `${RH_PATH}/salarios`) return clean === subPath;
   return clean === subPath || clean.startsWith(`${subPath}/`);
 };

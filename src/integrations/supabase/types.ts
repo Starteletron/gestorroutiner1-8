@@ -20267,6 +20267,26 @@ export type Database = {
         Args: { plain_text: string; row_id: string }
         Returns: string
       }
+      ensure_competence: {
+        Args: { _ano_mes: string }
+        Returns: {
+          aberta_em: string
+          ano_mes: string
+          company_id: string | null
+          created_at: string
+          fechada_em: string | null
+          fechada_por: string | null
+          id: string
+          status: string
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "competences"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       expire_quotes: { Args: Record<PropertyKey, never>; Returns: number }
       finalize_purchase_receiving_stock: {
         Args: { p_purchase_id: string }

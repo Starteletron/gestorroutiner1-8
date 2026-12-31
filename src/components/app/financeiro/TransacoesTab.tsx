@@ -132,6 +132,7 @@ import {
   expenseSplitsToRows,
   formatExpenseSplits,
   parseExpensePaymentRows,
+  readExpensePaymentSplits,
   validateExpenseSplits,
   type ExpensePaymentRow,
   type ExpensePaymentSplit,
@@ -1731,7 +1732,10 @@ export default function TransacoesTab({ companyId, competencia, competencias }: 
               .insert(batch)
               .select("*");
             if (error) throw error;
-            insertedRows.push(...((inserted || []) as Transaction[]));
+            insertedRows.push(...(inserted || []).map((row) => ({
+              ...row,
+              forma_pagamento_detalhe: readExpensePaymentSplits(row.forma_pagamento_detalhe),
+            })));
           }
         }
       }
@@ -1956,7 +1960,10 @@ export default function TransacoesTab({ companyId, competencia, competencias }: 
             .insert(rowsToInsert)
             .select("*");
           if (error) throw error;
-          insertedRows.push(...((inserted || []) as Transaction[]));
+          insertedRows.push(...(inserted || []).map((row) => ({
+            ...row,
+            forma_pagamento_detalhe: readExpensePaymentSplits(row.forma_pagamento_detalhe),
+          })));
         }
       }
 

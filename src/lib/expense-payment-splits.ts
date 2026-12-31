@@ -1,10 +1,20 @@
 import { PAYMENT_METHOD_CATALOG, toDbPaymentMethod, validatePaymentSplits } from "@/lib/payment-methods";
 
 /** Uma parte do pagamento de uma despesa: forma escolhida + valor pago nela. */
-export interface ExpensePaymentSplit {
+export type ExpensePaymentSplit = {
   method: string;
   amount: number;
-}
+};
+
+/** Valida o JSON retornado pelo banco sem recalcular os valores registrados. */
+export const readExpensePaymentSplits = (value: unknown): ExpensePaymentSplit[] | null => {
+  if (!Array.isArray(value)) return null;
+  return value.filter((part): part is ExpensePaymentSplit =>
+    part !== null && typeof part === "object" &&
+    typeof part.method === "string" && typeof part.amount === "number" &&
+    Number.isFinite(part.amount)
+  );
+};
 
 export const brl = (v: number) =>
   (Number(v) || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });

@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import type { Json } from "@/integrations/supabase/types";
 
 export interface EmployeeExpenseForFinanceiro {
   id: string;
@@ -12,7 +13,7 @@ export interface EmployeeExpenseForFinanceiro {
   foto_url: string | null;
   observacao: string | null;
   forma_pagamento: string | null;
-  forma_pagamento_detalhe?: { method: string; amount: number }[] | null;
+  forma_pagamento_detalhe?: Json | null;
   status: string;
   created_by: string;
 }

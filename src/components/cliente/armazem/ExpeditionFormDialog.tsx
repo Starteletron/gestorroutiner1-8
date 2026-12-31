@@ -1456,7 +1456,7 @@ const ExpeditionFormDialog = ({ open, onOpenChange, expedition, orderPrefill }: 
           dataEmissao: dataEmissao ? new Date(dataEmissao).toISOString() : null,
         },
         warehouse_order_id: orderPrefill?.orderId || expedition?.warehouse_order_id || null,
-        notas_fiscais: notasImportadas,
+        notas_fiscais: notasImportadas.map((nota) => ({ ...nota })),
         expedicao_parcial: isExpedicaoParcial,
       };
 

@@ -6982,6 +6982,7 @@ export type Database = {
           inscricao_municipal: string | null
           is_seller: boolean
           jornada_trabalho: string | null
+          kpi_meta_percent: number
           nacionalidade: string | null
           naturalidade: string | null
           nome: string
@@ -7062,6 +7063,7 @@ export type Database = {
           inscricao_municipal?: string | null
           is_seller?: boolean
           jornada_trabalho?: string | null
+          kpi_meta_percent?: number
           nacionalidade?: string | null
           naturalidade?: string | null
           nome: string
@@ -7141,6 +7143,7 @@ export type Database = {
           inscricao_municipal?: string | null
           is_seller?: boolean
           jornada_trabalho?: string | null
+          kpi_meta_percent?: number
           nacionalidade?: string | null
           naturalidade?: string | null
           nome?: string
@@ -20757,6 +20760,10 @@ export type Database = {
       revert_purchase_receiving: {
         Args: { p_purchase_id: string }
         Returns: Json
+      }
+      rh_sync_weekly_commission: {
+        Args: { p_company?: string }
+        Returns: undefined
       }
       save_company_purchase_logistics: {
         Args: { p_company_id: string; p_types: Json }

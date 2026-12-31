@@ -68,13 +68,15 @@ export function useCompetenceSelector(storageKey: string) {
         .maybeSingle();
       if (found) return found as CompetenceOption;
 
-      const { data, error } = await supabase
-        .from("competences")
-        .insert({ ano_mes: anoMes })
-        .select("id, ano_mes, status")
-        .single();
+      // Cria (ou recupera) a competência via função SECURITY DEFINER,
+      // evitando bloqueio de RLS para usuários internos e clientes.
+      const { data, error } = await supabase.rpc("ensure_competence", {
+        _ano_mes: anoMes,
+      });
       if (error) throw error;
-      return data as CompetenceOption;
+      const row = Array.isArray(data) ? data[0] : data;
+      if (!row) throw new Error("Não foi possível criar a competência");
+      return row as CompetenceOption;
     },
     onSuccess: (competence) => {
       queryClient.invalidateQueries({ queryKey: ["competences-selector"] });

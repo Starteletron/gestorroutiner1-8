@@ -56,7 +56,15 @@ import RegrasCategorizacaoDialog from "./RegrasCategorizacaoDialog";
 import { getIconComponent, getColorClass } from "@/lib/category-icons";
 import ExtratoLinkDialog from "./ExtratoLinkDialog";
 import MovimentacaoLinkDialog from "./MovimentacaoLinkDialog";
+import ConciliacaoPanel from "./extrato/ConciliacaoPanel";
 import { fetchMonthCodes, resolveCodeForMonth } from "@/lib/financial-codes";
+import {
+  computeAutoConciliacao,
+  extratoDateToISO,
+  hashStatementLine,
+  formatDateTimeBR,
+  type LinkInfo,
+} from "@/lib/extrato-conciliacao";
 
 
 /** Unified parsed result that works across banks */
@@ -295,7 +303,7 @@ export default function ExtratoWorkspace({
   const [passwordError, setPasswordError] = useState("");
   const [selectedBank, setSelectedBank] = useState(persistedData.current?.selectedBank || "");
   const [parsedResult, setParsedResult] = useState<UnifiedParseResult | null>(persistedData.current?.parsedResult || null);
-  const [activeView, setActiveView] = useState<"images" | "text" | "transactions" | "categories" | "uncategorized" | "conflicts" | "saved">(
+  const [activeView, setActiveView] = useState<"images" | "text" | "transactions" | "categories" | "uncategorized" | "conflicts" | "saved" | "conciliacao">(
     persistedData.current?.activeView && !["images", "text"].includes(persistedData.current.activeView)
       ? persistedData.current.activeView
       : persistedData.current?.parsedResult
@@ -332,6 +340,10 @@ export default function ExtratoWorkspace({
   const [selectedTxIndices, setSelectedTxIndices] = useState<Set<number>>(new Set());
   const [batchCategoryId, setBatchCategoryId] = useState<string>("");
   const [showBatchBar, setShowBatchBar] = useState(false);
+  // Persistência no banco (company_bank_statement_imports) e conciliação
+  const [dbImportLoadedAt, setDbImportLoadedAt] = useState<string | null>(null);
+  const [isAutoConciliando, setIsAutoConciliando] = useState(false);
+  const [dbHydrated, setDbHydrated] = useState(false);
 
   // Toggle single transaction selection
   const toggleTxSelection = useCallback((idx: number) => {
@@ -404,6 +416,83 @@ export default function ExtratoWorkspace({
       persistedData.current = nextPersistedData;
     } catch { /* ignore */ }
   }, [selectedBank, parsedResult, activeView, manualOverrides, linkedMap, noLinkSet, fileName, WORKSPACE_DATA_KEY]);
+
+  // Carrega o extrato persistido no banco (company_bank_statement_imports)
+  const { data: dbImport } = useQuery({
+    queryKey: ["bank-statement-import", companyId, competencia],
+    enabled: Boolean(companyId && competencia),
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("company_bank_statement_imports")
+        .select("*")
+        .eq("company_id", companyId)
+        .eq("competencia", competencia)
+        .order("updated_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (error) throw error;
+      return data as any;
+    },
+  });
+
+  // Hidrata a tela com o extrato salvo no banco quando não há estado local
+  useEffect(() => {
+    if (dbHydrated || !dbImport) return;
+    if (parsedResult) { setDbHydrated(true); return; }
+    const pr = dbImport.parsed_result as UnifiedParseResult | null;
+    if (!pr || !Array.isArray(pr.transactions)) { setDbHydrated(true); return; }
+    const ws = (dbImport.workspace_state || {}) as any;
+    setSelectedBank(dbImport.bank_code || "");
+    setFileName(dbImport.file_name || "");
+    setParsedResult(pr);
+    if (ws.manualOverrides) setManualOverrides(ws.manualOverrides);
+    if (ws.linkedMap) setLinkedMap(ws.linkedMap);
+    if (Array.isArray(ws.noLinkSet)) setNoLinkSet(new Set(ws.noLinkSet));
+    setActiveView(ws.activeView && !["images", "text"].includes(ws.activeView) ? ws.activeView : "transactions");
+    setDbImportLoadedAt(dbImport.updated_at || dbImport.created_at || null);
+    setDbHydrated(true);
+  }, [dbImport, dbHydrated, parsedResult]);
+
+  // Grava o estado de trabalho no banco (debounce) para restaurar em qualquer máquina
+  useEffect(() => {
+    if (!parsedResult || !selectedBank) return;
+    const timer = setTimeout(async () => {
+      try {
+        const { data: { user } } = await supabase.auth.getUser();
+        const header = parsedResult.header;
+        const totalEntradas = header.entradas ?? parsedResult.transactions.filter(t => t.valor >= 0).reduce((s, t) => s + t.valor, 0);
+        const totalSaidas = header.saidas ?? parsedResult.transactions.filter(t => t.valor < 0).reduce((s, t) => s + Math.abs(t.valor), 0);
+        const saldoFinal = Number(header.saldoAnterior || 0) + Number(totalEntradas || 0) - Number(totalSaidas || 0);
+        const { data, error } = await supabase
+          .from("company_bank_statement_imports")
+          .upsert({
+            company_id: companyId,
+            competencia,
+            bank_code: selectedBank,
+            file_name: fileName || null,
+            parsed_result: parsedResult as any,
+            workspace_state: {
+              linkedMap,
+              manualOverrides,
+              noLinkSet: Array.from(noLinkSet),
+              activeView,
+            } as any,
+            saldo_inicial: header.saldoAnterior ?? null,
+            total_entradas: totalEntradas,
+            total_saidas: totalSaidas,
+            saldo_final: saldoFinal,
+            total_movimentos: parsedResult.transactions.length,
+            created_by: user?.id ?? null,
+          }, { onConflict: "company_id,competencia,bank_code" })
+          .select("id, updated_at")
+          .maybeSingle();
+        if (!error && data) {
+          setDbImportLoadedAt((data as any).updated_at || null);
+        }
+      } catch { /* persistência em segundo plano */ }
+    }, 1200);
+    return () => clearTimeout(timer);
+  }, [companyId, competencia, selectedBank, fileName, parsedResult, linkedMap, manualOverrides, noLinkSet, activeView]);
 
 
   const { data: savedTransactions = [] } = useQuery({
@@ -656,6 +745,8 @@ export default function ExtratoWorkspace({
       const takenCodes = await fetchMonthCodes(companyId);
       const duplicateOccurrences = new Map<string, number>();
       const preparedRecords: any[] = [];
+      const linkedUpdates: { id: string; codigo_extrato: string; status: string; data_pagamento: string }[] = [];
+      const statementRows: any[] = [];
 
       for (let transactionIndex = 0; transactionIndex < sortedTransactions.length; transactionIndex += 1) {
         const tx = sortedTransactions[transactionIndex];
@@ -673,10 +764,50 @@ export default function ExtratoWorkspace({
         duplicateOccurrences.set(sourceIdentity, occurrence + 1);
         const importKey = await createBankImportKey(`${companyId}|${sourceIdentity}|${occurrence}`);
         const linkInfo = linkedMap[tx._idx];
-        const linkedTxCat = linkInfo
-          ? (savedTransactions as any[]).find((t: any) => t.id === linkInfo.txId)?.categoria_id || null
+        const linkedTx = linkInfo
+          ? (savedTransactions as any[]).find((t: any) => t.id === linkInfo.txId)
           : null;
+        const linkedTxCat = linkedTx?.categoria_id || null;
         const categoriaId = linkedTxCat || manualOverrides[tx._idx]?.categoria_id || tx.matchedRule?.categoria_id || null;
+
+        // Item já conciliado com um lançamento da Produção: NÃO duplica.
+        // Apenas atualiza status, data de liquidação e código do extrato.
+        if (linkInfo && linkedTx && linkedTx._source === "transaction") {
+          linkedUpdates.push({
+            id: linkInfo.txId,
+            codigo_extrato: linkedTx.codigo_extrato || resolveCodeForMonth(tx.codigo || null, dateISO, takenCodes),
+            status: "pago",
+            data_pagamento: dateISO,
+          });
+          statementRows.push({
+            company_id: companyId,
+            data_transacao: dateISO,
+            descricao: tx.descricao,
+            valor: Math.abs(tx.valor),
+            tipo_movimento: tx.valor >= 0 ? "credito" : "debito",
+            hash_transacao: importKey,
+            categoria_sugerida_id: categoriaId,
+            transaction_id: linkInfo.txId,
+            classificado: true,
+          });
+          setSaveProgress({
+            value: 5 + Math.round(((transactionIndex + 1) / sortedTransactions.length) * 30),
+            label: `Conciliando ${transactionIndex + 1} de ${sortedTransactions.length} lançamentos...`,
+          });
+          continue;
+        }
+
+        statementRows.push({
+          company_id: companyId,
+          data_transacao: dateISO,
+          descricao: tx.descricao,
+          valor: Math.abs(tx.valor),
+          tipo_movimento: tx.valor >= 0 ? "credito" : "debito",
+          hash_transacao: importKey,
+          categoria_sugerida_id: categoriaId,
+          transaction_id: null,
+          classificado: false,
+        });
 
         preparedRecords.push({
           company_id: companyId,
@@ -752,7 +883,7 @@ export default function ExtratoWorkspace({
         };
       });
 
-      if (records.length === 0) {
+      if (records.length === 0 && linkedUpdates.length === 0 && statementRows.length === 0) {
         toast.info("Nenhum lançamento encontrado para salvar.");
         return;
       }
@@ -790,6 +921,26 @@ export default function ExtratoWorkspace({
           value: 45 + Math.round((processedRecords / records.length) * 45),
           label: `Salvando ${processedRecords} de ${records.length} lançamentos...`,
         });
+      }
+
+      // Atualiza os lançamentos já existentes que foram conciliados (sem duplicar)
+      for (const upd of linkedUpdates) {
+        const { error } = await supabase
+          .from("company_financial_transactions")
+          .update({ codigo_extrato: upd.codigo_extrato, status: upd.status, data_pagamento: upd.data_pagamento })
+          .eq("id", upd.id);
+        if (error) throw error;
+      }
+
+      // Persiste as linhas individuais do extrato em company_bank_statements
+      if (statementRows.length > 0) {
+        for (let i = 0; i < statementRows.length; i += 100) {
+          const batch = statementRows.slice(i, i + 100);
+          const { error } = await supabase
+            .from("company_bank_statements")
+            .upsert(batch, { onConflict: "company_id,hash_transacao" });
+          if (error) throw error;
+        }
       }
 
       setSaveProgress({ value: 95, label: "Atualizando a área de Produção..." });
@@ -1048,6 +1199,100 @@ export default function ExtratoWorkspace({
     }
   }, [sortedTransactions, savedTransactions, linkedMap, noLinkSet]);
 
+
+  // ===== Conciliação com a Produção =====
+  const handleAutoConciliar = useCallback(() => {
+    if (sortedTransactions.length === 0 || savedTransactions.length === 0) return;
+    setIsAutoConciliando(true);
+    try {
+      const sugestoes = computeAutoConciliacao(sortedTransactions, savedTransactions, linkedMap, noLinkSet);
+      if (sugestoes.length === 0) {
+        toast.info("Nenhuma nova conciliação automática encontrada.");
+        return;
+      }
+      const newLinks: Record<number, LinkInfo> = {};
+      for (const s of sugestoes) {
+        const tx = savedTransactions.find((t: any) => t.id === s.txId);
+        if (!tx) continue;
+        newLinks[s.extratoIdx] = { txId: tx.id, txDescricao: tx.descricao, txValor: tx.valor };
+      }
+      setLinkedMap(prev => ({ ...prev, ...newLinks }));
+      setNoLinkSet(prev => {
+        const next = new Set(prev);
+        Object.keys(newLinks).forEach(k => next.delete(Number(k)));
+        return next;
+      });
+      toast.success(`${Object.keys(newLinks).length} movimentações foram conciliadas automaticamente com a Produção`, {
+        description: "Casamento por valor, data e palavras-chave. Revise na aba Conciliação.",
+      });
+    } finally {
+      setIsAutoConciliando(false);
+    }
+  }, [sortedTransactions, savedTransactions, linkedMap, noLinkSet]);
+
+  const handleLancarNaProducao = useCallback(async (extratoIdx: number) => {
+    const tx = sortedTransactions.find((t: any) => t._idx === extratoIdx);
+    if (!tx) return;
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error("Usuário não autenticado");
+      const dateISO = extratoDateToISO(tx.data) || `${competencia}-01`;
+      const takenCodes = await fetchMonthCodes(companyId);
+      const codigo = resolveCodeForMonth(tx.codigo || null, dateISO, takenCodes);
+      const categoriaId = manualOverrides[extratoIdx]?.categoria_id || tx.matchedRule?.categoria_id || null;
+      const importKey = await hashStatementLine(`${companyId}|${dateISO}|${tx.descricao}|${Number(tx.valor).toFixed(2)}|${extratoIdx}`);
+      const { data, error } = await supabase
+        .from("company_financial_transactions")
+        .insert({
+          company_id: companyId,
+          competencia: dateISO.slice(0, 7),
+          descricao: tx.descricao,
+          valor: Math.abs(tx.valor),
+          tipo: tx.valor >= 0 ? "receita" : "despesa",
+          status: "pago",
+          origem: "extrato",
+          data_vencimento: dateISO,
+          data_pagamento: dateISO,
+          hora_lancamento: tx.hora || null,
+          categoria_id: categoriaId,
+          codigo_extrato: codigo,
+          created_by: user.id,
+          reference_type: "extrato",
+          bank_statement_import_key: importKey,
+          observacao: tx.codigo ? `Código extrato: ${tx.codigo}` : null,
+        })
+        .select("id, descricao, valor")
+        .single();
+      if (error) throw error;
+      setLinkedMap(prev => ({
+        ...prev,
+        [extratoIdx]: { txId: (data as any).id, txDescricao: (data as any).descricao, txValor: (data as any).valor },
+      }));
+      setNoLinkSet(prev => { const n = new Set(prev); n.delete(extratoIdx); return n; });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["financial-transactions", companyId] }),
+        queryClient.invalidateQueries({ queryKey: ["saved-transactions", companyId] }),
+      ]);
+      toast.success("Lançamento criado na Produção e conciliado!");
+    } catch (e: any) {
+      toast.error(e?.message || "Erro ao lançar na Produção");
+    }
+  }, [sortedTransactions, companyId, competencia, manualOverrides, queryClient]);
+
+  const handleIgnorarExtrato = useCallback((extratoIdx: number) => {
+    setNoLinkSet(prev => { const n = new Set(prev); n.add(extratoIdx); return n; });
+    toast.success("Item marcado como sem vínculo (não vai para o DRE).");
+  }, []);
+
+  const handleDesvincularExtrato = useCallback((extratoIdx: number) => {
+    setLinkedMap(prev => { const n = { ...prev }; delete n[extratoIdx]; return n; });
+    toast.success("Vínculo removido!");
+  }, []);
+
+  const handleBuscarNoExtrato = useCallback((valor: number) => {
+    setTxSearch(formatBRL(valor));
+    setActiveView("transactions");
+  }, []);
 
   // Auto-mark transactions as "sem vínculo" when matched by rules with sem_vinculo=true
   useEffect(() => {
@@ -1535,6 +1780,7 @@ export default function ExtratoWorkspace({
                     { key: "uncategorized", icon: Tag, label: "Sem Categoria", badge: uncategorizedTransactions.length || undefined },
                     { key: "conflicts", icon: AlertTriangle, label: "Conflitos", badge: conflictCount || undefined },
                     { key: "transactions", icon: ListChecks, label: "Lançamentos" },
+                    { key: "conciliacao", icon: Link2, label: "Conciliação (De/Para)" },
                     { key: "saved", icon: Landmark, label: "Movimentações", badge: savedTransactions.length || undefined },
                   ] : []),
                 ].map(({ key, icon: Icon, label, badge }) => {
@@ -1599,8 +1845,59 @@ export default function ExtratoWorkspace({
             >
               Trocar Banco
             </Button>
+            {dbImportLoadedAt && (
+              <Badge variant="outline" className="ml-auto gap-1 text-[10px] font-normal">
+                <Save className="h-3 w-3" />
+                Extrato salvo carregado do banco ({formatDateTimeBR(dbImportLoadedAt)})
+              </Badge>
+            )}
           </div>
         )}
+
+        {/* KPIs do extrato + índice de conciliação */}
+        {parsedResult && (() => {
+          const header = parsedResult.header;
+          const entradas = header.entradas ?? parsedResult.transactions.filter(t => t.valor >= 0).reduce((s, t) => s + t.valor, 0);
+          const saidas = header.saidas ?? parsedResult.transactions.filter(t => t.valor < 0).reduce((s, t) => s + Math.abs(t.valor), 0);
+          const saldoInicial = Number(header.saldoAnterior || 0);
+          const saldoFinal = saldoInicial + Number(entradas || 0) - Number(saidas || 0);
+          const totalItens = sortedTransactions.length;
+          const conciliadosCount = Object.keys(linkedMap).length;
+          const pctConc = totalItens > 0 ? Math.round((conciliadosCount / totalItens) * 100) : 0;
+          return (
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+              <div className="rounded-lg border border-border bg-card p-2.5">
+                <p className="text-[10px] uppercase tracking-wide text-muted-foreground">Saldo Inicial</p>
+                <p className="mt-0.5 font-mono text-sm font-semibold text-foreground">R$ {formatBRL(saldoInicial)}</p>
+              </div>
+              <div className="rounded-lg border border-border bg-card p-2.5">
+                <p className="text-[10px] uppercase tracking-wide text-muted-foreground">Entradas</p>
+                <p className="mt-0.5 font-mono text-sm font-semibold text-green-600">+R$ {formatBRL(Number(entradas || 0))}</p>
+              </div>
+              <div className="rounded-lg border border-border bg-card p-2.5">
+                <p className="text-[10px] uppercase tracking-wide text-muted-foreground">Saídas</p>
+                <p className="mt-0.5 font-mono text-sm font-semibold text-destructive">-R$ {formatBRL(Number(saidas || 0))}</p>
+              </div>
+              <div className="rounded-lg border border-border bg-card p-2.5">
+                <p className="text-[10px] uppercase tracking-wide text-muted-foreground">Saldo Final</p>
+                <p className="mt-0.5 font-mono text-sm font-semibold text-foreground">R$ {formatBRL(saldoFinal)}</p>
+              </div>
+              <div className="rounded-lg border border-border bg-card p-2.5">
+                <p className="text-[10px] uppercase tracking-wide text-muted-foreground">Conciliação</p>
+                <p className="mt-0.5 font-mono text-sm font-semibold text-foreground">{pctConc}%</p>
+                <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-muted">
+                  <div className="h-full rounded-full bg-primary transition-all" style={{ width: `${pctConc}%` }} />
+                </div>
+                <p className="mt-0.5 text-[10px] text-muted-foreground">{conciliadosCount} de {totalItens} itens</p>
+              </div>
+              <div className="rounded-lg border border-border bg-card p-2.5">
+                <p className="text-[10px] uppercase tracking-wide text-muted-foreground">Arquivo</p>
+                <p className="mt-0.5 truncate text-xs font-medium text-foreground" title={fileName || "—"}>{fileName || "—"}</p>
+                <p className="text-[10px] text-muted-foreground">{selectedBank || "—"}</p>
+              </div>
+            </div>
+          );
+        })()}
       </div>
 
       {/* Upload area */}
@@ -2854,6 +3151,28 @@ export default function ExtratoWorkspace({
                 </div>
               )}
             </div>
+          )}
+
+          {/* Conciliação (De/Para) view */}
+          {activeView === "conciliacao" && parsedResult && (
+            <ConciliacaoPanel
+              sortedTransactions={sortedTransactions}
+              savedTransactions={savedTransactions}
+              linkedMap={linkedMap}
+              noLinkSet={noLinkSet}
+              isAutoConciliando={isAutoConciliando}
+              onAutoConciliar={handleAutoConciliar}
+              onVincular={(extratoIdx) => {
+                const tx = sortedTransactions.find((t: any) => t._idx === extratoIdx);
+                if (!tx) return;
+                setLinkingTransaction(tx);
+                setLinkDialogOpen(true);
+              }}
+              onDesvincular={handleDesvincularExtrato}
+              onIgnorar={handleIgnorarExtrato}
+              onLancarProducao={handleLancarNaProducao}
+              onBuscarNoExtrato={handleBuscarNoExtrato}
+            />
           )}
 
           {/* Saved transactions (Movimentações) view */}
